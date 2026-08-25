@@ -1,0 +1,61 @@
+// All TypeScript types for T-Biz
+
+export interface Profile {
+  id: string
+  full_name: string
+  role: 'owner' | 'salon_employee'
+  employee_id: string | null
+}
+
+export interface Student {
+  id: string
+  full_name: string
+  phone: string | null
+  course: 'computer' | 'keyboard' | 'guitar' | 'kirar'
+  monthly_fee: number
+  enrolled_date: string
+  is_active: boolean
+  notes: string | null
+  created_at: string
+}
+
+export interface Payment {
+  id: string
+  student_id: string
+  amount: number
+  payment_date: string
+  month_paid_for: string
+  notes: string | null
+  created_at: string
+}
+
+export interface Employee {
+  id: string
+  full_name: string
+  phone: string | null
+  hire_date: string
+  is_active: boolean
+  created_at: string
+}
+
+export interface DailyIncome {
+  id: string
+  employee_id: string
+  date: string
+  amount: number
+  notes: string | null
+  created_at: string
+}
+
+export interface StockItem {
+  id: string
+  name: string
+  quantity: number
+  unit: string
+  low_stock_threshold: number
+  updated_at: string
+  created_at: string
+}
+
+export type CourseType = 'computer' | 'keyboard' | 'guitar' | 'kirar'
+export type SchoolType = 'computer' | 'music'
