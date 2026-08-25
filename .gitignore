@@ -1,0 +1,39 @@
+# Flutter/Dart
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.pub-cache/
+.pub/
+build/
+*.iml
+
+# Android
+tbiz_src/android/.gradle
+tbiz_src/android/local.properties
+tbiz_src/android/key.properties
+tbiz_src/android/app/google-services.json
+tbiz_src/android/app/*.jks
+tbiz_src/android/app/*.keystore
+
+# iOS
+tbiz_src/ios/Pods/
+tbiz_src/ios/.symlinks/
+tbiz_src/ios/Flutter/flutter_export_environment.sh
+tbiz_src/ios/Flutter/Generated.xcconfig
+
+# Generated files
+tbiz_src/lib/generated/
+
+# IDE
+.idea/
+.vscode/
+*.iml
+*.log
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Environment / Secrets
+.env
+*.env
