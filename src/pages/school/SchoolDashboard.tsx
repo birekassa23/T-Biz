@@ -48,6 +48,18 @@ export function SchoolDashboard() {
         </button>
       )}
 
+      {/* ── Quick actions — Register only ── */}
+      <h2 className="font-bold text-gray-600 text-sm uppercase tracking-wide">{t('quickActions')}</h2>
+      <button
+        onClick={() => navigate('/school/computer/students/register')}
+        className="card w-full flex items-center gap-4 hover:shadow-md hover:border-blue-200 border border-transparent transition-all text-left"
+      >
+        <div className="bg-blue-100 p-3 rounded-xl">
+          <PenLine className="text-blue-500" size={22} />
+        </div>
+        <p className="font-semibold text-gray-700">{t('registerStudent')}</p>
+      </button>
+
       {/* ── Module cards ── */}
       <h2 className="font-bold text-gray-600 text-sm uppercase tracking-wide">{t('modules')}</h2>
 
@@ -89,18 +101,6 @@ export function SchoolDashboard() {
           <p className="text-2xl font-black text-purple-600">{musicCount}</p>
           <p className="text-xs text-gray-400">{t('students')}</p>
         </div>
-      </button>
-
-      {/* Quick actions — Register only */}
-      <h2 className="font-bold text-gray-600 text-sm uppercase tracking-wide">{t('quickActions')}</h2>
-      <button
-        onClick={() => navigate('/school/computer/students/register')}
-        className="card w-full flex items-center gap-4 hover:shadow-md hover:border-blue-200 border border-transparent transition-all text-left"
-      >
-        <div className="bg-blue-100 p-3 rounded-xl">
-          <PenLine className="text-blue-500" size={22} />
-        </div>
-        <p className="font-semibold text-gray-700">{t('registerStudent')}</p>
       </button>
     </div>
   )
