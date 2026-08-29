@@ -1,32 +1,89 @@
+import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { BookOpen, Scissors, AlertTriangle, TrendingUp, Package } from 'lucide-react'
+import { BookOpen, Scissors, TrendingUp, Banknote } from 'lucide-react'
 import { useAuthStore } from '../stores'
-import { useOverdueStudents, useTodayIncome, useLowStockCount } from '../hooks/useData'
+import { useSchoolHistory, useSalonHistory } from '../hooks/useData'
 import { LoadingScreen } from '../components/shared/Feedback'
+
+const COURSE_EMOJI: Record<string, string> = {
+  computer: '🖥️', keyboard: '🎹', guitar: '🎸', kirar: '🪕',
+}
+
+type Filter = 'all' | 'school' | 'salon'
 
 export function OwnerDashboard() {
   const { t } = useTranslation()
   const { profile } = useAuthStore()
   const navigate = useNavigate()
 
-  const { data: overdue = [], isLoading: l1 } = useOverdueStudents()
-  const { data: todayIncome = 0, isLoading: l2 } = useTodayIncome()
-  const { data: lowStock = 0, isLoading: l3 } = useLowStockCount()
+  const [filter, setFilter] = useState<Filter>('all')
 
-  if (l1 || l2 || l3) return <LoadingScreen />
+  const { data: schoolPayments = [], isLoading: l1 } = useSchoolHistory()
+  const { data: salonEntries = [],  isLoading: l2 } = useSalonHistory()
+
+  if (l1 || l2) return <LoadingScreen />
+
+  // Merge and sort by date desc, tag each with source
+  const merged = [
+    ...schoolPayments.slice(0, 20).map(p => ({
+      id: p.id,
+      type: 'school' as const,
+      name: p.students?.full_name ?? '—',
+      sub: p.payment_date,
+      amount: p.amount,
+      emoji: COURSE_EMOJI[p.students?.course ?? 'computer'],
+      route: `/school/computer/students/${p.student_id}`,
+    })),
+    ...salonEntries.slice(0, 20).map(e => ({
+      id: e.id,
+      type: 'salon' as const,
+      name: e.employees?.full_name ?? '—',
+      sub: e.date,
+      amount: e.amount,
+      emoji: '✂️',
+      route: null,
+    })),
+  ].sort((a, b) => b.sub.localeCompare(a.sub))
+
+  const visible = merged.filter(item =>
+    filter === 'all' || item.type === filter
+  ).slice(0, 8)
+
+  const FILTERS: { key: Filter; label: string; color: string; active: string }[] = [
+    {
+      key: 'all',
+      label: t('all'),
+      color: 'bg-gray-100 text-gray-600',
+      active: 'bg-teal-700 text-white',
+    },
+    {
+      key: 'school',
+      label: t('school'),
+      color: 'bg-gray-100 text-gray-600',
+      active: 'bg-blue-600 text-white',
+    },
+    {
+      key: 'salon',
+      label: t('beautySalon'),
+      color: 'bg-gray-100 text-gray-600',
+      active: 'bg-pink-600 text-white',
+    },
+  ]
 
   return (
     <div className="space-y-5 max-w-lg mx-auto">
+
       {/* Greeting */}
       <div>
-        <p className="text-gray-500 text-sm">{t('welcomeBack')}, <span className="font-semibold text-gray-800">{profile?.full_name}</span> 👑</p>
+        <p className="text-gray-500 text-sm">
+          {t('welcomeBack')}, <span className="font-semibold text-gray-800">{profile?.full_name}</span> 👑
+        </p>
         <h1 className="page-title mt-0.5">{t('dashboard')}</h1>
       </div>
 
-      {/* ── MODULE CARDS — 2 columns ── */}
+      {/* ── MODULE CARDS ── */}
       <div className="grid grid-cols-2 gap-3">
-        {/* School card */}
         <button
           onClick={() => navigate('/school/computer/students')}
           className="card flex flex-col items-center gap-3 py-6 hover:shadow-md hover:border-blue-300 border border-transparent transition-all text-center group"
@@ -40,7 +97,6 @@ export function OwnerDashboard() {
           </div>
         </button>
 
-        {/* Beauty Salon card */}
         <button
           onClick={() => navigate('/salon/employees')}
           className="card flex flex-col items-center gap-3 py-6 hover:shadow-md hover:border-pink-300 border border-transparent transition-all text-center group"
@@ -55,58 +111,90 @@ export function OwnerDashboard() {
         </button>
       </div>
 
-      {/* ── STATS ── */}
+      {/* ── RECENT ACTIVITY ── */}
       <div className="space-y-3">
-        {/* Overdue students */}
-        <button
-          onClick={() => navigate('/school/computer/overdue')}
-          className={`card w-full flex items-center gap-4 hover:shadow-md transition-shadow text-left border-l-4 ${
-            overdue.length > 0 ? 'border-red-400' : 'border-gray-200'
-          }`}
-        >
-          <div className={`p-2.5 rounded-xl ${overdue.length > 0 ? 'bg-red-100' : 'bg-gray-100'}`}>
-            <AlertTriangle className={overdue.length > 0 ? 'text-red-500' : 'text-gray-400'} size={22} />
-          </div>
-          <div>
-            <p className={`text-2xl font-black ${overdue.length > 0 ? 'text-red-600' : 'text-gray-700'}`}>
-              {overdue.length}
-            </p>
-            <p className="text-sm text-gray-500">{t('overdueStudents')}</p>
-          </div>
-        </button>
+        {/* Header + View All */}
+        <div className="flex items-center justify-between">
+          <h2 className="font-bold text-gray-700">{t('recentActivity')}</h2>
+          <button
+            onClick={() => navigate(filter === 'salon' ? '/salon/history' : '/school/history')}
+            className="text-xs text-teal-600 font-semibold"
+          >
+            {t('viewAll')} →
+          </button>
+        </div>
 
-        {/* Today's income */}
-        <button
-          onClick={() => navigate('/salon/income')}
-          className="card w-full flex items-center gap-4 hover:shadow-md transition-shadow text-left border-l-4 border-green-400"
-        >
-          <div className="bg-green-100 p-2.5 rounded-xl">
-            <TrendingUp className="text-green-500" size={22} />
-          </div>
-          <div>
-            <p className="text-2xl font-black text-green-700">ETB {todayIncome.toLocaleString()}</p>
-            <p className="text-sm text-gray-500">{t('todayDailyIncome')}</p>
-          </div>
-        </button>
+        {/* Filter chips */}
+        <div className="flex gap-2">
+          {FILTERS.map(f => (
+            <button
+              key={f.key}
+              onClick={() => setFilter(f.key)}
+              className={`flex-1 py-2 rounded-xl text-sm font-semibold transition-all ${
+                filter === f.key ? f.active : f.color
+              }`}
+            >
+              {f.label}
+            </button>
+          ))}
+        </div>
 
-        {/* Low stock */}
-        <button
-          onClick={() => navigate('/salon/stock')}
-          className={`card w-full flex items-center gap-4 hover:shadow-md transition-shadow text-left border-l-4 ${
-            lowStock > 0 ? 'border-orange-400' : 'border-gray-200'
-          }`}
-        >
-          <div className={`p-2.5 rounded-xl ${lowStock > 0 ? 'bg-orange-100' : 'bg-gray-100'}`}>
-            <Package className={lowStock > 0 ? 'text-orange-500' : 'text-gray-400'} size={22} />
+        {/* Activity list */}
+        {visible.length === 0 ? (
+          <p className="text-center text-gray-400 text-sm py-8">📋 {t('noData')}</p>
+        ) : (
+          <div className="space-y-2">
+            {visible.map(item => (
+              <div
+                key={item.type + item.id}
+                onClick={() => item.route && navigate(item.route)}
+                className={`card flex items-center gap-3 transition-shadow ${
+                  item.route ? 'cursor-pointer hover:shadow-md' : ''
+                }`}
+              >
+                {/* Icon */}
+                <div className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 text-sm ${
+                  item.type === 'school' ? 'bg-blue-100' : 'bg-pink-100'
+                }`}>
+                  {item.emoji}
+                </div>
+
+                {/* Info */}
+                <div className="flex-1 min-w-0">
+                  <p className="font-semibold text-gray-800 text-sm truncate">{item.name}</p>
+                  <div className="flex items-center gap-1.5 mt-0.5">
+                    <span className={`text-xs px-1.5 py-0.5 rounded-full font-medium ${
+                      item.type === 'school'
+                        ? 'bg-blue-50 text-blue-600'
+                        : 'bg-pink-50 text-pink-600'
+                    }`}>
+                      {item.type === 'school'
+                        ? <><BookOpen size={9} className="inline mr-0.5" />{t('school')}</>
+                        : <><Scissors size={9} className="inline mr-0.5" />{t('salon')}</>
+                      }
+                    </span>
+                    <span className="text-xs text-gray-400">{item.sub}</span>
+                  </div>
+                </div>
+
+                {/* Amount */}
+                <div className="flex items-center gap-1 shrink-0">
+                  {item.type === 'school'
+                    ? <Banknote size={14} className="text-blue-500" />
+                    : <TrendingUp size={14} className="text-pink-500" />
+                  }
+                  <p className={`font-bold text-sm ${
+                    item.type === 'school' ? 'text-blue-700' : 'text-pink-700'
+                  }`}>
+                    ETB {item.amount.toLocaleString()}
+                  </p>
+                </div>
+              </div>
+            ))}
           </div>
-          <div>
-            <p className={`text-2xl font-black ${lowStock > 0 ? 'text-orange-600' : 'text-gray-700'}`}>
-              {lowStock}
-            </p>
-            <p className="text-sm text-gray-500">{t('lowStock')}</p>
-          </div>
-        </button>
+        )}
       </div>
+
     </div>
   )
 }
