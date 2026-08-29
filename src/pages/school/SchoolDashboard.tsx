@@ -1,8 +1,8 @@
 import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { BookOpen, Music, AlertTriangle, PenLine } from 'lucide-react'
+import { PenLine, BookOpen, Music, AlertTriangle, Banknote } from 'lucide-react'
 import { useAuthStore } from '../../stores'
-import { useAllStudents, useOverdueStudents } from '../../hooks/useData'
+import { useAllStudents, useOverdueStudents, useSchoolHistory } from '../../hooks/useData'
 import { LoadingScreen } from '../../components/shared/Feedback'
 
 export function SchoolDashboard() {
@@ -12,15 +12,17 @@ export function SchoolDashboard() {
 
   const { data: allStudents = [], isLoading: l1 } = useAllStudents()
   const { data: overdue = [], isLoading: l2 } = useOverdueStudents()
+  const { data: allPayments = [], isLoading: l3 } = useSchoolHistory()
 
-  if (l1 || l2) return <LoadingScreen />
+  if (l1 || l2 || l3) return <LoadingScreen />
 
   const computerCount = allStudents.filter((s) => s.course === 'computer').length
   const keyboardCount = allStudents.filter((s) => s.course === 'keyboard').length
   const guitarCount   = allStudents.filter((s) => s.course === 'guitar').length
   const kirarCount    = allStudents.filter((s) => s.course === 'kirar').length
   const musicCount    = keyboardCount + guitarCount + kirarCount
-  const totalActive   = computerCount + musicCount
+
+  const recentPayments = allPayments.slice(0, 5)
 
   return (
     <div className="space-y-5 max-w-lg mx-auto">
@@ -60,8 +62,8 @@ export function SchoolDashboard() {
         <p className="font-semibold text-gray-700">{t('registerStudent')}</p>
       </button>
 
-      {/* ── Module cards ── */}
-      <h2 className="font-bold text-gray-600 text-sm uppercase tracking-wide">{t('modules')}</h2>
+      {/* ── School sections ── */}
+      <h2 className="font-bold text-gray-600 text-sm uppercase tracking-wide">{t('schools')}</h2>
 
       {/* Computer School */}
       <button
@@ -102,6 +104,46 @@ export function SchoolDashboard() {
           <p className="text-xs text-gray-400">{t('students')}</p>
         </div>
       </button>
+
+      {/* ── Recent Activity ── */}
+      <div className="flex items-center justify-between">
+        <h2 className="font-bold text-gray-600 text-sm uppercase tracking-wide">{t('recentActivity')}</h2>
+        <button
+          onClick={() => navigate('/school/history')}
+          className="text-xs text-teal-600 font-semibold"
+        >
+          {t('viewAll')} →
+        </button>
+      </div>
+
+      {recentPayments.length === 0 ? (
+        <p className="text-center text-gray-400 text-sm py-6">📋 {t('noPayments')}</p>
+      ) : (
+        <div className="space-y-2">
+          {recentPayments.map((p) => (
+            <div
+              key={p.id}
+              className="card flex items-center gap-3 cursor-pointer hover:shadow-md transition-shadow"
+              onClick={() => navigate(`/school/computer/students/${p.student_id}`)}
+            >
+              <div className="w-9 h-9 rounded-full bg-green-100 flex items-center justify-center shrink-0">
+                <Banknote size={16} className="text-green-600" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="font-semibold text-gray-800 truncate">
+                  {p.students?.full_name ?? '—'}
+                </p>
+                <p className="text-xs text-gray-400">
+                  {p.payment_date} · {t('for')} {p.month_paid_for}
+                </p>
+              </div>
+              <p className="font-bold text-green-700 shrink-0">
+                ETB {p.amount.toLocaleString()}
+              </p>
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   )
 }
