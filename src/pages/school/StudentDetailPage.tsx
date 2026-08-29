@@ -76,7 +76,6 @@ export function StudentDetailPage() {
             <p className="text-gray-500">{t('enrolledDate')}</p>
             <p className="font-medium">{student.enrolled_date}</p>
           </div>
-          </div>
         </div>
       </div>
 
