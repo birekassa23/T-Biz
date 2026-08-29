@@ -2,14 +2,16 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useForm } from 'react-hook-form'
-import { Eye, EyeOff, Globe } from 'lucide-react'
+import { Eye, EyeOff, Globe, User } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuthStore, useLocaleStore } from '../stores'
 import { Spinner } from '../components/shared/Feedback'
 import '../lib/i18n'
 
+const EMAIL_DOMAIN = 'tbiz.app'
+
 interface LoginForm {
-  email: string
+  username: string
   password: string
 }
 
@@ -28,11 +30,14 @@ export function LoginPage() {
     import('../lib/i18n').then((m) => m.default.changeLanguage(next))
   }
 
-  const onSubmit = async ({ email, password }: LoginForm) => {
+  const onSubmit = async ({ username, password }: LoginForm) => {
     setError('')
     try {
+      // Convert username → email (teme123 → teme123@tbiz.app)
+      const email = username.includes('@') ? username : `${username.trim().toLowerCase()}@${EMAIL_DOMAIN}`
+
       const { data, error: authError } = await supabase.auth.signInWithPassword({ email, password })
-      if (authError) throw authError
+      if (authError) throw new Error(t('loginError'))
 
       const { data: profile, error: profileError } = await supabase
         .from('profiles')
@@ -40,7 +45,7 @@ export function LoginPage() {
         .eq('id', data.user.id)
         .maybeSingle()
 
-      if (profileError || !profile) throw new Error('Profile not found')
+      if (profileError || !profile) throw new Error(t('profileNotFound'))
 
       setProfile(profile)
       navigate(profile.role === 'owner' ? '/dashboard' : '/employee-home', { replace: true })
@@ -68,7 +73,7 @@ export function LoginPage() {
           <span className="text-4xl font-black text-teal-700">T</span>
         </div>
         <h1 className="text-4xl font-black text-white">T-Biz</h1>
-        <p className="text-teal-100 text-sm mt-1">Multi-Institution Manager</p>
+        <p className="text-teal-100 text-sm mt-1">{t('multiInstitutionManager')}</p>
       </div>
 
       {/* Form card */}
@@ -83,14 +88,21 @@ export function LoginPage() {
 
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
           <div>
-            <label className="label">{t('email')}</label>
-            <input
-              type="email"
-              className="input"
-              placeholder="you@example.com"
-              {...register('email', { required: true })}
-            />
+            <label className="label">{t('username')}</label>
+            <div className="relative">
+              <User size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+              <input
+                type="text"
+                className="input pl-9"
+                placeholder="teme123"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+                {...register('username', { required: true })}
+              />
+            </div>
           </div>
+
           <div>
             <label className="label">{t('password')}</label>
             <div className="relative">
@@ -109,6 +121,7 @@ export function LoginPage() {
               </button>
             </div>
           </div>
+
           <button type="submit" disabled={isSubmitting} className="btn-primary mt-2">
             {isSubmitting ? <Spinner className="w-5 h-5" /> : t('login')}
           </button>

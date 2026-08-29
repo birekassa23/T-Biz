@@ -11,6 +11,7 @@ const resources = {
       // Auth
       login: 'Login',
       logout: 'Logout',
+      username: 'Username',
       email: 'Email',
       password: 'Password',
       loginError: 'Invalid email or password',
@@ -135,6 +136,7 @@ const resources = {
       // Auth
       login: 'ግባ',
       logout: 'ውጣ',
+      username: 'የተጠቃሚ ስም',
       email: 'ኢሜይል',
       password: 'የምስጢር ቃል',
       loginError: 'ኢሜይል ወይም የምስጢር ቃሉ ትክክል አይደለም',
