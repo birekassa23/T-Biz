@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { BookOpen, Music, AlertTriangle, Users, PenLine } from 'lucide-react'
+import { BookOpen, Music, AlertTriangle, PenLine } from 'lucide-react'
 import { useAuthStore } from '../../stores'
 import { useAllStudents, useOverdueStudents } from '../../hooks/useData'
 import { LoadingScreen } from '../../components/shared/Feedback'
@@ -32,30 +32,7 @@ export function SchoolDashboard() {
         <h1 className="page-title mt-0.5">{t('schoolDashboard')}</h1>
       </div>
 
-      {/* ── Top stat row ── */}
-      <div className="grid grid-cols-3 gap-3">
-        <div className="card text-center py-4">
-          <p className="text-3xl font-black text-teal-700">{totalActive}</p>
-          <p className="text-xs text-gray-500 mt-1">{t('totalStudents')}</p>
-        </div>
-        <div className="card text-center py-4">
-          <p className="text-3xl font-black text-blue-600">{computerCount}</p>
-          <p className="text-xs text-gray-500 mt-1">{t('computer')}</p>
-        </div>
-        <div
-          className={`card text-center py-4 cursor-pointer hover:shadow-md transition-shadow ${
-            overdue.length > 0 ? 'border-l-4 border-red-400' : ''
-          }`}
-          onClick={() => navigate('/school/computer/overdue')}
-        >
-          <p className={`text-3xl font-black ${overdue.length > 0 ? 'text-red-600' : 'text-gray-700'}`}>
-            {overdue.length}
-          </p>
-          <p className="text-xs text-gray-500 mt-1">{t('overdue')}</p>
-        </div>
-      </div>
-
-      {/* ── Overdue alert ── */}
+      {/* ── Overdue alert banner (only if there are overdue students) ── */}
       {overdue.length > 0 && (
         <button
           onClick={() => navigate('/school/computer/overdue')}
@@ -114,29 +91,17 @@ export function SchoolDashboard() {
         </div>
       </button>
 
-      {/* Quick actions */}
+      {/* Quick actions — Register only */}
       <h2 className="font-bold text-gray-600 text-sm uppercase tracking-wide">{t('quickActions')}</h2>
-      <div className="grid grid-cols-2 gap-3">
-        <button
-          onClick={() => navigate('/school/computer/students/register')}
-          className="card flex flex-col items-center gap-2 py-5 hover:shadow-md hover:border-blue-200 border border-transparent transition-all"
-        >
+      <button
+        onClick={() => navigate('/school/computer/students/register')}
+        className="card w-full flex items-center gap-4 hover:shadow-md hover:border-blue-200 border border-transparent transition-all text-left"
+      >
+        <div className="bg-blue-100 p-3 rounded-xl">
           <PenLine className="text-blue-500" size={22} />
-          <p className="font-semibold text-sm text-gray-700">{t('registerStudent')}</p>
-        </button>
-        <button
-          onClick={() => navigate('/school/computer/overdue')}
-          className="card flex flex-col items-center gap-2 py-5 hover:shadow-md hover:border-red-200 border border-transparent transition-all"
-        >
-          <Users className={`${overdue.length > 0 ? 'text-red-500' : 'text-gray-400'}`} size={22} />
-          <p className="font-semibold text-sm text-gray-700">{t('overdue')}</p>
-          {overdue.length > 0 && (
-            <span className="text-xs bg-red-100 text-red-600 px-2 py-0.5 rounded-full font-bold">
-              {overdue.length}
-            </span>
-          )}
-        </button>
-      </div>
+        </div>
+        <p className="font-semibold text-gray-700">{t('registerStudent')}</p>
+      </button>
     </div>
   )
 }
