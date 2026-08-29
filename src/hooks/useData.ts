@@ -294,6 +294,21 @@ export function useDeleteStock() {
   })
 }
 
+// Toggle can_manage_stock for a salon employee (owner only)
+export function useToggleStockPermission() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ userId, value }: { userId: string; value: boolean }) => {
+      const { error } = await supabase
+        .from('profiles')
+        .update({ can_manage_stock: value })
+        .eq('id', userId)
+      if (error) throw error
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['employees'] }),
+  })
+}
+
 // ─── STOCK USAGE ─────────────────────────────────────────
 export function useStockUsageByIncome(incomeId: string) {
   return useQuery({

@@ -1,103 +1,111 @@
-import { Link } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { Monitor, Music, Scissors, AlertTriangle, TrendingUp, Package } from 'lucide-react'
+import { BookOpen, Scissors, AlertTriangle, TrendingUp, Package } from 'lucide-react'
+import { useAuthStore } from '../stores'
 import { useOverdueStudents, useTodayIncome, useLowStockCount } from '../hooks/useData'
-
-function StatCard({ label, value, color, icon }: {
-  label: string; value: string | number; color: string; icon: React.ReactNode
-}) {
-  return (
-    <div className={`card flex items-center gap-4 border-l-4 ${color}`}>
-      <div className="opacity-70">{icon}</div>
-      <div>
-        <p className="text-2xl font-black">{value}</p>
-        <p className="text-sm text-gray-500">{label}</p>
-      </div>
-    </div>
-  )
-}
-
-function ModuleCard({ to, icon, title, subtitle, color }: {
-  to: string; icon: React.ReactNode; title: string; subtitle: string; color: string
-}) {
-  return (
-    <Link to={to} className={`card hover:shadow-md transition-shadow border-t-4 ${color} block`}>
-      <div className="flex items-center gap-3 mb-2">
-        {icon}
-        <h3 className="font-bold text-gray-800">{title}</h3>
-      </div>
-      <p className="text-sm text-gray-500">{subtitle}</p>
-    </Link>
-  )
-}
+import { LoadingScreen } from '../components/shared/Feedback'
 
 export function OwnerDashboard() {
   const { t } = useTranslation()
-  const { data: overdue = [] } = useOverdueStudents()
-  const { data: todayIncome = 0 } = useTodayIncome()
-  const { data: lowStock = 0 } = useLowStockCount()
+  const { profile } = useAuthStore()
+  const navigate = useNavigate()
+
+  const { data: overdue = [], isLoading: l1 } = useOverdueStudents()
+  const { data: todayIncome = 0, isLoading: l2 } = useTodayIncome()
+  const { data: lowStock = 0, isLoading: l3 } = useLowStockCount()
+
+  if (l1 || l2 || l3) return <LoadingScreen />
 
   return (
-    <div className="space-y-6">
-      <h1 className="page-title">{t('dashboard')}</h1>
-
-      {/* Stat cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <StatCard
-          label={t('overdueStudents')}
-          value={overdue.length}
-          color="border-red-500"
-          icon={<AlertTriangle className="text-red-500" size={28} />}
-        />
-        <StatCard
-          label={`${t('today')} ${t('dailyIncome')}`}
-          value={`ETB ${todayIncome.toLocaleString()}`}
-          color="border-green-500"
-          icon={<TrendingUp className="text-green-500" size={28} />}
-        />
-        <StatCard
-          label={t('lowStock')}
-          value={lowStock}
-          color="border-orange-500"
-          icon={<Package className="text-orange-500" size={28} />}
-        />
+    <div className="space-y-5 max-w-lg mx-auto">
+      {/* Greeting */}
+      <div>
+        <p className="text-gray-500 text-sm">{t('welcomeBack')}, <span className="font-semibold text-gray-800">{profile?.full_name}</span> 👑</p>
+        <h1 className="page-title mt-0.5">{t('dashboard')}</h1>
       </div>
 
-      {/* Quick alert */}
-      {overdue.length > 0 && (
-        <div className="bg-red-50 border border-red-200 rounded-xl p-4 flex items-center gap-3">
-          <AlertTriangle className="text-red-500 shrink-0" size={20} />
-          <p className="text-red-700 text-sm font-medium">
-            {overdue.length} student(s) have not paid in over 30 days.{' '}
-            <Link to="/school/computer/overdue" className="underline font-bold">View list →</Link>
-          </p>
-        </div>
-      )}
+      {/* ── MODULE CARDS — 2 columns ── */}
+      <div className="grid grid-cols-2 gap-3">
+        {/* School card */}
+        <button
+          onClick={() => navigate('/school/computer/students')}
+          className="card flex flex-col items-center gap-3 py-6 hover:shadow-md hover:border-blue-300 border border-transparent transition-all text-center group"
+        >
+          <div className="w-14 h-14 bg-blue-100 group-hover:bg-blue-200 rounded-2xl flex items-center justify-center transition-colors">
+            <BookOpen className="text-blue-600" size={28} />
+          </div>
+          <div>
+            <p className="font-bold text-gray-800">{t('school')}</p>
+            <p className="text-xs text-gray-400 mt-0.5">{t('studentSubtitle')}</p>
+          </div>
+        </button>
 
-      {/* Module cards */}
-      <h2 className="font-semibold text-gray-600 text-sm uppercase tracking-wide">Modules</h2>
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <ModuleCard
-          to="/school/computer/students"
-          icon={<Monitor className="text-blue-600" size={24} />}
-          title={t('computerSchool')}
-          subtitle={t('studentSubtitle')}
-          color="border-blue-500"
-        />
-        <ModuleCard
-          to="/school/music/students"
-          icon={<Music className="text-purple-600" size={24} />}
-          title={t('musicSchool')}
-          subtitle={t('musicSubtitle')}
-          color="border-purple-500"
-        />
-        <ModuleCard
-          to="/salon/employees"
-          icon={<Scissors className="text-pink-600" size={24} />}
-          title={t('beautySalon')}
-          subtitle={t('salonSubtitle')}
-          color="border-pink-500"
-        />
+        {/* Beauty Salon card */}
+        <button
+          onClick={() => navigate('/salon/employees')}
+          className="card flex flex-col items-center gap-3 py-6 hover:shadow-md hover:border-pink-300 border border-transparent transition-all text-center group"
+        >
+          <div className="w-14 h-14 bg-pink-100 group-hover:bg-pink-200 rounded-2xl flex items-center justify-center transition-colors">
+            <Scissors className="text-pink-600" size={28} />
+          </div>
+          <div>
+            <p className="font-bold text-gray-800">{t('beautySalon')}</p>
+            <p className="text-xs text-gray-400 mt-0.5">{t('salonSubtitle')}</p>
+          </div>
+        </button>
+      </div>
+
+      {/* ── STATS ── */}
+      <div className="space-y-3">
+        {/* Overdue students */}
+        <button
+          onClick={() => navigate('/school/computer/overdue')}
+          className={`card w-full flex items-center gap-4 hover:shadow-md transition-shadow text-left border-l-4 ${
+            overdue.length > 0 ? 'border-red-400' : 'border-gray-200'
+          }`}
+        >
+          <div className={`p-2.5 rounded-xl ${overdue.length > 0 ? 'bg-red-100' : 'bg-gray-100'}`}>
+            <AlertTriangle className={overdue.length > 0 ? 'text-red-500' : 'text-gray-400'} size={22} />
+          </div>
+          <div>
+            <p className={`text-2xl font-black ${overdue.length > 0 ? 'text-red-600' : 'text-gray-700'}`}>
+              {overdue.length}
+            </p>
+            <p className="text-sm text-gray-500">{t('overdueStudents')}</p>
+          </div>
+        </button>
+
+        {/* Today's income */}
+        <button
+          onClick={() => navigate('/salon/income')}
+          className="card w-full flex items-center gap-4 hover:shadow-md transition-shadow text-left border-l-4 border-green-400"
+        >
+          <div className="bg-green-100 p-2.5 rounded-xl">
+            <TrendingUp className="text-green-500" size={22} />
+          </div>
+          <div>
+            <p className="text-2xl font-black text-green-700">ETB {todayIncome.toLocaleString()}</p>
+            <p className="text-sm text-gray-500">{t('todayDailyIncome')}</p>
+          </div>
+        </button>
+
+        {/* Low stock */}
+        <button
+          onClick={() => navigate('/salon/stock')}
+          className={`card w-full flex items-center gap-4 hover:shadow-md transition-shadow text-left border-l-4 ${
+            lowStock > 0 ? 'border-orange-400' : 'border-gray-200'
+          }`}
+        >
+          <div className={`p-2.5 rounded-xl ${lowStock > 0 ? 'bg-orange-100' : 'bg-gray-100'}`}>
+            <Package className={lowStock > 0 ? 'text-orange-500' : 'text-gray-400'} size={22} />
+          </div>
+          <div>
+            <p className={`text-2xl font-black ${lowStock > 0 ? 'text-orange-600' : 'text-gray-700'}`}>
+              {lowStock}
+            </p>
+            <p className="text-sm text-gray-500">{t('lowStock')}</p>
+          </div>
+        </button>
       </div>
     </div>
   )

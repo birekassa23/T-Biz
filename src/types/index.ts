@@ -5,6 +5,7 @@ export interface Profile {
   full_name: string
   role: 'owner' | 'salon_employee' | 'school_employee'
   employee_id: string | null
+  can_manage_stock: boolean
 }
 
 export interface Student {

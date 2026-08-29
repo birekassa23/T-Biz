@@ -136,10 +136,10 @@ function App() {
             <ProtectedRoute allow="owner"><IncomeReportPage /></ProtectedRoute>
           } />
           <Route path="/salon/stock/add" element={
-            <ProtectedRoute allow="owner"><StockFormPage /></ProtectedRoute>
+            <ProtectedRoute allow="salon"><StockFormPage /></ProtectedRoute>
           } />
           <Route path="/salon/stock/:id/edit" element={
-            <ProtectedRoute allow="owner"><StockFormPage /></ProtectedRoute>
+            <ProtectedRoute allow="salon"><StockFormPage /></ProtectedRoute>
           } />
 
           {/* ── SCHOOL: owner + school_employee ──────────── */}
