@@ -3,7 +3,7 @@
 export interface Profile {
   id: string
   full_name: string
-  role: 'owner' | 'salon_employee'
+  role: 'owner' | 'salon_employee' | 'school_employee'
   employee_id: string | null
 }
 
@@ -57,5 +57,14 @@ export interface StockItem {
   created_at: string
 }
 
+export interface StockUsage {
+  id: string
+  daily_income_id: string | null
+  stock_item_id: string
+  quantity_used: number
+  created_at: string
+}
+
 export type CourseType = 'computer' | 'keyboard' | 'guitar' | 'kirar'
 export type SchoolType = 'computer' | 'music'
+

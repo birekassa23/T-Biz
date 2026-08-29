@@ -12,6 +12,18 @@ const resources = {
       login: 'Login',
       logout: 'Logout',
       username: 'Username',
+      home: 'Home',
+      schools: 'Schools',
+      welcomeBack: 'Welcome back',
+      recordEarnings: 'Record today\'s earnings',
+      viewMaterials: 'View available materials',
+      noEmployeeLinked: 'No employee record linked to your account. Contact the owner.',
+      optional: 'optional',
+      thisMonth: 'This Month',
+      savedSuccess: 'Saved successfully!',
+      noIncomeYet: 'No income recorded this month yet',
+      multiInstitutionManager: 'Multi-Institution Manager',
+      profileNotFound: 'Profile not found. Contact the owner.',
       email: 'Email',
       password: 'Password',
       loginError: 'Invalid email or password',
@@ -75,6 +87,12 @@ const resources = {
       threshold: 'Low Stock Alert Threshold',
       thresholdHint: 'Show warning when quantity drops below this',
 
+      // Used materials
+      usedMaterials: 'Used Materials / Sold Items',
+      addMaterial: 'Add Item',
+      noMaterialsAdded: 'No materials added — tap "Add Item" to record what was used',
+      selectItem: '— Select stock item —',
+
       // Actions
       save: 'Save',
       cancel: 'Cancel',
@@ -137,6 +155,18 @@ const resources = {
       login: 'ግባ',
       logout: 'ውጣ',
       username: 'የተጠቃሚ ስም',
+      home: 'መነሻ',
+      schools: 'ትምህርት ቤቶች',
+      welcomeBack: 'እንኳን ደህና መጡ',
+      recordEarnings: 'የዛሬ ገቢ ይመዝግቡ',
+      viewMaterials: 'የሚገኙ ዕቃዎች ይመልከቱ',
+      noEmployeeLinked: 'ከሂሳብዎ ጋር የሰራተኛ መዝገብ አልተያያዘም። ባለቤቱን ያነጋግሩ።',
+      optional: 'አማራጭ',
+      thisMonth: 'ይህ ወር',
+      savedSuccess: 'በተሳካ ሁኔታ ተቀምጧል!',
+      noIncomeYet: 'ለዚህ ወር ምንም ገቢ አልተመዘገበም',
+      multiInstitutionManager: 'ባለ ብዙ ተቋም አስተዳዳሪ',
+      profileNotFound: 'መገለጫ አልተገኘም። ባለቤቱን ያነጋግሩ።',
       email: 'ኢሜይል',
       password: 'የምስጢር ቃል',
       loginError: 'ኢሜይል ወይም የምስጢር ቃሉ ትክክል አይደለም',
@@ -199,6 +229,12 @@ const resources = {
       lowStock: 'ዝቅተኛ ክምችት',
       threshold: 'ዝቅተኛ ክምችት ማስጠንቀቂያ',
       thresholdHint: 'ብዛቱ ከዚህ በታች ሲወርድ ማስጠንቀቂያ ያሳያል',
+
+      // Used materials
+      usedMaterials: 'ጥቅም ላይ የዋሉ ዕቃዎች / የተሸጡ',
+      addMaterial: 'ዕቃ ያክሉ',
+      noMaterialsAdded: 'ምንም ዕቃ አልታከለም — "ዕቃ ያክሉ" ተጫኑ',
+      selectItem: '— ዕቃ ይምረጡ —',
 
       // Actions
       save: 'አስቀምጥ',

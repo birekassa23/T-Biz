@@ -6,6 +6,7 @@ import './lib/i18n'
 import { useAuthStore } from './stores'
 import { Navbar } from './components/shared/Navbar'
 import { LoadingScreen } from './components/shared/Feedback'
+import type { Profile } from './types'
 
 // Pages
 import { LoginPage } from './pages/LoginPage'
@@ -28,23 +29,42 @@ const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: 1, staleTime: 30_000 } },
 })
 
+// Helper: where should a user land after login?
+function homeFor(profile: Profile | null) {
+  if (!profile) return '/login'
+  return profile.role === 'owner' ? '/dashboard' : '/employee-home'
+}
+
 function AppLayout() {
   const { profile } = useAuthStore()
   const location = useLocation()
-  const isLoginPage = location.pathname === '/login'
-
-  if (isLoginPage) return null
+  if (location.pathname === '/login') return null
   if (!profile) return null
   return <Navbar />
 }
 
-function ProtectedRoute({ children, ownerOnly = false }: {
+// Role-aware protected route
+function ProtectedRoute({
+  children,
+  allow,
+}: {
   children: React.ReactNode
-  ownerOnly?: boolean
+  // 'all' = any logged-in user, 'owner' = owner only,
+  // 'school' = owner | school_employee, 'salon' = owner | salon_employee
+  allow: 'all' | 'owner' | 'school' | 'salon'
 }) {
   const { profile } = useAuthStore()
   if (!profile) return <Navigate to="/login" replace />
-  if (ownerOnly && profile.role !== 'owner') return <Navigate to="/employee-home" replace />
+
+  const role = profile.role
+  const allowed =
+    allow === 'all'   ? true :
+    allow === 'owner' ? role === 'owner' :
+    allow === 'school'? role === 'owner' || role === 'school_employee' :
+    allow === 'salon' ? role === 'owner' || role === 'salon_employee' :
+    false
+
+  if (!allowed) return <Navigate to={homeFor(profile)} replace />
   return <>{children}</>
 }
 
@@ -53,7 +73,6 @@ function App() {
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    // Restore session on load
     supabase.auth.getSession().then(async ({ data: { session } }) => {
       if (session?.user && !profile) {
         const { data } = await supabase
@@ -66,7 +85,6 @@ function App() {
       setLoading(false)
     })
 
-    // Listen for auth changes
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       async (event, session) => {
         if (event === 'SIGNED_OUT') {
@@ -91,70 +109,72 @@ function App() {
       <AppLayout />
       <main className="max-w-6xl mx-auto px-4 py-6">
         <Routes>
+          {/* Login — redirect if already logged in */}
           <Route path="/login" element={
             profile
-              ? <Navigate to={profile.role === 'owner' ? '/dashboard' : '/employee-home'} replace />
+              ? <Navigate to={homeFor(profile)} replace />
               : <LoginPage />
           } />
 
-          {/* Owner routes */}
+          {/* ── OWNER ONLY ───────────────────────────────── */}
           <Route path="/dashboard" element={
-            <ProtectedRoute ownerOnly><OwnerDashboard /></ProtectedRoute>
-          } />
-          <Route path="/school/:type/students" element={
-            <ProtectedRoute ownerOnly><StudentListPage /></ProtectedRoute>
-          } />
-          <Route path="/school/:type/students/register" element={
-            <ProtectedRoute ownerOnly><RegisterStudentPage /></ProtectedRoute>
-          } />
-          <Route path="/school/:type/students/:id" element={
-            <ProtectedRoute ownerOnly><StudentDetailPage /></ProtectedRoute>
-          } />
-          <Route path="/school/:type/students/:id/payment" element={
-            <ProtectedRoute ownerOnly><RecordPaymentPage /></ProtectedRoute>
-          } />
-          <Route path="/school/:type/overdue" element={
-            <ProtectedRoute ownerOnly><OverdueStudentsPage /></ProtectedRoute>
+            <ProtectedRoute allow="owner"><OwnerDashboard /></ProtectedRoute>
           } />
           <Route path="/salon/employees" element={
-            <ProtectedRoute ownerOnly><EmployeeListPage /></ProtectedRoute>
+            <ProtectedRoute allow="owner"><EmployeeListPage /></ProtectedRoute>
           } />
           <Route path="/salon/employees/add" element={
-            <ProtectedRoute ownerOnly><EmployeeFormPage /></ProtectedRoute>
+            <ProtectedRoute allow="owner"><EmployeeFormPage /></ProtectedRoute>
           } />
           <Route path="/salon/employees/:id/edit" element={
-            <ProtectedRoute ownerOnly><EmployeeFormPage /></ProtectedRoute>
+            <ProtectedRoute allow="owner"><EmployeeFormPage /></ProtectedRoute>
           } />
           <Route path="/salon/employees/:id" element={
-            <ProtectedRoute ownerOnly><EmployeeDetailPage /></ProtectedRoute>
+            <ProtectedRoute allow="owner"><EmployeeDetailPage /></ProtectedRoute>
           } />
           <Route path="/salon/income" element={
-            <ProtectedRoute ownerOnly><IncomeReportPage /></ProtectedRoute>
+            <ProtectedRoute allow="owner"><IncomeReportPage /></ProtectedRoute>
           } />
           <Route path="/salon/stock/add" element={
-            <ProtectedRoute ownerOnly><StockFormPage /></ProtectedRoute>
+            <ProtectedRoute allow="owner"><StockFormPage /></ProtectedRoute>
           } />
           <Route path="/salon/stock/:id/edit" element={
-            <ProtectedRoute ownerOnly><StockFormPage /></ProtectedRoute>
+            <ProtectedRoute allow="owner"><StockFormPage /></ProtectedRoute>
           } />
 
-          {/* Shared routes (owner + employee) */}
-          <Route path="/employee-home" element={
-            <ProtectedRoute><EmployeeHome /></ProtectedRoute>
+          {/* ── SCHOOL: owner + school_employee ──────────── */}
+          <Route path="/school/:type/students" element={
+            <ProtectedRoute allow="school"><StudentListPage /></ProtectedRoute>
           } />
+          <Route path="/school/:type/students/register" element={
+            <ProtectedRoute allow="school"><RegisterStudentPage /></ProtectedRoute>
+          } />
+          <Route path="/school/:type/students/:id" element={
+            <ProtectedRoute allow="school"><StudentDetailPage /></ProtectedRoute>
+          } />
+          <Route path="/school/:type/students/:id/payment" element={
+            <ProtectedRoute allow="school"><RecordPaymentPage /></ProtectedRoute>
+          } />
+          <Route path="/school/:type/overdue" element={
+            <ProtectedRoute allow="school"><OverdueStudentsPage /></ProtectedRoute>
+          } />
+
+          {/* ── SALON: owner + salon_employee ────────────── */}
           <Route path="/salon/income/write" element={
-            <ProtectedRoute><WriteDailyIncomePage /></ProtectedRoute>
+            <ProtectedRoute allow="salon"><WriteDailyIncomePage /></ProtectedRoute>
           } />
           <Route path="/salon/stock" element={
-            <ProtectedRoute><StockListPage /></ProtectedRoute>
+            <ProtectedRoute allow="salon"><StockListPage /></ProtectedRoute>
+          } />
+
+          {/* ── EMPLOYEE HOME (all logged-in users) ───────── */}
+          <Route path="/employee-home" element={
+            <ProtectedRoute allow="all"><EmployeeHome /></ProtectedRoute>
           } />
 
           {/* Default redirect */}
           <Route path="*" element={
-            <Navigate to={profile
-              ? (profile.role === 'owner' ? '/dashboard' : '/employee-home')
-              : '/login'
-            } replace />
+            <Navigate to={homeFor(profile)} replace />
           } />
         </Routes>
       </main>

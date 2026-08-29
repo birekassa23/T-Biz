@@ -1,129 +1,128 @@
-import { NavLink, useNavigate } from 'react-router-dom'
-import { useTranslation } from 'react-i18next'
-import { useLocaleStore, useAuthStore } from '../../stores'
-import { supabase } from '../../lib/supabase'
-import {
-  Monitor, Music, Scissors, LayoutDashboard,
-  LogOut, Globe, Menu, X
-} from 'lucide-react'
 import { useState } from 'react'
+import { Link, useNavigate, useLocation } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
+import { Menu, X, Globe, LogOut, Home, Users, BookOpen, Music, Scissors, PenLine, Package, BarChart2 } from 'lucide-react'
+import { supabase } from '../../lib/supabase'
+import { useAuthStore, useLocaleStore } from '../../stores'
 
 export function Navbar() {
   const { t } = useTranslation()
-  const { locale, setLocale } = useLocaleStore()
   const { profile, setProfile } = useAuthStore()
+  const { locale, setLocale } = useLocaleStore()
   const navigate = useNavigate()
-  const [menuOpen, setMenuOpen] = useState(false)
-
-  const isOwner = profile?.role === 'owner'
-
-  const handleLogout = async () => {
-    await supabase.auth.signOut()
-    setProfile(null)
-    navigate('/login')
-  }
+  const location = useLocation()
+  const [open, setOpen] = useState(false)
 
   const toggleLocale = () => {
     const next = locale === 'en' ? 'am' : 'en'
     setLocale(next)
-    // i18n language change
     import('../../lib/i18n').then((m) => m.default.changeLanguage(next))
   }
 
-  const ownerLinks = [
-    { to: '/dashboard', icon: <LayoutDashboard size={18} />, label: t('dashboard') },
-    { to: '/school/computer/students', icon: <Monitor size={18} />, label: t('computerSchool') },
-    { to: '/school/music/students', icon: <Music size={18} />, label: t('musicSchool') },
-    { to: '/salon/employees', icon: <Scissors size={18} />, label: t('beautySalon') },
-  ]
+  const handleLogout = async () => {
+    await supabase.auth.signOut()
+    setProfile(null)
+    navigate('/login', { replace: true })
+  }
 
-  const employeeLinks = [
-    { to: '/employee-home', icon: <LayoutDashboard size={18} />, label: t('dashboard') },
-    { to: '/salon/income/write', icon: <Monitor size={18} />, label: t('writeDailyIncome') },
-    { to: '/salon/stock', icon: <Scissors size={18} />, label: t('stock') },
-  ]
+  const isActive = (path: string) =>
+    location.pathname.startsWith(path)
+      ? 'text-teal-700 font-semibold'
+      : 'text-gray-600 hover:text-teal-700'
 
-  const links = isOwner ? ownerLinks : employeeLinks
+  const role = profile?.role
+
+  // ── Link sets per role ─────────────────────────────────
+  const ownerLinks = (
+    <>
+      <Link to="/dashboard"                  onClick={() => setOpen(false)} className={`flex items-center gap-2 py-2 ${isActive('/dashboard')}`}><Home size={16}/>{t('dashboard')}</Link>
+      <Link to="/school/computer/students"   onClick={() => setOpen(false)} className={`flex items-center gap-2 py-2 ${isActive('/school/computer')}`}><BookOpen size={16}/>{t('computerSchool')}</Link>
+      <Link to="/school/music/students"      onClick={() => setOpen(false)} className={`flex items-center gap-2 py-2 ${isActive('/school/music')}`}><Music size={16}/>{t('musicSchool')}</Link>
+      <Link to="/salon/employees"            onClick={() => setOpen(false)} className={`flex items-center gap-2 py-2 ${isActive('/salon/employees')}`}><Users size={16}/>{t('employees')}</Link>
+      <Link to="/salon/income"               onClick={() => setOpen(false)} className={`flex items-center gap-2 py-2 ${isActive('/salon/income')}`}><BarChart2 size={16}/>{t('incomeReport')}</Link>
+      <Link to="/salon/stock"                onClick={() => setOpen(false)} className={`flex items-center gap-2 py-2 ${isActive('/salon/stock')}`}><Package size={16}/>{t('stock')}</Link>
+    </>
+  )
+
+  const schoolLinks = (
+    <>
+      <Link to="/employee-home"              onClick={() => setOpen(false)} className={`flex items-center gap-2 py-2 ${isActive('/employee-home')}`}><Home size={16}/>{t('home')}</Link>
+      <Link to="/school/computer/students"   onClick={() => setOpen(false)} className={`flex items-center gap-2 py-2 ${isActive('/school/computer')}`}><BookOpen size={16}/>{t('computerSchool')}</Link>
+      <Link to="/school/music/students"      onClick={() => setOpen(false)} className={`flex items-center gap-2 py-2 ${isActive('/school/music')}`}><Music size={16}/>{t('musicSchool')}</Link>
+    </>
+  )
+
+  const salonLinks = (
+    <>
+      <Link to="/employee-home"              onClick={() => setOpen(false)} className={`flex items-center gap-2 py-2 ${isActive('/employee-home')}`}><Home size={16}/>{t('home')}</Link>
+      <Link to="/salon/income/write"         onClick={() => setOpen(false)} className={`flex items-center gap-2 py-2 ${isActive('/salon/income/write')}`}><PenLine size={16}/>{t('writeDailyIncome')}</Link>
+      <Link to="/salon/stock"                onClick={() => setOpen(false)} className={`flex items-center gap-2 py-2 ${isActive('/salon/stock')}`}><Package size={16}/>{t('stock')}</Link>
+    </>
+  )
+
+  const navLinks =
+    role === 'owner' ? ownerLinks :
+    role === 'school_employee' ? schoolLinks :
+    salonLinks
+
+  const roleIcon =
+    role === 'owner' ? '👑' :
+    role === 'school_employee' ? '🏫' : '💅'
 
   return (
-    <nav className="bg-teal-700 text-white shadow-lg">
-      <div className="max-w-6xl mx-auto px-4">
-        <div className="flex items-center justify-between h-14">
-          {/* Logo */}
-          <span className="font-bold text-xl tracking-wide">T-Biz</span>
+    <nav className="bg-teal-700 text-white shadow-lg sticky top-0 z-50">
+      <div className="max-w-2xl mx-auto px-4 h-14 flex items-center justify-between">
+        {/* Logo */}
+        <Link to={role === 'owner' ? '/dashboard' : '/employee-home'} className="text-xl font-black tracking-tight">
+          T-Biz
+        </Link>
 
-          {/* Desktop Links */}
-          <div className="hidden md:flex items-center gap-1">
-            {links.map((l) => (
-              <NavLink
-                key={l.to}
-                to={l.to}
-                className={({ isActive }) =>
-                  `flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
-                    isActive ? 'bg-white/20' : 'hover:bg-white/10'
-                  }`
-                }
-              >
-                {l.icon}
-                {l.label}
-              </NavLink>
-            ))}
-          </div>
+        <div className="flex items-center gap-2">
+          {/* Language */}
+          <button
+            onClick={toggleLocale}
+            className="flex items-center gap-1 bg-white/20 hover:bg-white/30 px-2.5 py-1 rounded-lg text-xs font-medium transition-colors"
+          >
+            <Globe size={13} />
+            {locale === 'en' ? 'አማ' : 'EN'}
+          </button>
 
-          {/* Right actions */}
-          <div className="flex items-center gap-2">
-            <button
-              onClick={toggleLocale}
-              className="flex items-center gap-1 bg-white/20 hover:bg-white/30 px-2.5 py-1 rounded-lg text-sm font-medium transition-colors"
-            >
-              <Globe size={15} />
-              {locale === 'en' ? 'አማ' : 'EN'}
-            </button>
-            <button
-              onClick={handleLogout}
-              className="hidden md:flex items-center gap-1 bg-white/20 hover:bg-white/30 px-2.5 py-1 rounded-lg text-sm transition-colors"
-            >
-              <LogOut size={15} />
-              {t('logout')}
-            </button>
-            {/* Mobile menu toggle */}
-            <button
-              className="md:hidden p-1"
-              onClick={() => setMenuOpen(!menuOpen)}
-            >
-              {menuOpen ? <X size={22} /> : <Menu size={22} />}
-            </button>
-          </div>
+          {/* Hamburger */}
+          <button
+            onClick={() => setOpen(!open)}
+            className="p-1.5 bg-white/20 hover:bg-white/30 rounded-lg transition-colors"
+          >
+            {open ? <X size={18} /> : <Menu size={18} />}
+          </button>
         </div>
+      </div>
 
-        {/* Mobile menu */}
-        {menuOpen && (
-          <div className="md:hidden pb-3 space-y-1">
-            {links.map((l) => (
-              <NavLink
-                key={l.to}
-                to={l.to}
-                onClick={() => setMenuOpen(false)}
-                className={({ isActive }) =>
-                  `flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium ${
-                    isActive ? 'bg-white/20' : 'hover:bg-white/10'
-                  }`
-                }
-              >
-                {l.icon}
-                {l.label}
-              </NavLink>
-            ))}
+      {/* Dropdown menu */}
+      {open && (
+        <div className="absolute top-14 right-0 left-0 bg-white shadow-xl border-t z-50">
+          <div className="max-w-2xl mx-auto px-4 py-3 space-y-0.5">
+            {/* User badge */}
+            <div className="flex items-center gap-2 pb-3 mb-2 border-b">
+              <span className="text-lg">{roleIcon}</span>
+              <div>
+                <p className="font-bold text-gray-800 text-sm">{profile?.full_name}</p>
+                <p className="text-xs text-gray-400 capitalize">{role?.replace('_', ' ')}</p>
+              </div>
+            </div>
+
+            {navLinks}
+
+            {/* Logout */}
             <button
               onClick={handleLogout}
-              className="flex items-center gap-2 px-3 py-2 text-sm w-full hover:bg-white/10 rounded-lg"
+              className="flex items-center gap-2 py-2 text-red-500 hover:text-red-700 w-full mt-2 border-t pt-3"
             >
               <LogOut size={16} />
               {t('logout')}
             </button>
           </div>
-        )}
-      </div>
+        </div>
+      )}
     </nav>
   )
 }

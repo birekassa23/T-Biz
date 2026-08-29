@@ -1,6 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '../lib/supabase'
-import type { Student, Payment, Employee, DailyIncome, StockItem } from '../types'
+import type { Student, Payment, Employee, DailyIncome, StockItem, StockUsage } from '../types'
 
 // ─── STUDENTS ────────────────────────────────────────────
 export function useStudents(course: string) {
@@ -293,3 +293,79 @@ export function useDeleteStock() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ['stock'] }),
   })
 }
+
+// ─── STOCK USAGE ─────────────────────────────────────────
+export function useStockUsageByIncome(incomeId: string) {
+  return useQuery({
+    queryKey: ['stock_usage', incomeId],
+    queryFn: async () => {
+      if (!incomeId) return []
+      const { data, error } = await supabase
+        .from('stock_usage')
+        .select('*, stock_items(name, unit)')
+        .eq('daily_income_id', incomeId)
+      if (error) throw error
+      return data as (StockUsage & { stock_items: { name: string; unit: string } })[]
+    },
+    enabled: !!incomeId,
+  })
+}
+
+export interface UsedMaterialInput {
+  stock_item_id: string
+  quantity_used: number
+}
+
+export function useRecordIncomeWithMaterials() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async ({
+      income,
+      materials,
+    }: {
+      income: { employee_id: string; date: string; amount: number; notes: string | null }
+      materials: UsedMaterialInput[]
+    }) => {
+      // 1. Insert daily income
+      const { data: incomeData, error: incomeErr } = await supabase
+        .from('daily_income')
+        .insert(income)
+        .select()
+        .single()
+      if (incomeErr) throw incomeErr
+
+      if (materials.length === 0) return incomeData
+
+      // 2. Insert stock_usage rows
+      const usageRows = materials.map((m) => ({
+        daily_income_id: incomeData.id,
+        stock_item_id: m.stock_item_id,
+        quantity_used: m.quantity_used,
+      }))
+      const { error: usageErr } = await supabase.from('stock_usage').insert(usageRows)
+      if (usageErr) throw usageErr
+
+      // 3. Deduct each material from stock_items quantity
+      for (const m of materials) {
+        const { data: item } = await supabase
+          .from('stock_items')
+          .select('quantity')
+          .eq('id', m.stock_item_id)
+          .single()
+        if (item) {
+          const newQty = Math.max(0, item.quantity - m.quantity_used)
+          await supabase
+            .from('stock_items')
+            .update({ quantity: newQty, updated_at: new Date().toISOString() })
+            .eq('id', m.stock_item_id)
+        }
+      }
+      return incomeData
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['daily_income'] })
+      qc.invalidateQueries({ queryKey: ['stock'] })
+    },
+  })
+}
+
