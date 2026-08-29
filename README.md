@@ -1,105 +1,111 @@
-# T-Biz — Multi-Institution Business Management App
+# T-Biz — Multi-Institution Management Web App
 
-**T-Biz** is a Flutter mobile app (Android APK) built for **Temesgen** to manage his three businesses from one place.
+> Built for **Temesgen** to manage his Computer School, Music School, and Beauty Salon.
 
-## 🏢 Institutions Managed
+## Tech Stack
 
-| Module | Description |
+| Layer | Technology |
 |---|---|
-| 🏫 Computer School | Student registration, monthly payment tracking, overdue alerts |
-| 🎵 Music School | Keyboard, Guitar & Kirar students — same payment system |
-| 💅 Beauty Salon | Employee management, daily income tracking, stock management |
+| Frontend | React 18 + TypeScript + Vite |
+| Styling | TailwindCSS v4 |
+| Routing | React Router v6 |
+| Data fetching | TanStack Query (React Query) |
+| State | Zustand |
+| Backend | Supabase (PostgreSQL + Auth + RLS) |
+| Forms | React Hook Form + Zod |
+| Icons | Lucide React |
+| i18n | i18next (English 🇬🇧 + Amharic 🇪🇹) |
 
-## 🛠 Tech Stack
+## Features
 
-- **Flutter** (Dart) → Android APK
-- **Supabase** (PostgreSQL + Auth + Row Level Security)
-- **Riverpod** for state management
-- **GoRouter** for navigation
-- **Google Fonts** (Poppins)
-- Bilingual: **English 🇬🇧 + Amharic 🇪🇹**
-
-## 👥 User Roles
-
-| Role | Access |
-|---|---|
-| `owner` | Full access to all modules, reports, and management |
-| `salon_employee` | View stock + submit daily income only |
-
-## ✨ Features
-
-### 🏫 School (Computer & Music)
-- Register students with course, fee, and enrollment date
+### 🏫 Computer School
+- Register students with monthly fee
 - Record monthly payments
-- Auto-detect overdue students (unpaid > 30 days) — red badge alert
-- Payment history per student
+- View overdue students (not paid in 30+ days)
+
+### 🎵 Music School
+- Keyboard, Guitar, Kirar courses
+- Same student + payment tracking
 
 ### 💅 Beauty Salon
-- Add/manage salon employees
-- Each employee logs daily income from their phone
-- Owner views consolidated income report by month per employee
-- Stock item management with low-stock alerts
-- Employees can view stock (read-only)
+- Manage employees
+- Each employee logs their daily income
+- Owner views income reports by month
+- Stock management with low-stock alerts
+- Role-based access (owner vs employee)
 
-## 📁 Project Structure
+## Project Structure
 
 ```
-lib/
-├── main.dart
-├── app.dart                  # GoRouter + localization setup
-├── core/
-│   ├── models/               # Dart model classes
-│   ├── providers/            # Riverpod providers
-│   ├── supabase/             # Supabase config
-│   └── theme/                # T-Biz brand theme
-├── features/
-│   ├── auth/                 # Login screen
-│   ├── dashboard/            # Owner & employee dashboards
-│   ├── school/               # Student & payment screens
-│   └── salon/                # Employee, income & stock screens
-├── l10n/                     # Amharic & English translations
-└── shared/widgets/           # Reusable UI components
+T-Biz/
+├── src/
+│   ├── lib/
+│   │   ├── supabase.ts          # Supabase client
+│   │   └── i18n.ts              # EN + Amharic translations
+│   ├── types/
+│   │   └── index.ts             # TypeScript interfaces
+│   ├── stores/
+│   │   └── index.ts             # Zustand (auth + locale)
+│   ├── hooks/
+│   │   └── useData.ts           # All React Query data hooks
+│   ├── components/
+│   │   └── shared/
+│   │       ├── Navbar.tsx       # Top nav with language toggle
+│   │       └── Feedback.tsx     # Spinner, Error, Empty state
+│   ├── pages/
+│   │   ├── LoginPage.tsx
+│   │   ├── OwnerDashboard.tsx
+│   │   ├── EmployeeHome.tsx
+│   │   ├── school/
+│   │   │   ├── StudentListPage.tsx
+│   │   │   ├── RegisterStudentPage.tsx
+│   │   │   ├── StudentDetailPage.tsx
+│   │   │   ├── RecordPaymentPage.tsx
+│   │   │   └── OverdueStudentsPage.tsx
+│   │   └── salon/
+│   │       ├── EmployeeListPage.tsx
+│   │       ├── EmployeeFormPage.tsx
+│   │       ├── EmployeeDetailPage.tsx
+│   │       ├── IncomeReportPage.tsx
+│   │       ├── WriteDailyIncomePage.tsx
+│   │       ├── StockListPage.tsx
+│   │       └── StockFormPage.tsx
+│   ├── App.tsx                  # Router + Auth guard
+│   ├── main.tsx
+│   └── index.css                # Tailwind + global styles
+├── public/
+├── supabase_schema.sql          # Run this in Supabase SQL Editor
+├── index.html
+├── vite.config.ts
+├── package.json
+└── tsconfig.json
 ```
 
-## 🚀 Getting Started
+## Getting Started
 
-### Prerequisites
-- Flutter SDK (>= 3.3.0)
-- Android Studio or VS Code
-- A Supabase project (free at [supabase.com](https://supabase.com))
+### 1. Set up Supabase
+- Go to your Supabase project → SQL Editor
+- Run `supabase_schema.sql` to create all tables
+- Create owner account: Authentication → Invite User → set role = 'owner' in profiles table
 
-### Setup
+### 2. Run locally
+```bash
+npm install
+npm run dev
+```
+Open: **http://localhost:5173**
 
-1. **Clone the repo**
-   ```bash
-   git clone https://github.com/birekassa23/T-Biz.git
-   cd T-Biz/tbiz_src
-   ```
+### 3. View on phone (same Wi-Fi)
+```bash
+npm run dev -- --host
+```
 
-2. **Install dependencies**
-   ```bash
-   flutter pub get
-   ```
+### 4. Build for production
+```bash
+npm run build
+```
 
-3. **Run the SQL schema** in your Supabase SQL Editor (see `supabase_schema.sql`)
-
-4. **Create the owner account** in Supabase Auth → Authentication → Users
-
-5. **Run the app**
-   ```bash
-   flutter run
-   ```
-
-6. **Build APK**
-   ```bash
-   flutter build apk --release
-   ```
-   APK: `build/app/outputs/flutter-apk/app-release.apk`
-
-## 📱 Screenshots
-
-*Coming soon*
-
-## 📄 License
-
-Private — Built for Temesgen's business management.
+## Deployment (Vercel — Free)
+```bash
+npx vercel
+```

@@ -81,21 +81,21 @@ export function OwnerDashboard() {
           to="/school/computer/students"
           icon={<Monitor className="text-blue-600" size={24} />}
           title={t('computerSchool')}
-          subtitle="Students · Payments · Overdue"
+          subtitle={t('studentSubtitle')}
           color="border-blue-500"
         />
         <ModuleCard
           to="/school/music/students"
           icon={<Music className="text-purple-600" size={24} />}
           title={t('musicSchool')}
-          subtitle="Keyboard · Guitar · Kirar"
+          subtitle={t('musicSubtitle')}
           color="border-purple-500"
         />
         <ModuleCard
           to="/salon/employees"
           icon={<Scissors className="text-pink-600" size={24} />}
           title={t('beautySalon')}
-          subtitle="Employees · Income · Stock"
+          subtitle={t('salonSubtitle')}
           color="border-pink-500"
         />
       </div>
