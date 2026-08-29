@@ -38,7 +38,16 @@ export function StudentDetailPage() {
           </div>
           <div>
             <p className="font-bold text-lg">{student.full_name}</p>
-            <p className="text-gray-500 text-sm capitalize">{student.course}</p>
+            <p className="text-gray-500 text-sm capitalize">
+              {student.course === 'computer'
+                ? `🖥️ ${t('basicComputer')}`
+                : `🎵 ${t('musicSchool')} — ${
+                    student.course === 'keyboard' ? `🎹 ${t('keyboard')}` :
+                    student.course === 'guitar'   ? `🎸 ${t('guitar')}` :
+                    `🪕 ${t('kirar')}`
+                  }`
+              }
+            </p>
           </div>
           <div className="ml-auto">
             <span className={student.is_active ? 'badge-active' : 'badge-inactive'}>
@@ -48,16 +57,25 @@ export function StudentDetailPage() {
         </div>
         <div className="grid grid-cols-2 gap-2 text-sm">
           <div className="bg-gray-50 rounded-lg p-2">
-            <p className="text-gray-500">Phone</p>
+            <p className="text-gray-500">{t('phone')}</p>
             <p className="font-medium">{student.phone || '-'}</p>
           </div>
           <div className="bg-gray-50 rounded-lg p-2">
             <p className="text-gray-500">{t('monthlyFee')}</p>
             <p className="font-medium">ETB {student.monthly_fee}</p>
           </div>
-          <div className="bg-gray-50 rounded-lg p-2 col-span-2">
+          <div className="bg-gray-50 rounded-lg p-2">
+            <p className="text-gray-500">{t('duration')}</p>
+            <p className="font-medium">
+              {student.duration_months === 12
+                ? t('oneYear')
+                : `${student.duration_months} ${t('months')}`}
+            </p>
+          </div>
+          <div className="bg-gray-50 rounded-lg p-2">
             <p className="text-gray-500">{t('enrolledDate')}</p>
             <p className="font-medium">{student.enrolled_date}</p>
+          </div>
           </div>
         </div>
       </div>

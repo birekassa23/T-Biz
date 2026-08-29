@@ -13,6 +13,7 @@ export interface Student {
   full_name: string
   phone: string | null
   course: 'computer' | 'keyboard' | 'guitar' | 'kirar'
+  duration_months: number
   monthly_fee: number
   enrolled_date: string
   is_active: boolean
