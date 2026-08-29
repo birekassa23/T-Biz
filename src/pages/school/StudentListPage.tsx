@@ -36,23 +36,33 @@ export function StudentListPage() {
   if (error) return <ErrorMsg message={error.message} onRetry={refetch} />
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <h1 className="page-title">{isComputer ? t('computerSchool') : t('musicSchool')}</h1>
-        <div className="flex gap-2">
+    <div className="space-y-3">
+      {/* ── Header row ── */}
+      <div className="flex items-center justify-between gap-2">
+        <h1 className="page-title leading-tight">
+          {isComputer ? t('computerSchool') : t('musicSchool')}
+        </h1>
+
+        <div className="flex items-center gap-2 shrink-0">
+          {/* Overdue — icon only on mobile */}
           <Link
             to={`/school/${type}/overdue`}
-            className="flex items-center gap-1.5 bg-red-100 text-red-700 hover:bg-red-200 px-3 py-1.5 rounded-lg text-sm font-medium transition-colors"
+            className="flex items-center gap-1.5 bg-red-100 text-red-700 hover:bg-red-200 px-2.5 py-2 rounded-lg text-sm font-medium transition-colors"
+            title={t('overdueStudents')}
           >
-            <AlertCircle size={15} />
-            {t('overdueStudents')}
+            <AlertCircle size={16} />
+            {/* Hidden on xs, visible on sm+ */}
+            <span className="hidden sm:inline">{t('overdue')}</span>
           </Link>
+
+          {/* Register — icon + short text */}
           <Link
             to={`/school/${type}/students/register`}
-            className="flex items-center gap-1.5 bg-teal-700 text-white hover:bg-teal-800 px-3 py-1.5 rounded-lg text-sm font-medium transition-colors"
+            className="flex items-center gap-1.5 bg-teal-700 text-white hover:bg-teal-800 px-2.5 py-2 rounded-lg text-sm font-medium transition-colors"
           >
-            <Plus size={15} />
-            {t('registerStudent')}
+            <Plus size={16} />
+            <span className="hidden sm:inline">{t('registerStudent')}</span>
+            <span className="sm:hidden">{t('register')}</span>
           </Link>
         </div>
       </div>
@@ -64,13 +74,13 @@ export function StudentListPage() {
             <button
               key={c}
               onClick={() => setSelectedCourse(c)}
-              className={`px-3 py-1 rounded-full text-sm font-medium transition-colors ${
+              className={`px-3 py-1.5 rounded-full text-sm font-medium transition-colors ${
                 selectedCourse === c
                   ? 'bg-teal-700 text-white'
                   : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
               }`}
             >
-              {t(c)}
+              {c === 'keyboard' ? '🎹' : c === 'guitar' ? '🎸' : '🪕'} {t(c)}
             </button>
           ))}
         </div>
@@ -81,44 +91,68 @@ export function StudentListPage() {
         <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
         <input
           className="input pl-9"
-          placeholder={t('search')}
+          placeholder={t('search') + '...'}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
       </div>
 
+      {/* Student count badge */}
+      {students.length > 0 && (
+        <p className="text-xs text-gray-400 px-1">
+          {filtered.length} {t('students')}
+          {search && ` · "${search}"`}
+        </p>
+      )}
+
+      {/* List */}
       {filtered.length === 0
-        ? <EmptyState title={t('noData')} icon="🎓" subtitle="Add your first student" />
+        ? <EmptyState title={t('noData')} icon="🎓" subtitle={t('addFirstStudent')} />
         : (
           <div className="space-y-2">
-            {filtered.map((s) => (
-              <Link
-                key={s.id}
-                to={`/school/${type}/students/${s.id}`}
-                className={`card flex items-center gap-4 hover:shadow-md transition-shadow ${
-                  isOverdue(s) ? 'border-l-4 border-red-400' : ''
-                }`}
-              >
-                <div className="w-10 h-10 rounded-full bg-teal-100 flex items-center justify-center shrink-0">
-                  <span className="text-teal-700 font-bold">
-                    {s.full_name.charAt(0).toUpperCase()}
-                  </span>
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className="font-semibold text-gray-800 truncate">{s.full_name}</p>
-                  <p className="text-sm text-gray-500">
-                    {COURSE_LABELS[s.course]} · ETB {s.monthly_fee}/mo
-                  </p>
-                </div>
-                <div className="flex items-center gap-2 shrink-0">
-                  {isOverdue(s) && <span className="badge-overdue">Overdue</span>}
-                  {s.is_active
-                    ? <UserCheck size={16} className="text-green-500" />
-                    : <span className="badge-inactive">{t('inactive')}</span>
-                  }
-                </div>
-              </Link>
-            ))}
+            {filtered.map((s) => {
+              const overdue = isOverdue(s)
+              return (
+                <Link
+                  key={s.id}
+                  to={`/school/${type}/students/${s.id}`}
+                  className={`card flex items-center gap-3 hover:shadow-md transition-shadow ${
+                    overdue ? 'border-l-4 border-red-400' : ''
+                  }`}
+                >
+                  {/* Avatar */}
+                  <div className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 ${
+                    overdue ? 'bg-red-100' : 'bg-teal-100'
+                  }`}>
+                    <span className={`font-bold text-sm ${overdue ? 'text-red-700' : 'text-teal-700'}`}>
+                      {s.full_name.charAt(0).toUpperCase()}
+                    </span>
+                  </div>
+
+                  {/* Info */}
+                  <div className="flex-1 min-w-0">
+                    <p className="font-semibold text-gray-800 truncate">{s.full_name}</p>
+                    <p className="text-xs text-gray-500">
+                      {COURSE_LABELS[s.course]} · ETB {s.monthly_fee.toLocaleString()}/mo
+                      {s.duration_months && ` · ${s.duration_months}mo`}
+                    </p>
+                  </div>
+
+                  {/* Status */}
+                  <div className="flex flex-col items-end gap-1 shrink-0">
+                    {overdue && (
+                      <span className="text-xs bg-red-100 text-red-600 px-1.5 py-0.5 rounded-full font-semibold">
+                        ⚠ {t('overdue')}
+                      </span>
+                    )}
+                    {s.is_active
+                      ? <UserCheck size={15} className="text-green-500" />
+                      : <span className="badge-inactive text-xs">{t('inactive')}</span>
+                    }
+                  </div>
+                </Link>
+              )
+            })}
           </div>
         )
       }

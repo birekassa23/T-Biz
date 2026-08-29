@@ -71,6 +71,8 @@ const resources = {
       // School — Students
       students: 'Students',
       registerStudent: 'Register Student',
+      register: 'Register',
+      addFirstStudent: 'Add your first student',
       fullName: 'Full Name',
       phone: 'Phone',
       course: 'Course',
@@ -252,6 +254,8 @@ const resources = {
       // School — Students
       students: 'ተማሪዎች',
       registerStudent: 'ተማሪ ይመዝገቡ',
+      register: 'ምዝገባ',
+      addFirstStudent: 'የመጀመሪያ ተማሪዎን ያክሉ',
       fullName: 'ሙሉ ስም',
       phone: 'ስልክ',
       course: 'ኮርስ',
