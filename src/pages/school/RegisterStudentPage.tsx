@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { ArrowLeft } from 'lucide-react'
-import { useForm } from 'react-hook-form'
+import { ArrowLeft, Calculator } from 'lucide-react'
+import { useForm, useWatch } from 'react-hook-form'
 import { supabase } from '../../lib/supabase'
 import { Spinner } from '../../components/shared/Feedback'
 
@@ -53,6 +53,7 @@ export function RegisterStudentPage() {
     register,
     handleSubmit,
     setValue,
+    control,
     formState: { isSubmitting, errors },
   } = useForm<FormValues>({
     defaultValues: {
@@ -73,6 +74,11 @@ export function RegisterStudentPage() {
     setInstrument(ins)
     setValue('monthly_fee', DEFAULT_FEES[ins])
   }
+
+  // Live total fee = monthly_fee × duration_months
+  const watchedFee      = useWatch({ control, name: 'monthly_fee' })
+  const watchedDuration = useWatch({ control, name: 'duration_months' })
+  const totalFee = (Number(watchedFee) || 0) * (Number(watchedDuration) || 1)
 
   const onSubmit = async (values: FormValues) => {
     const { error } = await supabase.from('students').insert({
@@ -196,13 +202,30 @@ export function RegisterStudentPage() {
 
         {/* Monthly Fee */}
         <div>
-          <label className="label">{t('monthlyFee')} (ETB) *</label>
-          <input
-            type="number"
-            className="input"
-            min={0}
-            {...register('monthly_fee', { required: true, valueAsNumber: true })}
-          />
+          <label className="label">{t('monthlyFee')} *</label>
+          <div className="relative">
+            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 font-semibold text-sm">ETB</span>
+            <input
+              type="number"
+              className="input pl-12"
+              min={0}
+              {...register('monthly_fee', { required: true, valueAsNumber: true })}
+            />
+          </div>
+        </div>
+
+        {/* Total Fee — computed live */}
+        <div className="flex items-center gap-3 bg-teal-50 border border-teal-200 rounded-xl px-4 py-3">
+          <Calculator size={20} className="text-teal-600 shrink-0" />
+          <div className="flex-1">
+            <p className="text-xs text-teal-600 font-medium">{t('totalFee')}</p>
+            <p className="text-lg font-black text-teal-800">
+              ETB {totalFee.toLocaleString()}
+            </p>
+          </div>
+          <p className="text-xs text-gray-400 text-right">
+            {Number(watchedFee) || 0} × {Number(watchedDuration) || 1} {t('months')}
+          </p>
         </div>
 
         {/* Enrolled Date */}

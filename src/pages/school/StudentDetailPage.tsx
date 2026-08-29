@@ -62,7 +62,7 @@ export function StudentDetailPage() {
           </div>
           <div className="bg-gray-50 rounded-lg p-2">
             <p className="text-gray-500">{t('monthlyFee')}</p>
-            <p className="font-medium">ETB {student.monthly_fee}</p>
+            <p className="font-medium">ETB {student.monthly_fee.toLocaleString()}</p>
           </div>
           <div className="bg-gray-50 rounded-lg p-2">
             <p className="text-gray-500">{t('duration')}</p>
@@ -70,6 +70,15 @@ export function StudentDetailPage() {
               {student.duration_months === 12
                 ? t('oneYear')
                 : `${student.duration_months} ${t('months')}`}
+            </p>
+          </div>
+          <div className="bg-teal-50 rounded-lg p-2 col-span-2 border border-teal-200">
+            <p className="text-teal-600 text-xs font-medium">{t('totalFee')}</p>
+            <p className="font-black text-teal-800 text-lg">
+              ETB {(student.monthly_fee * student.duration_months).toLocaleString()}
+            </p>
+            <p className="text-xs text-gray-400">
+              {student.monthly_fee} × {student.duration_months} {t('months')}
             </p>
           </div>
           <div className="bg-gray-50 rounded-lg p-2">
