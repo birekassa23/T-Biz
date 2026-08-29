@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { Plus, Search, AlertCircle, UserCheck } from 'lucide-react'
+import { Plus, Search, UserCheck } from 'lucide-react'
 import { useStudents } from '../../hooks/useData'
 import { LoadingScreen, ErrorMsg, EmptyState } from '../../components/shared/Feedback'
 import type { Student } from '../../types'
@@ -43,28 +43,15 @@ export function StudentListPage() {
           {isComputer ? t('computerSchool') : t('musicSchool')}
         </h1>
 
-        <div className="flex items-center gap-2 shrink-0">
-          {/* Overdue — icon only on mobile */}
-          <Link
-            to={`/school/${type}/overdue`}
-            className="flex items-center gap-1.5 bg-red-100 text-red-700 hover:bg-red-200 px-2.5 py-2 rounded-lg text-sm font-medium transition-colors"
-            title={t('overdueStudents')}
-          >
-            <AlertCircle size={16} />
-            {/* Hidden on xs, visible on sm+ */}
-            <span className="hidden sm:inline">{t('overdue')}</span>
-          </Link>
-
-          {/* Register — icon + short text */}
-          <Link
-            to={`/school/${type}/students/register`}
-            className="flex items-center gap-1.5 bg-teal-700 text-white hover:bg-teal-800 px-2.5 py-2 rounded-lg text-sm font-medium transition-colors"
-          >
-            <Plus size={16} />
-            <span className="hidden sm:inline">{t('registerStudent')}</span>
-            <span className="sm:hidden">{t('register')}</span>
-          </Link>
-        </div>
+        {/* Register button only */}
+        <Link
+          to={`/school/${type}/students/register`}
+          className="flex items-center gap-1.5 bg-teal-700 text-white hover:bg-teal-800 px-3 py-2 rounded-lg text-sm font-medium transition-colors shrink-0"
+        >
+          <Plus size={16} />
+          <span className="hidden sm:inline">{t('registerStudent')}</span>
+          <span className="sm:hidden">{t('register')}</span>
+        </Link>
       </div>
 
       {/* Course filter chips for music */}
