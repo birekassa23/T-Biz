@@ -17,6 +17,7 @@ import { RegisterStudentPage } from './pages/school/RegisterStudentPage'
 import { StudentDetailPage } from './pages/school/StudentDetailPage'
 import { OverdueStudentsPage } from './pages/school/OverdueStudentsPage'
 import { RecordPaymentPage } from './pages/school/RecordPaymentPage'
+import { SchoolHistoryPage } from './pages/school/SchoolHistoryPage'
 import { EmployeeListPage } from './pages/salon/EmployeeListPage'
 import { EmployeeFormPage } from './pages/salon/EmployeeFormPage'
 import { EmployeeDetailPage } from './pages/salon/EmployeeDetailPage'
@@ -24,6 +25,7 @@ import { IncomeReportPage } from './pages/salon/IncomeReportPage'
 import { WriteDailyIncomePage } from './pages/salon/WriteDailyIncomePage'
 import { StockListPage } from './pages/salon/StockListPage'
 import { StockFormPage } from './pages/salon/StockFormPage'
+import { SalonHistoryPage } from './pages/salon/SalonHistoryPage'
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: 1, staleTime: 30_000 } },
@@ -158,6 +160,9 @@ function App() {
           <Route path="/school/:type/overdue" element={
             <ProtectedRoute allow="school"><OverdueStudentsPage /></ProtectedRoute>
           } />
+          <Route path="/school/history" element={
+            <ProtectedRoute allow="school"><SchoolHistoryPage /></ProtectedRoute>
+          } />
 
           {/* ── SALON: owner + salon_employee ────────────── */}
           <Route path="/salon/income/write" element={
@@ -165,6 +170,9 @@ function App() {
           } />
           <Route path="/salon/stock" element={
             <ProtectedRoute allow="salon"><StockListPage /></ProtectedRoute>
+          } />
+          <Route path="/salon/history" element={
+            <ProtectedRoute allow="salon"><SalonHistoryPage /></ProtectedRoute>
           } />
 
           {/* ── EMPLOYEE HOME (all logged-in users) ───────── */}

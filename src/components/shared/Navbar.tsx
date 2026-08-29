@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate, useLocation } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { Menu, X, Globe, LogOut, Home, Users, BookOpen, Music, Scissors, PenLine, Package, BarChart2 } from 'lucide-react'
+import { Menu, X, Globe, LogOut, Home, Users, BookOpen, Music, Scissors, PenLine, Package, BarChart2, History } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 import { useAuthStore, useLocaleStore } from '../../stores'
 
@@ -38,9 +38,11 @@ export function Navbar() {
       <Link to="/dashboard"                  onClick={() => setOpen(false)} className={`flex items-center gap-2 py-2 ${isActive('/dashboard')}`}><Home size={16}/>{t('dashboard')}</Link>
       <Link to="/school/computer/students"   onClick={() => setOpen(false)} className={`flex items-center gap-2 py-2 ${isActive('/school/computer')}`}><BookOpen size={16}/>{t('computerSchool')}</Link>
       <Link to="/school/music/students"      onClick={() => setOpen(false)} className={`flex items-center gap-2 py-2 ${isActive('/school/music')}`}><Music size={16}/>{t('musicSchool')}</Link>
+      <Link to="/school/history"             onClick={() => setOpen(false)} className={`flex items-center gap-2 py-2 ${isActive('/school/history')}`}><History size={16}/>{t('schoolHistory')}</Link>
       <Link to="/salon/employees"            onClick={() => setOpen(false)} className={`flex items-center gap-2 py-2 ${isActive('/salon/employees')}`}><Users size={16}/>{t('employees')}</Link>
       <Link to="/salon/income"               onClick={() => setOpen(false)} className={`flex items-center gap-2 py-2 ${isActive('/salon/income')}`}><BarChart2 size={16}/>{t('incomeReport')}</Link>
       <Link to="/salon/stock"                onClick={() => setOpen(false)} className={`flex items-center gap-2 py-2 ${isActive('/salon/stock')}`}><Package size={16}/>{t('stock')}</Link>
+      <Link to="/salon/history"              onClick={() => setOpen(false)} className={`flex items-center gap-2 py-2 ${isActive('/salon/history')}`}><History size={16}/>{t('salonHistory')}</Link>
     </>
   )
 
@@ -49,6 +51,7 @@ export function Navbar() {
       <Link to="/employee-home"              onClick={() => setOpen(false)} className={`flex items-center gap-2 py-2 ${isActive('/employee-home')}`}><Home size={16}/>{t('home')}</Link>
       <Link to="/school/computer/students"   onClick={() => setOpen(false)} className={`flex items-center gap-2 py-2 ${isActive('/school/computer')}`}><BookOpen size={16}/>{t('computerSchool')}</Link>
       <Link to="/school/music/students"      onClick={() => setOpen(false)} className={`flex items-center gap-2 py-2 ${isActive('/school/music')}`}><Music size={16}/>{t('musicSchool')}</Link>
+      <Link to="/school/history"             onClick={() => setOpen(false)} className={`flex items-center gap-2 py-2 ${isActive('/school/history')}`}><History size={16}/>{t('schoolHistory')}</Link>
     </>
   )
 
@@ -57,6 +60,7 @@ export function Navbar() {
       <Link to="/employee-home"              onClick={() => setOpen(false)} className={`flex items-center gap-2 py-2 ${isActive('/employee-home')}`}><Home size={16}/>{t('home')}</Link>
       <Link to="/salon/income/write"         onClick={() => setOpen(false)} className={`flex items-center gap-2 py-2 ${isActive('/salon/income/write')}`}><PenLine size={16}/>{t('writeDailyIncome')}</Link>
       <Link to="/salon/stock"                onClick={() => setOpen(false)} className={`flex items-center gap-2 py-2 ${isActive('/salon/stock')}`}><Package size={16}/>{t('stock')}</Link>
+      <Link to="/salon/history"              onClick={() => setOpen(false)} className={`flex items-center gap-2 py-2 ${isActive('/salon/history')}`}><History size={16}/>{t('salonHistory')}</Link>
     </>
   )
 

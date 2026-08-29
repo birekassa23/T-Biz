@@ -125,6 +125,45 @@ export function useAddPayment() {
   })
 }
 
+// All payments with student info — school history
+export interface PaymentWithStudent extends Payment {
+  students: { full_name: string; course: string }
+}
+export function useSchoolHistory() {
+  return useQuery({
+    queryKey: ['school_history'],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('payments')
+        .select('*, students(full_name, course)')
+        .order('payment_date', { ascending: false })
+      if (error) throw error
+      return data as PaymentWithStudent[]
+    },
+  })
+}
+
+// Income history with employee name — salon history (owner: all, employee: own via RLS)
+export interface IncomeWithEmployee extends DailyIncome {
+  employees: { full_name: string } | null
+}
+export function useSalonHistory(employeeId?: string) {
+  return useQuery({
+    queryKey: ['salon_history', employeeId ?? 'all'],
+    queryFn: async () => {
+      let q = supabase
+        .from('daily_income')
+        .select('*, employees(full_name)')
+        .order('date', { ascending: false })
+      if (employeeId) q = q.eq('employee_id', employeeId)
+      const { data, error } = await q
+      if (error) throw error
+      return data as IncomeWithEmployee[]
+    },
+  })
+}
+
+
 // ─── EMPLOYEES ───────────────────────────────────────────
 export function useEmployees() {
   return useQuery({
