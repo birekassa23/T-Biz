@@ -228,6 +228,54 @@ export function useAddIncome() {
   })
 }
 
+// My own income stats (salon employee)
+export function useMyIncomeStats(employeeId: string) {
+  return useQuery({
+    queryKey: ['income', 'stats', employeeId],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('daily_income')
+        .select('amount, date')
+        .eq('employee_id', employeeId)
+        .order('date', { ascending: false })
+      if (error) throw error
+
+      const now = new Date()
+      const today = now.toISOString().split('T')[0]
+      const records = data as { amount: number; date: string }[]
+
+      const monthTotal = records
+        .filter((r) => {
+          const d = new Date(r.date)
+          return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth()
+        })
+        .reduce((s, r) => s + r.amount, 0)
+
+      const todayTotal = records
+        .filter((r) => r.date === today)
+        .reduce((s, r) => s + r.amount, 0)
+
+      return { monthTotal, todayTotal, count: records.length }
+    },
+    enabled: !!employeeId,
+  })
+}
+
+// All students regardless of course (school employee dashboard)
+export function useAllStudents() {
+  return useQuery({
+    queryKey: ['students', 'all'],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('students')
+        .select('id, course, is_active')
+        .eq('is_active', true)
+      if (error) throw error
+      return data as { id: string; course: string; is_active: boolean }[]
+    },
+  })
+}
+
 // ─── STOCK ───────────────────────────────────────────────
 export function useStock() {
   return useQuery({
