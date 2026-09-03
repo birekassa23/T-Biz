@@ -16,9 +16,11 @@ export function StudentListPage() {
   const { t } = useTranslation()
   const { type } = useParams<{ type: string }>()
   const isComputer = type === 'computer'
-  const courses = isComputer ? ['computer'] : MUSIC_COURSES
   const [search, setSearch] = useState('')
-  const [selectedCourse, setSelectedCourse] = useState(courses[0])
+  // Music school defaults to "All" (all three instruments)
+  const [selectedCourse, setSelectedCourse] = useState<string | string[]>(
+    isComputer ? 'computer' : MUSIC_COURSES
+  )
 
   const { data: students = [], isLoading, error, refetch } = useStudents(selectedCourse)
 
@@ -57,6 +59,19 @@ export function StudentListPage() {
       {/* Course filter chips for music */}
       {!isComputer && (
         <div className="flex gap-2 flex-wrap">
+          {/* All chip */}
+          <button
+            onClick={() => setSelectedCourse(MUSIC_COURSES)}
+            className={`px-3 py-1.5 rounded-full text-sm font-medium transition-colors ${
+              Array.isArray(selectedCourse)
+                ? 'bg-teal-700 text-white'
+                : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+            }`}
+          >
+            🎵 {t('all')}
+          </button>
+
+          {/* Individual instrument chips */}
           {MUSIC_COURSES.map((c) => (
             <button
               key={c}

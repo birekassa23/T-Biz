@@ -1,16 +1,17 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '../lib/supabase'
-import type { Student, Payment, Employee, DailyIncome, StockItem, StockUsage } from '../types'
+import type { Student, Payment, Employee, SchoolEmployee, DailyIncome, StockItem, StockUsage, StockTransaction } from '../types'
 
 // ─── STUDENTS ────────────────────────────────────────────
-export function useStudents(course: string) {
+export function useStudents(course: string | string[]) {
+  const courses = Array.isArray(course) ? course : [course]
   return useQuery({
-    queryKey: ['students', course],
+    queryKey: ['students', courses],
     queryFn: async () => {
       const { data, error } = await supabase
         .from('students')
         .select('*')
-        .eq('course', course)
+        .in('course', courses)
         .order('full_name')
       if (error) throw error
       return data as Student[]
@@ -381,20 +382,70 @@ export function useDeleteStock() {
   })
 }
 
-// Toggle can_manage_stock for a salon employee (owner only)
-export function useToggleStockPermission() {
+// ─── STOCK RESTOCKING ─────────────────────────────────────
+export function useRestockItem() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: async ({ userId, value }: { userId: string; value: boolean }) => {
-      const { error } = await supabase
-        .from('profiles')
-        .update({ can_manage_stock: value })
-        .eq('id', userId)
-      if (error) throw error
+    mutationFn: async ({
+      itemId,
+      quantityToAdd,
+      notes,
+    }: {
+      itemId: string
+      quantityToAdd: number
+      notes?: string
+    }) => {
+      // Fetch current quantity
+      const { data: current, error: fetchErr } = await supabase
+        .from('stock_items')
+        .select('quantity')
+        .eq('id', itemId)
+        .single()
+      if (fetchErr) throw fetchErr
+
+      // Update quantity
+      const { error: updateErr } = await supabase
+        .from('stock_items')
+        .update({ quantity: (current as StockItem).quantity + quantityToAdd, updated_at: new Date().toISOString() })
+        .eq('id', itemId)
+      if (updateErr) throw updateErr
+
+      // Log the restock event
+      const { data: { user } } = await supabase.auth.getUser()
+      const { error: logErr } = await supabase.from('stock_transactions').insert({
+        stock_item_id: itemId,
+        quantity_added: quantityToAdd,
+        notes: notes || null,
+        created_by: user?.id ?? null,
+      })
+      if (logErr) throw logErr
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['employees'] }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['stock'] })
+      qc.invalidateQueries({ queryKey: ['stock-transactions'] })
+    },
   })
 }
+
+export function useStockTransactions(itemId?: string) {
+  return useQuery({
+    queryKey: ['stock-transactions', itemId ?? 'all'],
+    queryFn: async () => {
+      let q = supabase
+        .from('stock_transactions')
+        .select('*')
+        .order('created_at', { ascending: false })
+        .limit(50)
+      if (itemId) q = q.eq('stock_item_id', itemId)
+      const { data, error } = await q
+      if (error) throw error
+      return data as StockTransaction[]
+    },
+  })
+}
+
+
+
 
 // ─── STOCK USAGE ─────────────────────────────────────────
 export function useStockUsageByIncome(incomeId: string) {
@@ -471,3 +522,61 @@ export function useRecordIncomeWithMaterials() {
   })
 }
 
+// ─── SCHOOL EMPLOYEES ─────────────────────────────────────
+export function useSchoolEmployees() {
+  return useQuery({
+    queryKey: ['school-employees'],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('school_employees')
+        .select('*')
+        .order('full_name')
+      if (error) throw error
+      return data as SchoolEmployee[]
+    },
+  })
+}
+
+export function useSchoolEmployee(id: string) {
+  return useQuery({
+    queryKey: ['school-employee', id],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('school_employees')
+        .select('*')
+        .eq('id', id)
+        .single()
+      if (error) throw error
+      return data as SchoolEmployee
+    },
+  })
+}
+
+export function useAddSchoolEmployee() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (data: Omit<SchoolEmployee, 'id' | 'created_at'>) => {
+      const { error } = await supabase.from('school_employees').insert(data)
+      if (error) throw error
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['school-employees'] }),
+  })
+}
+
+export function useUpdateSchoolEmployee() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (data: Partial<SchoolEmployee> & { id: string }) => {
+      const { id, ...rest } = data
+      const { error } = await supabase
+        .from('school_employees')
+        .update(rest)
+        .eq('id', id)
+      if (error) throw error
+    },
+    onSuccess: (_d, vars) => {
+      qc.invalidateQueries({ queryKey: ['school-employees'] })
+      qc.invalidateQueries({ queryKey: ['school-employee', vars.id] })
+    },
+  })
+}

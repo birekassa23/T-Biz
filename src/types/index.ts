@@ -4,8 +4,8 @@ export interface Profile {
   id: string
   full_name: string
   role: 'owner' | 'salon_employee' | 'school_employee'
-  employee_id: string | null
-  can_manage_stock: boolean
+  employee_id: string | null         // links to public.employees (salon)
+  school_employee_id: string | null  // links to public.school_employees
 }
 
 export interface Student {
@@ -18,6 +18,8 @@ export interface Student {
   enrolled_date: string
   is_active: boolean
   notes: string | null
+  updated_at: string | null
+  updated_by: string | null
   created_at: string
 }
 
@@ -37,6 +39,17 @@ export interface Employee {
   phone: string | null
   hire_date: string
   is_active: boolean
+  created_at: string
+}
+
+export interface SchoolEmployee {
+  id: string
+  full_name: string
+  phone: string | null
+  subject: string | null   // Computer | Keyboard | Guitar | Kirar | All
+  hire_date: string
+  is_active: boolean
+  notes: string | null
   created_at: string
 }
 
@@ -64,6 +77,15 @@ export interface StockUsage {
   daily_income_id: string | null
   stock_item_id: string
   quantity_used: number
+  created_at: string
+}
+
+export interface StockTransaction {
+  id: string
+  stock_item_id: string
+  quantity_added: number
+  notes: string | null
+  created_by: string | null
   created_at: string
 }
 

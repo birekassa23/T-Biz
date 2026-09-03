@@ -7,7 +7,7 @@ import { Spinner, LoadingScreen } from '../../components/shared/Feedback'
 
 export function RecordPaymentPage() {
   const { t } = useTranslation()
-  const { type, id } = useParams<{ type: string; id: string }>()
+  const { type: _type, id } = useParams<{ type: string; id: string }>()
   const navigate = useNavigate()
   const { data: student, isLoading } = useStudent(id!)
   const addPayment = useAddPayment()

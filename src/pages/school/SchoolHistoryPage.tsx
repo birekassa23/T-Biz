@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
-  PieChart, Pie, Cell, Legend, LineChart, Line
+  PieChart, Pie, Cell, LineChart, Line
 } from 'recharts'
 import { TrendingUp, TrendingDown, Minus, BookOpen, Banknote, Users, CalendarDays } from 'lucide-react'
 import { useSchoolHistory } from '../../hooks/useData'
@@ -214,7 +214,7 @@ export function SchoolHistoryPage() {
                 <YAxis tick={{ fontSize: 10 }} axisLine={false} tickLine={false}
                   tickFormatter={v => v >= 1000 ? `${v/1000}k` : v} />
                 <Tooltip
-                  formatter={(v: number) => [`ETB ${v.toLocaleString()}`, t('income')]}
+                  formatter={(v) => [`ETB ${Number(v).toLocaleString()}`, t('income')]}
                   contentStyle={{ fontSize: 12, borderRadius: 8 }}
                 />
                 <Bar dataKey="total" fill="#3B82F6" radius={[4,4,0,0]} maxBarSize={36} />
@@ -236,7 +236,7 @@ export function SchoolHistoryPage() {
                   <YAxis tick={{ fontSize: 10 }} axisLine={false} tickLine={false}
                     tickFormatter={v => v >= 1000 ? `${v/1000}k` : v} />
                   <Tooltip
-                    formatter={(v: number) => [`ETB ${v.toLocaleString()}`, t('income')]}
+                    formatter={(v) => [`ETB ${Number(v).toLocaleString()}`, t('income')]}
                     contentStyle={{ fontSize: 12, borderRadius: 8 }}
                   />
                   <Line type="monotone" dataKey="total" stroke="#14B8A6" strokeWidth={2.5}
@@ -263,7 +263,7 @@ export function SchoolHistoryPage() {
                       ))}
                     </Pie>
                     <Tooltip
-                      formatter={(v: number) => [`ETB ${v.toLocaleString()}`, '']}
+                      formatter={(v) => [`ETB ${Number(v).toLocaleString()}`, '']}
                       contentStyle={{ fontSize: 12, borderRadius: 8 }}
                     />
                   </PieChart>

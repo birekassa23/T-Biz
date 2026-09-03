@@ -3,7 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { ArrowLeft, Calculator } from 'lucide-react'
 import { useForm, useWatch } from 'react-hook-form'
-import { supabase } from '../../lib/supabase'
+import { useAddStudent } from '../../hooks/useData'
 import { Spinner } from '../../components/shared/Feedback'
 
 // Course category → actual stored value mapping
@@ -39,6 +39,7 @@ export function RegisterStudentPage() {
   const { t } = useTranslation()
   const { type } = useParams<{ type: string }>()
   const navigate = useNavigate()
+  const addStudent = useAddStudent()
 
   // Course state — two-level
   const [category, setCategory] = useState<CourseCategory>(
@@ -54,7 +55,7 @@ export function RegisterStudentPage() {
     handleSubmit,
     setValue,
     control,
-    formState: { isSubmitting, errors },
+    formState: { errors },
   } = useForm<FormValues>({
     defaultValues: {
       monthly_fee:     DEFAULT_FEES[resolvedCourse],
@@ -81,21 +82,21 @@ export function RegisterStudentPage() {
   const totalFee = (Number(watchedFee) || 0) * (Number(watchedDuration) || 1)
 
   const onSubmit = async (values: FormValues) => {
-    const { error } = await supabase.from('students').insert({
-      full_name:       values.full_name.trim(),
-      phone:           values.phone || null,
-      course:          resolvedCourse,
-      duration_months: Number(values.duration_months),
-      monthly_fee:     Number(values.monthly_fee),
-      enrolled_date:   values.enrolled_date,
-      notes:           values.notes || null,
-      is_active:       true,
-    })
-    if (error) {
-      alert(error.message)
-      return
+    try {
+      await addStudent.mutateAsync({
+        full_name:       values.full_name.trim(),
+        phone:           values.phone || null,
+        course:          resolvedCourse,
+        duration_months: Number(values.duration_months),
+        monthly_fee:     Number(values.monthly_fee),
+        enrolled_date:   values.enrolled_date,
+        notes:           values.notes || null,
+        is_active:       true,
+      })
+      navigate(-1)
+    } catch (err: any) {
+      alert(err.message)
     }
-    navigate(-1)
   }
 
   return (
@@ -249,6 +250,11 @@ export function RegisterStudentPage() {
           />
         </div>
 
+        {/* Error */}
+        {addStudent.error && (
+          <p className="text-red-500 text-sm">{(addStudent.error as Error).message}</p>
+        )}
+
         {/* Actions */}
         <div className="flex gap-3 pt-2">
           <button
@@ -260,10 +266,10 @@ export function RegisterStudentPage() {
           </button>
           <button
             type="submit"
-            disabled={isSubmitting}
+            disabled={addStudent.isPending}
             className="flex-1 btn-primary flex items-center justify-center"
           >
-            {isSubmitting ? <Spinner className="w-5 h-5" /> : t('save')}
+            {addStudent.isPending ? <Spinner className="w-5 h-5" /> : t('save')}
           </button>
         </div>
       </form>

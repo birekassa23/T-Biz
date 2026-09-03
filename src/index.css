@@ -1,4 +1,6 @@
 @import "tailwindcss";
+@variant dark (&:where(.dark, .dark *));
+
 
 @layer base {
   :root {
@@ -10,42 +12,109 @@
   }
 
   body {
-    @apply bg-gray-50 text-gray-900 font-sans;
+    @apply bg-gray-50 text-gray-900 font-sans
+           dark:bg-gray-900 dark:text-gray-100;
   }
 }
 
 @layer components {
+  /* ── Buttons ─────────────────────────────────────────── */
   .btn-primary {
-    @apply bg-teal-700 hover:bg-teal-800 text-white font-semibold py-2.5 px-4 rounded-lg transition-colors w-full flex items-center justify-center gap-2 disabled:opacity-50;
+    @apply bg-teal-700 hover:bg-teal-800 text-white font-semibold py-2.5 px-4
+           rounded-lg transition-colors w-full flex items-center justify-center gap-2
+           disabled:opacity-50
+           dark:bg-teal-600 dark:hover:bg-teal-700;
   }
   .btn-secondary {
-    @apply bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold py-2.5 px-4 rounded-lg transition-colors;
+    @apply bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold py-2.5 px-4
+           rounded-lg transition-colors
+           dark:bg-gray-700 dark:hover:bg-gray-600 dark:text-gray-200;
   }
   .btn-danger {
-    @apply bg-red-500 hover:bg-red-600 text-white font-semibold py-2.5 px-4 rounded-lg transition-colors;
+    @apply bg-red-500 hover:bg-red-600 text-white font-semibold py-2.5 px-4
+           rounded-lg transition-colors;
   }
+
+  /* ── Form ────────────────────────────────────────────── */
   .input {
-    @apply w-full border border-gray-300 rounded-lg px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-teal-600 bg-white text-sm;
+    @apply w-full border border-gray-300 rounded-lg px-3 py-2.5
+           focus:outline-none focus:ring-2 focus:ring-teal-600 bg-white text-sm
+           dark:bg-gray-800 dark:border-gray-600 dark:text-gray-100
+           dark:focus:ring-teal-500 dark:placeholder-gray-500;
   }
   .label {
-    @apply block text-sm font-medium text-gray-700 mb-1;
+    @apply block text-sm font-medium text-gray-700 mb-1
+           dark:text-gray-300;
   }
+
+  /* ── Card ────────────────────────────────────────────── */
   .card {
-    @apply bg-white rounded-xl shadow-sm border border-gray-100 p-4;
+    @apply bg-white rounded-xl shadow-sm border border-gray-100 p-4
+           dark:bg-gray-800 dark:border-gray-700;
   }
+
+  /* ── Typography ──────────────────────────────────────── */
   .page-title {
-    @apply text-xl font-bold text-gray-800;
+    @apply text-xl font-bold text-gray-800
+           dark:text-gray-100;
   }
+
+  /* ── Badges ──────────────────────────────────────────── */
   .badge-active {
-    @apply text-xs bg-green-100 text-green-700 px-2 py-0.5 rounded-full font-medium;
+    @apply text-xs bg-green-100 text-green-700 px-2 py-0.5 rounded-full font-medium
+           dark:bg-green-900/40 dark:text-green-400;
   }
   .badge-inactive {
-    @apply text-xs bg-gray-100 text-gray-500 px-2 py-0.5 rounded-full font-medium;
+    @apply text-xs bg-gray-100 text-gray-500 px-2 py-0.5 rounded-full font-medium
+           dark:bg-gray-700 dark:text-gray-400;
   }
   .badge-overdue {
-    @apply text-xs bg-red-100 text-red-600 px-2 py-0.5 rounded-full font-medium;
+    @apply text-xs bg-red-100 text-red-600 px-2 py-0.5 rounded-full font-medium
+           dark:bg-red-900/40 dark:text-red-400;
   }
   .badge-low-stock {
-    @apply text-xs bg-orange-100 text-orange-600 px-2 py-0.5 rounded-full font-medium;
+    @apply text-xs bg-orange-100 text-orange-600 px-2 py-0.5 rounded-full font-medium
+           dark:bg-orange-900/40 dark:text-orange-400;
+  }
+
+  /* ── Login Page helper ───────────────────────────────── */
+  .login-input-focus {
+    @apply focus:ring-2 focus:ring-teal-500/30 focus:bg-white;
   }
 }
+
+/* ── Login background blobs ───────────────────────────── */
+@keyframes blob-drift {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  33%       { transform: translate(30px, -20px) scale(1.05); }
+  66%       { transform: translate(-20px, 15px) scale(0.95); }
+}
+
+.login-blob {
+  position: fixed;
+  border-radius: 9999px;
+  filter: blur(80px);
+  opacity: 0.25;
+  pointer-events: none;
+  animation: blob-drift 12s ease-in-out infinite;
+  z-index: 0;
+}
+
+.login-blob-1 {
+  width: 380px;
+  height: 380px;
+  background: #14b8a6;
+  top: -80px;
+  left: -80px;
+  animation-delay: 0s;
+}
+
+.login-blob-2 {
+  width: 320px;
+  height: 320px;
+  background: #059669;
+  bottom: -60px;
+  right: -60px;
+  animation-delay: 6s;
+}
+

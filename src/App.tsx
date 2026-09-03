@@ -3,7 +3,7 @@ import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-route
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { supabase } from './lib/supabase'
 import './lib/i18n'
-import { useAuthStore } from './stores'
+import { useAuthStore, useThemeStore } from './stores'
 import { Navbar } from './components/shared/Navbar'
 import { LoadingScreen } from './components/shared/Feedback'
 import type { Profile } from './types'
@@ -18,6 +18,9 @@ import { StudentDetailPage } from './pages/school/StudentDetailPage'
 import { OverdueStudentsPage } from './pages/school/OverdueStudentsPage'
 import { RecordPaymentPage } from './pages/school/RecordPaymentPage'
 import { SchoolHistoryPage } from './pages/school/SchoolHistoryPage'
+import { SchoolEmployeesPage } from './pages/school/SchoolEmployeesPage'
+import { SchoolEmployeeFormPage } from './pages/school/SchoolEmployeeFormPage'
+import { SchoolEmployeeDetailPage } from './pages/school/SchoolEmployeeDetailPage'
 import { EmployeeListPage } from './pages/salon/EmployeeListPage'
 import { EmployeeFormPage } from './pages/salon/EmployeeFormPage'
 import { EmployeeDetailPage } from './pages/salon/EmployeeDetailPage'
@@ -72,7 +75,18 @@ function ProtectedRoute({
 
 function App() {
   const { profile, setProfile } = useAuthStore()
+  const { theme } = useThemeStore()
   const [loading, setLoading] = useState(true)
+
+  // Sync theme → <html class="dark">
+  useEffect(() => {
+    const root = document.documentElement
+    if (theme === 'dark') {
+      root.classList.add('dark')
+    } else {
+      root.classList.remove('dark')
+    }
+  }, [theme])
 
   useEffect(() => {
     supabase.auth.getSession().then(async ({ data: { session } }) => {
@@ -109,7 +123,7 @@ function App() {
   return (
     <BrowserRouter>
       <AppLayout />
-      <main className="max-w-6xl mx-auto px-4 py-6">
+      <main className="max-w-6xl mx-auto px-4 py-6 min-h-screen dark:bg-gray-900 transition-colors">
         <Routes>
           {/* Login — redirect if already logged in */}
           <Route path="/login" element={
@@ -138,10 +152,10 @@ function App() {
             <ProtectedRoute allow="owner"><IncomeReportPage /></ProtectedRoute>
           } />
           <Route path="/salon/stock/add" element={
-            <ProtectedRoute allow="salon"><StockFormPage /></ProtectedRoute>
+            <ProtectedRoute allow="owner"><StockFormPage /></ProtectedRoute>
           } />
           <Route path="/salon/stock/:id/edit" element={
-            <ProtectedRoute allow="salon"><StockFormPage /></ProtectedRoute>
+            <ProtectedRoute allow="owner"><StockFormPage /></ProtectedRoute>
           } />
 
           {/* ── SCHOOL: owner + school_employee ──────────── */}
@@ -162,6 +176,15 @@ function App() {
           } />
           <Route path="/school/history" element={
             <ProtectedRoute allow="school"><SchoolHistoryPage /></ProtectedRoute>
+          } />
+          <Route path="/school/employees" element={
+            <ProtectedRoute allow="owner"><SchoolEmployeesPage /></ProtectedRoute>
+          } />
+          <Route path="/school/employees/add" element={
+            <ProtectedRoute allow="owner"><SchoolEmployeeFormPage /></ProtectedRoute>
+          } />
+          <Route path="/school/employees/:id" element={
+            <ProtectedRoute allow="owner"><SchoolEmployeeDetailPage /></ProtectedRoute>
           } />
 
           {/* ── SALON: owner + salon_employee ────────────── */}

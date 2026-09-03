@@ -8,8 +8,8 @@ import { LoadingScreen, ErrorMsg, EmptyState } from '../../components/shared/Fee
 export function StockListPage() {
   const { t } = useTranslation()
   const { profile } = useAuthStore()
-  // Owner OR salon_employee with can_manage_stock can edit/add/delete
-  const canManage = profile?.role === 'owner' || (profile?.role === 'salon_employee' && profile?.can_manage_stock)
+  // Stock add / edit / delete: owner only
+  const canManage = profile?.role === 'owner'
   const { data: items = [], isLoading, error, refetch } = useStock()
   const deleteStock = useDeleteStock()
 
