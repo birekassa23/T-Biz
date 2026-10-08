@@ -92,3 +92,10 @@ export interface StockTransaction {
 export type CourseType = 'computer' | 'keyboard' | 'guitar' | 'kirar'
 export type SchoolType = 'computer' | 'music'
 
+export type SchoolStockCategory = 'computer' | 'music' | 'general'
+
+export interface SchoolStockItem extends StockItem {
+  displayName: string
+  category: SchoolStockCategory
+}
+

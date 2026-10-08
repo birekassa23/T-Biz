@@ -18,27 +18,30 @@ function EmployeeRow({ employee, month }: { employee: Employee; month: { year: n
   return (
     <div className="card">
       <button
-        className="w-full flex items-center gap-3"
+        className="w-full flex items-center gap-3 p-1 min-h-[44px] text-left"
         onClick={() => setExpanded(!expanded)}
+        aria-expanded={expanded}
       >
-        <div className="w-10 h-10 rounded-full bg-pink-100 flex items-center justify-center shrink-0">
-          <span className="text-pink-600 font-bold">{employee.full_name.charAt(0)}</span>
+        <div className="w-11 h-11 rounded-full bg-pink-100 dark:bg-pink-900/40 flex items-center justify-center shrink-0">
+          <span className="text-pink-600 dark:text-pink-400 font-bold text-lg">{employee.full_name.charAt(0)}</span>
         </div>
-        <div className="flex-1 text-left">
-          <p className="font-semibold text-gray-800">{employee.full_name}</p>
-          <p className="text-xs text-gray-400">{filtered.length} entries</p>
+        <div className="flex-1 min-w-0">
+          <p className="font-bold text-gray-800 dark:text-gray-100 truncate text-base sm:text-lg">{employee.full_name}</p>
+          <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 font-medium">{filtered.length} entries</p>
         </div>
-        <p className="font-bold text-teal-700 text-lg">ETB {total.toLocaleString()}</p>
-        {expanded ? <ChevronUp size={16} className="text-gray-400" /> : <ChevronDown size={16} className="text-gray-400" />}
+        <p className="font-black text-teal-700 dark:text-teal-400 text-lg sm:text-xl shrink-0">ETB {total.toLocaleString()}</p>
+        <div className="shrink-0 p-1">
+          {expanded ? <ChevronUp size={20} className="text-gray-400" /> : <ChevronDown size={20} className="text-gray-400" />}
+        </div>
       </button>
 
       {expanded && filtered.length > 0 && (
-        <div className="mt-3 space-y-1.5 border-t pt-3">
+        <div className="mt-3 space-y-2 border-t border-gray-100 dark:border-gray-800 pt-3">
           {filtered.map((i: DailyIncome) => (
-            <div key={i.id} className="flex items-center justify-between text-sm px-2">
-              <span className="text-gray-500">{i.date}</span>
-              <span className="font-semibold">ETB {i.amount.toLocaleString()}</span>
-              {i.notes && <span className="text-gray-400 text-xs truncate max-w-[100px]">{i.notes}</span>}
+            <div key={i.id} className="flex items-center justify-between text-sm sm:text-base px-1 py-1.5 gap-2">
+              <span className="text-gray-600 dark:text-gray-300 font-medium shrink-0">{i.date}</span>
+              {i.notes && <span className="text-gray-500 dark:text-gray-400 text-xs sm:text-sm truncate flex-1 text-center px-1">{i.notes}</span>}
+              <span className="font-bold text-gray-800 dark:text-gray-100 shrink-0">ETB {i.amount.toLocaleString()}</span>
             </div>
           ))}
         </div>
@@ -68,22 +71,30 @@ export function IncomeReportPage() {
   const monthLabel = `${month.year}-${String(month.month).padStart(2, '0')}`
 
   return (
-    <div className="space-y-4">
-      <h1 className="page-title">{t('incomeReport')}</h1>
+    <div className="max-w-5xl mx-auto space-y-4 pb-16">
+      <h1 className="page-title truncate">{t('incomeReport')}</h1>
 
       {/* Month navigator */}
-      <div className="card flex items-center justify-center gap-4">
-        <button onClick={prevMonth} className="p-1.5 hover:bg-gray-100 rounded-lg">
+      <div className="card flex items-center justify-center gap-4 py-3">
+        <button
+          onClick={prevMonth}
+          className="p-2 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg min-w-[44px] min-h-[44px] flex items-center justify-center transition-colors"
+          aria-label="Previous month"
+        >
           <ChevronLeft size={20} />
         </button>
-        <span className="text-lg font-bold text-gray-800 w-28 text-center">{monthLabel}</span>
-        <button onClick={nextMonth} className="p-1.5 hover:bg-gray-100 rounded-lg">
+        <span className="text-base sm:text-lg font-bold text-gray-800 dark:text-gray-100 w-28 text-center">{monthLabel}</span>
+        <button
+          onClick={nextMonth}
+          className="p-2 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg min-w-[44px] min-h-[44px] flex items-center justify-center transition-colors"
+          aria-label="Next month"
+        >
           <ChevronRight size={20} />
         </button>
       </div>
 
       {/* Employee rows */}
-      <div className="space-y-3">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
         {employees.map((emp) => (
           <EmployeeRow key={emp.id} employee={emp} month={month} />
         ))}
@@ -97,10 +108,9 @@ export function IncomeReportPage() {
 
 function GrandTotal({ employees, month }: { employees: Employee[]; month: { year: number; month: number } }) {
   const { t } = useTranslation()
-  // We'll compute this at the row level — approximate here with a static display
   return (
-    <div className="sticky bottom-0 bg-teal-700 text-white rounded-xl p-4 flex items-center justify-between shadow-lg">
-      <span className="font-bold text-lg">{t('grandTotal')}</span>
+    <div className="sticky bottom-2 z-10 bg-teal-700 dark:bg-teal-800 text-white rounded-xl p-4 flex items-center justify-between shadow-xl pb-[calc(1rem+env(safe-area-inset-bottom,0px))]">
+      <span className="font-bold text-base sm:text-lg truncate mr-2">{t('grandTotal')}</span>
       <GrandTotalValue employees={employees} month={month} />
     </div>
   )

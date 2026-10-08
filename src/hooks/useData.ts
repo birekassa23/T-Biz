@@ -1,6 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '../lib/supabase'
-import type { Student, Payment, Employee, SchoolEmployee, DailyIncome, StockItem, StockUsage, StockTransaction } from '../types'
+import type { Student, Payment, Employee, SchoolEmployee, DailyIncome, StockItem, StockUsage, StockTransaction, SchoolStockItem, SchoolStockCategory } from '../types'
 
 // ─── STUDENTS ────────────────────────────────────────────
 export function useStudents(course: string | string[]) {
@@ -319,11 +319,12 @@ export function useAllStudents() {
 // ─── STOCK ───────────────────────────────────────────────
 export function useStock() {
   return useQuery({
-    queryKey: ['stock'],
+    queryKey: ['stock', 'salon'],
     queryFn: async () => {
       const { data, error } = await supabase
         .from('stock_items')
         .select('*')
+        .not('name', 'ilike', '[School%')
         .order('name')
       if (error) throw error
       return data as StockItem[]
@@ -333,11 +334,12 @@ export function useStock() {
 
 export function useLowStockCount() {
   return useQuery({
-    queryKey: ['stock', 'low'],
+    queryKey: ['stock', 'salon', 'low'],
     queryFn: async () => {
       const { data, error } = await supabase
         .from('stock_items')
-        .select('quantity, low_stock_threshold')
+        .select('name, quantity, low_stock_threshold')
+        .not('name', 'ilike', '[School%')
       if (error) throw error
       return (data as StockItem[]).filter(
         (i) => i.quantity <= i.low_stock_threshold
@@ -379,6 +381,203 @@ export function useDeleteStock() {
       if (error) throw error
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ['stock'] }),
+  })
+}
+
+// ─── SCHOOL STOCK ─────────────────────────────────────────
+export function useSchoolStock(category?: SchoolStockCategory | 'all') {
+  return useQuery({
+    queryKey: ['stock', 'school', category ?? 'all'],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('stock_items')
+        .select('*')
+        .ilike('name', '[School%')
+        .order('name')
+      if (error) throw error
+
+      const parsed: SchoolStockItem[] = (data || []).map((row) => {
+        const match = row.name.match(/^\[School:([a-z]+)\]\s*(.*)$/i)
+        const cat = (match ? match[1].toLowerCase() : 'general') as SchoolStockCategory
+        const displayName = match ? match[2] : row.name.replace(/^\[School\]\s*/i, '')
+        return {
+          ...row,
+          displayName,
+          category: (['computer', 'music', 'general'].includes(cat) ? cat : 'general') as SchoolStockCategory,
+        }
+      })
+
+      if (category && category !== 'all') {
+        return parsed.filter((i) => i.category === category)
+      }
+      return parsed
+    },
+  })
+}
+
+export function useSchoolStockItem(id: string) {
+  return useQuery({
+    queryKey: ['stock', 'school', 'item', id],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('stock_items')
+        .select('*')
+        .eq('id', id)
+        .single()
+      if (error) throw error
+
+      const match = data.name.match(/^\[School:([a-z]+)\]\s*(.*)$/i)
+      const cat = (match ? match[1].toLowerCase() : 'general') as SchoolStockCategory
+      const displayName = match ? match[2] : data.name.replace(/^\[School\]\s*/i, '')
+      return {
+        ...data,
+        displayName,
+        category: (['computer', 'music', 'general'].includes(cat) ? cat : 'general') as SchoolStockCategory,
+      } as SchoolStockItem
+    },
+    enabled: !!id,
+  })
+}
+
+export function useSchoolLowStockCount() {
+  return useQuery({
+    queryKey: ['stock', 'school', 'low'],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('stock_items')
+        .select('name, quantity, low_stock_threshold')
+        .ilike('name', '[School%')
+      if (error) throw error
+      return (data || []).filter(
+        (i) => i.quantity <= i.low_stock_threshold
+      ).length
+    },
+  })
+}
+
+export function useAddSchoolStock() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async ({
+      displayName,
+      category,
+      quantity,
+      unit,
+      low_stock_threshold,
+    }: {
+      displayName: string
+      category: SchoolStockCategory
+      quantity: number
+      unit: string
+      low_stock_threshold: number
+    }) => {
+      const fullName = `[School:${category}] ${displayName.trim()}`
+      const { error } = await supabase.from('stock_items').insert({
+        name: fullName,
+        quantity,
+        unit,
+        low_stock_threshold,
+      })
+      if (error) throw error
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['stock'] })
+    },
+  })
+}
+
+export function useUpdateSchoolStock() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async ({
+      id,
+      displayName,
+      category,
+      quantity,
+      unit,
+      low_stock_threshold,
+    }: {
+      id: string
+      displayName: string
+      category: SchoolStockCategory
+      quantity: number
+      unit: string
+      low_stock_threshold: number
+    }) => {
+      const fullName = `[School:${category}] ${displayName.trim()}`
+      const { error } = await supabase
+        .from('stock_items')
+        .update({
+          name: fullName,
+          quantity,
+          unit,
+          low_stock_threshold,
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', id)
+      if (error) throw error
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['stock'] })
+    },
+  })
+}
+
+export function useDeleteSchoolStock() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.from('stock_items').delete().eq('id', id)
+      if (error) throw error
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['stock'] })
+    },
+  })
+}
+
+export function useAdjustSchoolStock() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async ({
+      itemId,
+      changeAmount,
+      reason,
+    }: {
+      itemId: string
+      changeAmount: number
+      reason: string
+    }) => {
+      const { data: current, error: fetchErr } = await supabase
+        .from('stock_items')
+        .select('quantity')
+        .eq('id', itemId)
+        .single()
+      if (fetchErr) throw fetchErr
+
+      const newQty = Math.max(0, current.quantity + changeAmount)
+
+      const { error: updateErr } = await supabase
+        .from('stock_items')
+        .update({
+          quantity: newQty,
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', itemId)
+      if (updateErr) throw updateErr
+
+      const { data: { user } } = await supabase.auth.getUser()
+      await supabase.from('stock_transactions').insert({
+        stock_item_id: itemId,
+        quantity_added: changeAmount,
+        notes: reason || (changeAmount > 0 ? 'Restocked' : 'Supplies used'),
+        created_by: user?.id ?? null,
+      })
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['stock'] })
+      qc.invalidateQueries({ queryKey: ['stock-transactions'] })
+    },
   })
 }
 

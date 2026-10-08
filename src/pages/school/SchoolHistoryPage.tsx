@@ -30,12 +30,12 @@ function KpiCard({
   const TrendIcon = trend === 'up' ? TrendingUp : trend === 'down' ? TrendingDown : Minus
   const trendColor = trend === 'up' ? 'text-green-500' : trend === 'down' ? 'text-red-400' : 'text-gray-400'
   return (
-    <div className={`card border-l-4 ${color} flex-1 min-w-0`}>
-      <div className="flex items-start justify-between gap-2">
-        <div className="min-w-0">
-          <p className="text-xs text-gray-500 mb-0.5">{label}</p>
-          <p className="text-lg font-black text-gray-800 truncate">{value}</p>
-          {sub && <p className="text-xs text-gray-400 mt-0.5">{sub}</p>}
+    <div className={`card border-l-4 ${color} min-w-0 p-3 sm:p-4`}>
+      <div className="flex items-start justify-between gap-1.5 sm:gap-2">
+        <div className="min-w-0 flex-1">
+          <p className="text-xs sm:text-sm text-gray-600 dark:text-gray-300 font-semibold mb-0.5 truncate">{label}</p>
+          <p className="text-base sm:text-lg md:text-xl font-black text-gray-800 dark:text-gray-100 truncate">{value}</p>
+          {sub && <p className="text-xs text-gray-500 dark:text-gray-400 truncate mt-0.5 font-medium">{sub}</p>}
         </div>
         <div className="flex flex-col items-end gap-1 shrink-0">
           <Icon size={18} className="text-gray-400" />
@@ -140,17 +140,17 @@ export function SchoolHistoryPage() {
   const hasData = payments.length > 0
 
   return (
-    <div className="max-w-lg mx-auto space-y-5 pb-8">
+    <div className="max-w-5xl mx-auto space-y-5 pb-8">
 
       {/* ── Header ── */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="page-title">📊 {t('schoolReport')}</h1>
-          <p className="text-xs text-gray-400 mt-0.5">{t('schoolReportSub')}</p>
+      <div className="flex items-center justify-between gap-2">
+        <div className="min-w-0">
+          <h1 className="page-title truncate text-lg sm:text-xl">📊 {t('schoolReport')}</h1>
+          <p className="text-xs text-gray-400 mt-0.5 truncate">{t('schoolReportSub')}</p>
         </div>
         {years.length > 0 && (
           <select
-            className="input text-xs py-1.5 px-2 w-24"
+            className="input text-xs py-1.5 px-2.5 w-24 shrink-0 min-h-[38px]"
             value={yearFilter}
             onChange={e => setYearFilter(e.target.value)}
           >
@@ -160,8 +160,8 @@ export function SchoolHistoryPage() {
         )}
       </div>
 
-      {/* ── KPI row ── */}
-      <div className="flex gap-2">
+      {/* ── KPI Grid ── */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3.5">
         <KpiCard
           label={t('today')}
           value={`ETB ${todayTotal.toLocaleString()}`}
@@ -176,8 +176,6 @@ export function SchoolHistoryPage() {
           color="border-blue-400"
           trend={monthTrend}
         />
-      </div>
-      <div className="flex gap-2">
         <KpiCard
           label={t('thisYear')}
           value={`ETB ${yearTotal.toLocaleString()}`}
@@ -196,90 +194,127 @@ export function SchoolHistoryPage() {
       {!hasData ? (
         <div className="card text-center py-12 space-y-2">
           <p className="text-5xl">📋</p>
-          <p className="font-semibold text-gray-600">{t('noPayments')}</p>
+          <p className="font-semibold text-gray-600 dark:text-gray-300">{t('noPayments')}</p>
           <p className="text-sm text-gray-400">{t('paymentsWillAppear')}</p>
         </div>
       ) : (
-        <>
-          {/* ── Monthly Income Bar Chart ── */}
-          <div className="card space-y-3">
-            <div className="flex items-center gap-2">
-              <BookOpen size={16} className="text-blue-600" />
-              <p className="font-bold text-gray-700">{t('monthlyIncome')}</p>
-            </div>
-            <ResponsiveContainer width="100%" height={180}>
-              <BarChart data={monthlyData} margin={{ top: 4, right: 4, left: -20, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#F0F0F0" />
-                <XAxis dataKey="month" tick={{ fontSize: 10 }} axisLine={false} tickLine={false} />
-                <YAxis tick={{ fontSize: 10 }} axisLine={false} tickLine={false}
-                  tickFormatter={v => v >= 1000 ? `${v/1000}k` : v} />
-                <Tooltip
-                  formatter={(v) => [`ETB ${Number(v).toLocaleString()}`, t('income')]}
-                  contentStyle={{ fontSize: 12, borderRadius: 8 }}
-                />
-                <Bar dataKey="total" fill="#3B82F6" radius={[4,4,0,0]} maxBarSize={36} />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-
-          {/* ── Daily Trend Line (last 30 days) ── */}
-          {dailyData.length > 1 && (
-            <div className="card space-y-3">
+        <div className="space-y-4 sm:space-y-5">
+          {/* Charts Row on Tablets */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5">
+            {/* ── Monthly Income Bar Chart ── */}
+            <div className="card space-y-3 p-4 sm:p-5">
               <div className="flex items-center gap-2">
-                <TrendingUp size={16} className="text-teal-600" />
-                <p className="font-bold text-gray-700">{t('dailyTrend')} <span className="text-xs font-normal text-gray-400">({t('last30Days')})</span></p>
+                <BookOpen size={16} className="text-blue-600 dark:text-blue-400" />
+                <p className="font-bold text-gray-700 dark:text-gray-200 text-sm sm:text-base">{t('monthlyIncome')}</p>
               </div>
-              <ResponsiveContainer width="100%" height={140}>
-                <LineChart data={dailyData} margin={{ top: 4, right: 4, left: -20, bottom: 0 }}>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#F0F0F0" />
-                  <XAxis dataKey="day" tick={{ fontSize: 10 }} axisLine={false} tickLine={false} />
-                  <YAxis tick={{ fontSize: 10 }} axisLine={false} tickLine={false}
-                    tickFormatter={v => v >= 1000 ? `${v/1000}k` : v} />
-                  <Tooltip
-                    formatter={(v) => [`ETB ${Number(v).toLocaleString()}`, t('income')]}
-                    contentStyle={{ fontSize: 12, borderRadius: 8 }}
-                  />
-                  <Line type="monotone" dataKey="total" stroke="#14B8A6" strokeWidth={2.5}
-                    dot={{ r: 3, fill: '#14B8A6' }} activeDot={{ r: 5 }} />
-                </LineChart>
-              </ResponsiveContainer>
+              <div className="w-full h-48 sm:h-56">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={monthlyData} margin={{ top: 8, right: 8, left: -10, bottom: 0 }}>
+                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E2E8F0" />
+                    <XAxis dataKey="month" tick={{ fontSize: 10 }} axisLine={false} tickLine={false} />
+                    <YAxis
+                      width={38}
+                      tick={{ fontSize: 10 }}
+                      axisLine={false}
+                      tickLine={false}
+                      tickFormatter={v => v >= 1000 ? `${v/1000}k` : v}
+                    />
+                    <Tooltip
+                      formatter={(v) => [`ETB ${Number(v).toLocaleString()}`, t('income')]}
+                      contentStyle={{ fontSize: 12, borderRadius: 8 }}
+                    />
+                    <Bar dataKey="total" fill="#3B82F6" radius={[4,4,0,0]} maxBarSize={36} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
             </div>
-          )}
+
+            {/* ── Daily Trend Line (last 30 days) ── */}
+            {dailyData.length > 1 && (
+              <div className="card space-y-3 p-4 sm:p-5">
+                <div className="flex items-center gap-2">
+                  <TrendingUp size={16} className="text-teal-600 dark:text-teal-400" />
+                  <p className="font-bold text-gray-700 dark:text-gray-200 text-sm sm:text-base">
+                    {t('dailyTrend')} <span className="text-xs font-normal text-gray-400">({t('last30Days')})</span>
+                  </p>
+                </div>
+                <div className="w-full h-48 sm:h-56">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <LineChart data={dailyData} margin={{ top: 8, right: 8, left: -10, bottom: 0 }}>
+                      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E2E8F0" />
+                      <XAxis dataKey="day" tick={{ fontSize: 10 }} axisLine={false} tickLine={false} />
+                      <YAxis
+                        width={38}
+                        tick={{ fontSize: 10 }}
+                        axisLine={false}
+                        tickLine={false}
+                        tickFormatter={v => v >= 1000 ? `${v/1000}k` : v}
+                      />
+                      <Tooltip
+                        formatter={(v) => [`ETB ${Number(v).toLocaleString()}`, t('income')]}
+                        contentStyle={{ fontSize: 12, borderRadius: 8 }}
+                      />
+                      <Line
+                        type="monotone"
+                        dataKey="total"
+                        stroke="#14B8A6"
+                        strokeWidth={2.5}
+                        dot={{ r: 3, fill: '#14B8A6' }}
+                        activeDot={{ r: 5 }}
+                      />
+                    </LineChart>
+                  </ResponsiveContainer>
+                </div>
+              </div>
+            )}
+          </div>
 
           {/* ── Course Breakdown Pie ── */}
           {courseData.length > 0 && (
-            <div className="card space-y-3">
+            <div className="card space-y-4 p-4 sm:p-5">
               <div className="flex items-center gap-2">
                 <span className="text-base">🎓</span>
-                <p className="font-bold text-gray-700">{t('incomeByCourse')}</p>
+                <p className="font-bold text-gray-700 dark:text-gray-200 text-sm sm:text-base">{t('incomeByCourse')}</p>
               </div>
-              <div className="flex items-center gap-4">
-                <ResponsiveContainer width="55%" height={150}>
-                  <PieChart>
-                    <Pie data={courseData} cx="50%" cy="50%" innerRadius={40} outerRadius={65}
-                      paddingAngle={3} dataKey="value">
-                      {courseData.map((entry) => (
-                        <Cell key={entry.name} fill={COURSE_COLORS[entry.name] ?? '#CBD5E1'} />
-                      ))}
-                    </Pie>
-                    <Tooltip
-                      formatter={(v) => [`ETB ${Number(v).toLocaleString()}`, '']}
-                      contentStyle={{ fontSize: 12, borderRadius: 8 }}
-                    />
-                  </PieChart>
-                </ResponsiveContainer>
-                <div className="flex-1 space-y-2">
+              <div className="flex flex-col sm:flex-row items-center gap-4 sm:gap-6">
+                <div className="w-full sm:w-1/2 h-44 sm:h-48">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <PieChart>
+                      <Pie
+                        data={courseData}
+                        cx="50%"
+                        cy="50%"
+                        innerRadius={42}
+                        outerRadius={68}
+                        paddingAngle={3}
+                        dataKey="value"
+                      >
+                        {courseData.map((entry) => (
+                          <Cell key={entry.name} fill={COURSE_COLORS[entry.name] ?? '#CBD5E1'} />
+                        ))}
+                      </Pie>
+                      <Tooltip
+                        formatter={(v) => [`ETB ${Number(v).toLocaleString()}`, '']}
+                        contentStyle={{ fontSize: 12, borderRadius: 8 }}
+                      />
+                    </PieChart>
+                  </ResponsiveContainer>
+                </div>
+                <div className="w-full sm:w-1/2 space-y-2.5">
                   {courseData.map(c => {
-                    const pct = Math.round((c.value / filtered.reduce((s,p)=>s+p.amount,0)) * 100)
+                    const totalIncome = filtered.reduce((s,p)=>s+p.amount,0)
+                    const pct = totalIncome > 0 ? Math.round((c.value / totalIncome) * 100) : 0
                     return (
                       <div key={c.name}>
-                        <div className="flex items-center justify-between text-xs mb-0.5">
-                          <span>{COURSE_EMOJI[c.name] ?? '📚'} {c.name}</span>
-                          <span className="font-semibold">{pct}%</span>
+                        <div className="flex items-center justify-between text-xs mb-1">
+                          <span className="font-medium text-gray-700 dark:text-gray-300">
+                            {COURSE_EMOJI[c.name] ?? '📚'} {c.name}
+                          </span>
+                          <span className="font-bold text-gray-800 dark:text-gray-200">{pct}%</span>
                         </div>
-                        <div className="h-1.5 bg-gray-100 rounded-full overflow-hidden">
+                        <div className="h-2 bg-gray-100 dark:bg-gray-700 rounded-full overflow-hidden">
                           <div
-                            className="h-full rounded-full"
+                            className="h-full rounded-full transition-all duration-300"
                             style={{ width: `${pct}%`, background: COURSE_COLORS[c.name] ?? '#CBD5E1' }}
                           />
                         </div>
@@ -291,60 +326,63 @@ export function SchoolHistoryPage() {
             </div>
           )}
 
-          {/* ── Top Students ── */}
-          {topStudents.length > 0 && (
-            <div className="card space-y-3">
-              <div className="flex items-center gap-2">
-                <span className="text-base">🏆</span>
-                <p className="font-bold text-gray-700">{t('topStudents')}</p>
-              </div>
-              <div className="space-y-2">
-                {topStudents.map((s, i) => (
-                  <div key={s.name} className="flex items-center gap-3">
-                    <span className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold shrink-0 ${
-                      i === 0 ? 'bg-yellow-100 text-yellow-700'
-                      : i === 1 ? 'bg-gray-100 text-gray-500'
-                      : i === 2 ? 'bg-orange-100 text-orange-600'
-                      : 'bg-gray-50 text-gray-400'
-                    }`}>
-                      {i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : i + 1}
-                    </span>
-                    <div className="flex-1 min-w-0">
-                      <p className="font-semibold text-gray-800 text-sm truncate">{s.name}</p>
-                      <p className="text-xs text-gray-400">{s.count} {t('payments')}</p>
+          {/* Bottom Row on Tablets: Top Students + Recent Payments */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5">
+            {/* ── Top Students ── */}
+            {topStudents.length > 0 && (
+              <div className="card space-y-3 p-4 sm:p-5">
+                <div className="flex items-center gap-2">
+                  <span className="text-base">🏆</span>
+                  <p className="font-bold text-gray-700 dark:text-gray-200 text-sm sm:text-base">{t('topStudents')}</p>
+                </div>
+                <div className="space-y-2">
+                  {topStudents.map((s, i) => (
+                    <div key={s.name} className="flex items-center gap-3 p-1.5 rounded-lg">
+                      <span className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold shrink-0 ${
+                        i === 0 ? 'bg-yellow-100 text-yellow-700'
+                        : i === 1 ? 'bg-gray-100 text-gray-500'
+                        : i === 2 ? 'bg-orange-100 text-orange-600'
+                        : 'bg-gray-50 text-gray-400'
+                      }`}>
+                        {i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : i + 1}
+                      </span>
+                      <div className="flex-1 min-w-0">
+                        <p className="font-semibold text-gray-800 dark:text-gray-100 text-sm truncate">{s.name}</p>
+                        <p className="text-xs text-gray-400">{s.count} {t('payments')}</p>
+                      </div>
+                      <p className="font-bold text-blue-700 dark:text-blue-400 text-xs sm:text-sm shrink-0 whitespace-nowrap">
+                        ETB {s.total.toLocaleString()}
+                      </p>
                     </div>
-                    <p className="font-bold text-blue-700 text-sm shrink-0">
-                      ETB {s.total.toLocaleString()}
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* ── Recent Payments ── */}
+            <div className="card space-y-3 p-4 sm:p-5">
+              <p className="font-bold text-gray-700 dark:text-gray-200 text-sm sm:text-base">🕐 {t('recentActivity')}</p>
+              <div className="space-y-2">
+                {payments.slice(0, 5).map(p => (
+                  <div key={p.id} className="flex items-center gap-3 p-1.5 rounded-lg">
+                    <div className="w-8 h-8 rounded-full bg-green-100 dark:bg-green-900/40 flex items-center justify-center shrink-0">
+                      <Banknote size={14} className="text-green-600 dark:text-green-400" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-semibold text-gray-800 dark:text-gray-100 truncate">
+                        {p.students?.full_name ?? '—'}
+                      </p>
+                      <p className="text-xs text-gray-400">{p.payment_date}</p>
+                    </div>
+                    <p className="font-bold text-green-700 dark:text-green-400 text-xs sm:text-sm shrink-0 whitespace-nowrap">
+                      ETB {p.amount.toLocaleString()}
                     </p>
                   </div>
                 ))}
               </div>
             </div>
-          )}
-
-          {/* ── Recent Payments ── */}
-          <div className="card space-y-3">
-            <p className="font-bold text-gray-700">🕐 {t('recentActivity')}</p>
-            <div className="space-y-2">
-              {payments.slice(0, 5).map(p => (
-                <div key={p.id} className="flex items-center gap-3">
-                  <div className="w-8 h-8 rounded-full bg-green-100 flex items-center justify-center shrink-0">
-                    <Banknote size={14} className="text-green-600" />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm font-semibold text-gray-800 truncate">
-                      {p.students?.full_name ?? '—'}
-                    </p>
-                    <p className="text-xs text-gray-400">{p.payment_date}</p>
-                  </div>
-                  <p className="font-bold text-green-700 text-sm shrink-0">
-                    ETB {p.amount.toLocaleString()}
-                  </p>
-                </div>
-              ))}
-            </div>
           </div>
-        </>
+        </div>
       )}
     </div>
   )

@@ -22,16 +22,16 @@ export function StockListPage() {
   if (error) return <ErrorMsg message={error.message} onRetry={refetch} />
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <h1 className="page-title">{t('stock')}</h1>
+    <div className="max-w-5xl mx-auto space-y-4 pb-8">
+      <div className="flex items-center justify-between gap-2">
+        <h1 className="page-title truncate">{t('stock')}</h1>
         {canManage && (
           <Link
             to="/salon/stock/add"
-            className="flex items-center gap-1.5 bg-purple-600 text-white hover:bg-purple-700 px-3 py-1.5 rounded-lg text-sm font-medium transition-colors"
+            className="flex items-center gap-1.5 bg-purple-600 text-white hover:bg-purple-700 px-3.5 py-2 rounded-lg text-sm font-semibold transition-colors min-h-[44px] shrink-0"
           >
-            <Plus size={15} />
-            {t('addStock')}
+            <Plus size={16} />
+            <span>{t('addStock')}</span>
           </Link>
         )}
       </div>
@@ -39,47 +39,49 @@ export function StockListPage() {
       {items.length === 0
         ? <EmptyState title={t('noData')} icon="📦" />
         : (
-          <div className="space-y-2">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
             {items.map((item) => {
               const isLow = item.quantity <= item.low_stock_threshold
               return (
                 <div
                   key={item.id}
-                  className={`card flex items-center gap-3 ${isLow ? 'border-l-4 border-orange-400' : ''}`}
+                  className={`card flex items-center gap-3 p-3 sm:p-4 ${isLow ? 'border-l-4 border-orange-400' : ''}`}
                 >
                   <div className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 ${
-                    isLow ? 'bg-orange-100' : 'bg-purple-100'
+                    isLow ? 'bg-orange-100 dark:bg-orange-950/40' : 'bg-purple-100 dark:bg-purple-950/40'
                   }`}>
                     {isLow
                       ? <AlertTriangle size={18} className="text-orange-500" />
-                      : <span className="text-purple-600 font-bold text-sm">
+                      : <span className="text-purple-600 dark:text-purple-400 font-bold text-base">
                           {item.name.charAt(0).toUpperCase()}
                         </span>
                     }
                   </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="font-semibold text-gray-800">{item.name}</p>
-                    <p className="text-sm text-gray-500">
+                  <div className="flex-1 min-w-0 space-y-0.5">
+                    <p className="font-bold text-gray-800 dark:text-gray-100 truncate text-base sm:text-lg">{item.name}</p>
+                    <p className="text-sm text-gray-600 dark:text-gray-300 truncate font-medium">
                       {item.quantity} {item.unit}
-                      <span className="text-gray-300"> · </span>
+                      <span className="text-gray-400 dark:text-gray-600"> · </span>
                       Min: {item.low_stock_threshold} {item.unit}
                     </p>
                   </div>
-                  <div className="flex items-center gap-2 shrink-0">
-                    {isLow && <span className="badge-low-stock">{t('lowStock')}</span>}
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    {isLow && <span className="badge-low-stock shrink-0 text-xs sm:text-sm">{t('lowStock')}</span>}
                     {canManage && (
                       <>
                         <Link
                           to={`/salon/stock/${item.id}/edit`}
-                          className="p-1.5 hover:bg-gray-100 rounded-lg text-gray-400 hover:text-gray-600"
+                          className="p-2 min-w-[44px] min-h-[44px] flex items-center justify-center hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition-colors"
+                          aria-label="Edit stock item"
                         >
-                          <Pencil size={15} />
+                          <Pencil size={16} />
                         </Link>
                         <button
                           onClick={() => handleDelete(item.id, item.name)}
-                          className="p-1.5 hover:bg-red-50 rounded-lg text-gray-400 hover:text-red-500"
+                          className="p-2 min-w-[44px] min-h-[44px] flex items-center justify-center hover:bg-red-50 dark:hover:bg-red-950/40 rounded-lg text-gray-400 hover:text-red-500 transition-colors"
+                          aria-label="Delete stock item"
                         >
-                          <Trash2 size={15} />
+                          <Trash2 size={16} />
                         </button>
                       </>
                     )}

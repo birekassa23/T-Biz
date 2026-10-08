@@ -47,3 +47,30 @@ export const useThemeStore = create<ThemeState>()(
     { name: 'tbiz-theme' }
   )
 )
+
+// ── Font Size / Text Scaling (Accessibility) ─────────────
+export type FontSize = 'normal' | 'large' | 'xlarge'
+
+interface FontSizeState {
+  fontSize: FontSize
+  setFontSize: (fontSize: FontSize) => void
+  cycleFontSize: () => void
+}
+
+export const useFontSizeStore = create<FontSizeState>()(
+  persist(
+    (set, get) => ({
+      fontSize: 'normal',
+      setFontSize: (fontSize) => set({ fontSize }),
+      cycleFontSize: () => {
+        const current = get().fontSize
+        const next: FontSize =
+          current === 'normal' ? 'large' :
+          current === 'large' ? 'xlarge' : 'normal'
+        set({ fontSize: next })
+      },
+    }),
+    { name: 'tbiz-font-size' }
+  )
+)
+

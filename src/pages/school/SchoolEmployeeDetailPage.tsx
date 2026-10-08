@@ -46,12 +46,13 @@ export function SchoolEmployeeDetailPage() {
   }
 
   return (
-    <div className="max-w-lg mx-auto space-y-4">
+    <div className="max-w-3xl mx-auto space-y-4 pb-8">
       {/* Header */}
       <div className="flex items-center gap-2">
         <button
           onClick={() => navigate(-1)}
-          className="p-1.5 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg shrink-0"
+          className="p-2 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg shrink-0 min-w-[44px] min-h-[44px] flex items-center justify-center transition-colors"
+          aria-label="Back"
         >
           <ArrowLeft size={20} />
         </button>
@@ -61,26 +62,29 @@ export function SchoolEmployeeDetailPage() {
         {!editing ? (
           <button
             onClick={startEdit}
-            className="p-1.5 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg"
+            className="p-2 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg min-w-[44px] min-h-[44px] flex items-center justify-center transition-colors shrink-0"
+            aria-label="Edit employee"
           >
-            <Pencil size={16} className="text-gray-500" />
+            <Pencil size={18} className="text-gray-500 dark:text-gray-400" />
           </button>
         ) : (
-          <div className="flex gap-1">
+          <div className="flex gap-1 shrink-0">
             <button
               onClick={() => setEditing(false)}
-              className="p-1.5 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg"
+              className="p-2 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg min-w-[44px] min-h-[44px] flex items-center justify-center transition-colors"
+              aria-label="Cancel editing"
             >
-              <X size={18} className="text-gray-500" />
+              <X size={20} className="text-gray-500 dark:text-gray-400" />
             </button>
             <button
               onClick={saveEdit}
               disabled={update.isPending}
-              className="p-1.5 hover:bg-teal-100 dark:hover:bg-teal-900 rounded-lg"
+              className="p-2 hover:bg-teal-100 dark:hover:bg-teal-900 rounded-lg min-w-[44px] min-h-[44px] flex items-center justify-center transition-colors"
+              aria-label="Save changes"
             >
               {update.isPending
-                ? <Spinner className="w-4 h-4 text-teal-600" />
-                : <Check size={18} className="text-teal-600" />
+                ? <Spinner className="w-5 h-5 text-teal-600 dark:text-teal-400" />
+                : <Check size={20} className="text-teal-600 dark:text-teal-400" />
               }
             </button>
           </div>
@@ -88,13 +92,13 @@ export function SchoolEmployeeDetailPage() {
       </div>
 
       {/* Info / Edit card */}
-      <div className="card space-y-4">
+      <div className="card space-y-4 p-4 sm:p-6">
         {/* Avatar + name + status */}
         <div className="flex items-center gap-4">
           <div className={`w-14 h-14 rounded-full flex items-center justify-center shrink-0 ${
-            emp.is_active ? 'bg-teal-100' : 'bg-gray-100'
+            emp.is_active ? 'bg-teal-100 dark:bg-teal-950/40' : 'bg-gray-100 dark:bg-gray-800'
           }`}>
-            <span className={`text-2xl font-black ${emp.is_active ? 'text-teal-700' : 'text-gray-400'}`}>
+            <span className={`text-2xl font-black ${emp.is_active ? 'text-teal-700 dark:text-teal-400' : 'text-gray-400'}`}>
               {emp.full_name.charAt(0).toUpperCase()}
             </span>
           </div>
@@ -103,16 +107,16 @@ export function SchoolEmployeeDetailPage() {
               <input
                 value={form.full_name}
                 onChange={(e) => setForm({ ...form, full_name: e.target.value })}
-                className="input text-base font-semibold mb-1"
+                className="input text-base font-semibold mb-1 min-h-[44px]"
                 placeholder="Full name"
               />
             ) : (
-              <p className="font-bold text-lg truncate">{emp.full_name}</p>
+              <p className="font-bold text-base sm:text-lg truncate text-gray-800 dark:text-gray-100">{emp.full_name}</p>
             )}
-            <span className={`inline-block text-xs px-2 py-0.5 rounded-full font-medium ${
+            <span className={`inline-block text-xs px-2.5 py-0.5 rounded-full font-medium ${
               emp.is_active
-                ? 'bg-green-100 text-green-700'
-                : 'bg-gray-100 text-gray-500'
+                ? 'bg-green-100 text-green-700 dark:bg-green-950/40 dark:text-green-400'
+                : 'bg-gray-100 text-gray-500 dark:bg-gray-800 dark:text-gray-400'
             }`}>
               {emp.is_active ? 'Active' : 'Inactive'}
             </span>
@@ -121,28 +125,28 @@ export function SchoolEmployeeDetailPage() {
 
         {/* Phone */}
         <div>
-          <p className="text-[11px] uppercase tracking-wider text-gray-400 mb-1">Phone</p>
+          <p className="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1">Phone</p>
           {editing ? (
             <input
               value={form.phone}
               onChange={(e) => setForm({ ...form, phone: e.target.value })}
-              className="input"
+              className="input min-h-[44px]"
               placeholder="09xxxxxxxx"
               type="tel"
             />
           ) : (
-            <p className="text-sm text-gray-700 dark:text-gray-200">{emp.phone ?? '—'}</p>
+            <p className="text-base font-semibold text-gray-800 dark:text-gray-100">{emp.phone ?? '—'}</p>
           )}
         </div>
 
         {/* Subject */}
         <div>
-          <p className="text-[11px] uppercase tracking-wider text-gray-400 mb-1">Subject / Department</p>
+          <p className="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1">Subject / Department</p>
           {editing ? (
             <select
               value={form.subject}
               onChange={(e) => setForm({ ...form, subject: e.target.value })}
-              className="input"
+              className="input min-h-[44px]"
             >
               <option value="">— Select —</option>
               {SUBJECTS.map((s) => (
@@ -150,24 +154,24 @@ export function SchoolEmployeeDetailPage() {
               ))}
             </select>
           ) : (
-            <p className="text-sm text-gray-700 dark:text-gray-200">{emp.subject ?? '—'}</p>
+            <p className="text-base font-semibold text-gray-800 dark:text-gray-100">{emp.subject ?? '—'}</p>
           )}
         </div>
 
         {/* Hire Date (read-only) */}
         <div>
-          <p className="text-[11px] uppercase tracking-wider text-gray-400 mb-1">Hire Date</p>
-          <p className="text-sm text-gray-700 dark:text-gray-200">{emp.hire_date}</p>
+          <p className="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1">Hire Date</p>
+          <p className="text-base font-semibold text-gray-800 dark:text-gray-100">{emp.hire_date}</p>
         </div>
 
         {/* Notes */}
         <div>
-          <p className="text-[11px] uppercase tracking-wider text-gray-400 mb-1">Notes</p>
+          <p className="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1">Notes</p>
           {editing ? (
             <textarea
               value={form.notes}
               onChange={(e) => setForm({ ...form, notes: e.target.value })}
-              className="input"
+              className="input min-h-[80px]"
               rows={3}
               placeholder="Any additional info..."
             />
@@ -183,15 +187,15 @@ export function SchoolEmployeeDetailPage() {
       <button
         onClick={toggleActive}
         disabled={update.isPending}
-        className={`w-full flex items-center justify-center gap-2 py-3 rounded-xl font-medium text-sm transition-colors disabled:opacity-50 ${
+        className={`w-full min-h-[48px] flex items-center justify-center gap-2 py-3 rounded-xl font-medium text-sm sm:text-base transition-colors disabled:opacity-50 ${
           emp.is_active
-            ? 'bg-red-50 text-red-600 hover:bg-red-100 dark:bg-red-950/40 dark:hover:bg-red-900/40'
-            : 'bg-teal-50 text-teal-700 hover:bg-teal-100 dark:bg-teal-950/40 dark:hover:bg-teal-900/40'
+            ? 'bg-red-50 text-red-600 hover:bg-red-100 dark:bg-red-950/40 dark:hover:bg-red-900/40 dark:text-red-400'
+            : 'bg-teal-50 text-teal-700 hover:bg-teal-100 dark:bg-teal-950/40 dark:hover:bg-teal-900/40 dark:text-teal-400'
         }`}
       >
         {emp.is_active
-          ? <><UserX size={16} /> Deactivate {emp.full_name}</>
-          : <><UserCheck size={16} /> Activate {emp.full_name}</>
+          ? <><UserX size={18} /> <span>Deactivate {emp.full_name}</span></>
+          : <><UserCheck size={18} /> <span>Activate {emp.full_name}</span></>
         }
       </button>
     </div>

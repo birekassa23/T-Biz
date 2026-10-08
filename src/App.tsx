@@ -3,7 +3,7 @@ import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-route
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { supabase } from './lib/supabase'
 import './lib/i18n'
-import { useAuthStore, useThemeStore } from './stores'
+import { useAuthStore, useThemeStore, useFontSizeStore } from './stores'
 import { Navbar } from './components/shared/Navbar'
 import { LoadingScreen } from './components/shared/Feedback'
 import type { Profile } from './types'
@@ -21,6 +21,8 @@ import { SchoolHistoryPage } from './pages/school/SchoolHistoryPage'
 import { SchoolEmployeesPage } from './pages/school/SchoolEmployeesPage'
 import { SchoolEmployeeFormPage } from './pages/school/SchoolEmployeeFormPage'
 import { SchoolEmployeeDetailPage } from './pages/school/SchoolEmployeeDetailPage'
+import { SchoolStockListPage } from './pages/school/SchoolStockListPage'
+import { SchoolStockFormPage } from './pages/school/SchoolStockFormPage'
 import { EmployeeListPage } from './pages/salon/EmployeeListPage'
 import { EmployeeFormPage } from './pages/salon/EmployeeFormPage'
 import { EmployeeDetailPage } from './pages/salon/EmployeeDetailPage'
@@ -46,6 +48,18 @@ function AppLayout() {
   if (location.pathname === '/login') return null
   if (!profile) return null
   return <Navbar />
+}
+
+function PageContainer({ children }: { children: React.ReactNode }) {
+  const location = useLocation()
+  if (location.pathname === '/login') {
+    return <main className="w-full min-h-screen">{children}</main>
+  }
+  return (
+    <main className="w-full max-w-5xl mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 min-h-[calc(100vh-3.5rem)] dark:bg-gray-900 transition-colors pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] pl-[max(0.75rem,env(safe-area-inset-left,0px))] pr-[max(0.75rem,env(safe-area-inset-right,0px))]">
+      {children}
+    </main>
+  )
 }
 
 // Role-aware protected route
@@ -76,6 +90,7 @@ function ProtectedRoute({
 function App() {
   const { profile, setProfile } = useAuthStore()
   const { theme } = useThemeStore()
+  const { fontSize } = useFontSizeStore()
   const [loading, setLoading] = useState(true)
 
   // Sync theme → <html class="dark">
@@ -87,6 +102,18 @@ function App() {
       root.classList.remove('dark')
     }
   }, [theme])
+
+  // Sync font size → <html data-font-size="..." style="font-size: ...">
+  useEffect(() => {
+    const root = document.documentElement
+    root.setAttribute('data-font-size', fontSize)
+    const sizes = {
+      normal: '17.5px',
+      large: '20.5px',
+      xlarge: '23.5px',
+    }
+    root.style.fontSize = sizes[fontSize] || '17.5px'
+  }, [fontSize])
 
   useEffect(() => {
     supabase.auth.getSession().then(async ({ data: { session } }) => {
@@ -123,7 +150,7 @@ function App() {
   return (
     <BrowserRouter>
       <AppLayout />
-      <main className="max-w-6xl mx-auto px-4 py-6 min-h-screen dark:bg-gray-900 transition-colors">
+      <PageContainer>
         <Routes>
           {/* Login — redirect if already logged in */}
           <Route path="/login" element={
@@ -186,6 +213,15 @@ function App() {
           <Route path="/school/employees/:id" element={
             <ProtectedRoute allow="owner"><SchoolEmployeeDetailPage /></ProtectedRoute>
           } />
+          <Route path="/school/stock" element={
+            <ProtectedRoute allow="school"><SchoolStockListPage /></ProtectedRoute>
+          } />
+          <Route path="/school/stock/add" element={
+            <ProtectedRoute allow="owner"><SchoolStockFormPage /></ProtectedRoute>
+          } />
+          <Route path="/school/stock/:id/edit" element={
+            <ProtectedRoute allow="owner"><SchoolStockFormPage /></ProtectedRoute>
+          } />
 
           {/* ── SALON: owner + salon_employee ────────────── */}
           <Route path="/salon/income/write" element={
@@ -208,7 +244,7 @@ function App() {
             <Navigate to={homeFor(profile)} replace />
           } />
         </Routes>
-      </main>
+      </PageContainer>
     </BrowserRouter>
   )
 }

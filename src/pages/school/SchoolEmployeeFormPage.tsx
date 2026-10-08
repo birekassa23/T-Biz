@@ -39,25 +39,26 @@ export function SchoolEmployeeFormPage() {
   }
 
   return (
-    <div className="max-w-lg mx-auto space-y-4">
+    <div className="max-w-xl mx-auto space-y-4 pb-8">
       {/* Header */}
       <div className="flex items-center gap-3">
         <button
           onClick={() => navigate(-1)}
-          className="p-1.5 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg"
+          className="p-2 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg min-w-[44px] min-h-[44px] flex items-center justify-center transition-colors"
+          aria-label="Back"
         >
           <ArrowLeft size={20} />
         </button>
-        <h1 className="page-title">Add School Employee</h1>
+        <h1 className="page-title truncate">Add School Employee</h1>
       </div>
 
-      <form onSubmit={handleSubmit(onSubmit)} className="card space-y-4">
+      <form onSubmit={handleSubmit(onSubmit)} className="card space-y-4 p-4 sm:p-6">
         {/* Full Name */}
         <div>
           <label className="label">Full Name *</label>
           <input
             {...register('full_name', { required: 'Name is required' })}
-            className="input"
+            className="input min-h-[44px]"
             placeholder="e.g. Tigist Alemu"
             autoFocus
           />
@@ -73,7 +74,7 @@ export function SchoolEmployeeFormPage() {
           </label>
           <input
             {...register('phone')}
-            className="input"
+            className="input min-h-[44px]"
             placeholder="09xxxxxxxx"
             type="tel"
           />
@@ -82,7 +83,7 @@ export function SchoolEmployeeFormPage() {
         {/* Subject */}
         <div>
           <label className="label">Subject / Department</label>
-          <select {...register('subject')} className="input">
+          <select {...register('subject')} className="input min-h-[44px]">
             <option value="">— Select subject —</option>
             {SUBJECTS.map((s) => (
               <option key={s} value={s}>{s}</option>
@@ -93,7 +94,7 @@ export function SchoolEmployeeFormPage() {
         {/* Hire Date */}
         <div>
           <label className="label">Hire Date</label>
-          <input {...register('hire_date')} className="input" type="date" />
+          <input {...register('hire_date')} className="input min-h-[44px]" type="date" />
         </div>
 
         {/* Notes */}
@@ -103,7 +104,7 @@ export function SchoolEmployeeFormPage() {
           </label>
           <textarea
             {...register('notes')}
-            className="input"
+            className="input min-h-[80px]"
             rows={3}
             placeholder="Any additional info..."
           />
@@ -117,20 +118,20 @@ export function SchoolEmployeeFormPage() {
         )}
 
         {/* Actions */}
-        <div className="flex gap-3 pt-1">
+        <div className="flex gap-3 pt-2">
           <button
             type="button"
             onClick={() => navigate(-1)}
-            className="flex-1 py-2.5 rounded-xl border border-gray-300 text-gray-600 text-sm font-medium hover:bg-gray-50 transition-colors"
+            className="btn-secondary flex-1 min-h-[48px]"
           >
             Cancel
           </button>
           <button
             type="submit"
             disabled={addEmployee.isPending}
-            className="flex-1 py-2.5 rounded-xl bg-teal-700 text-white text-sm font-medium hover:bg-teal-800 disabled:opacity-60 transition-colors flex items-center justify-center gap-2"
+            className="flex-1 min-h-[48px] rounded-xl bg-teal-700 text-white text-sm sm:text-base font-semibold hover:bg-teal-800 disabled:opacity-60 transition-colors flex items-center justify-center gap-2"
           >
-            {addEmployee.isPending ? <Spinner className="w-4 h-4" /> : null}
+            {addEmployee.isPending ? <Spinner className="w-5 h-5" /> : null}
             {addEmployee.isPending ? 'Saving...' : 'Add Employee'}
           </button>
         </div>

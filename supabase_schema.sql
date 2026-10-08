@@ -335,6 +335,37 @@ create policy "stock_usage: employee select"
   on public.stock_usage for select
   using (auth.uid() is not null);
 
+-- ── 8b. STOCK TRANSACTIONS (Audit Trail for Restocks & Adjustments) ──
+create table if not exists public.stock_transactions (
+  id              uuid primary key default uuid_generate_v4(),
+  stock_item_id   uuid not null references public.stock_items(id) on delete cascade,
+  quantity_added  numeric(10,2) not null,
+  notes           text,
+  created_by      uuid references auth.users(id) on delete set null,
+  created_at      timestamptz default now()
+);
+
+create index if not exists idx_stock_transactions_item_id on public.stock_transactions(stock_item_id);
+create index if not exists idx_stock_transactions_created_at on public.stock_transactions(created_at desc);
+
+alter table public.stock_transactions enable row level security;
+
+drop policy if exists "stock_transactions: read auth" on public.stock_transactions;
+create policy "stock_transactions: read auth"
+  on public.stock_transactions for select
+  using (auth.uid() is not null);
+
+drop policy if exists "stock_transactions: insert auth" on public.stock_transactions;
+create policy "stock_transactions: insert auth"
+  on public.stock_transactions for insert
+  with check (auth.uid() is not null);
+
+drop policy if exists "stock_transactions: owner all" on public.stock_transactions;
+create policy "stock_transactions: owner all"
+  on public.stock_transactions for all
+  using (public.is_owner())
+  with check (public.is_owner());
+
 -- ── 10. USEFUL VIEWS ─────────────────────────────────────
 -- View: overdue students (no payment in last 30 days)
 create or replace view public.overdue_students as
@@ -364,6 +395,7 @@ group by e.id, e.full_name, to_char(di.date, 'YYYY-MM')
 order by month desc, e.full_name;
 
 -- ── 11. SAMPLE DATA (optional) ───────────────────────────
+-- Salon Stock Items
 insert into public.stock_items (name, quantity, unit, low_stock_threshold) values
   ('Hair Dye - Black',    15, 'bottle', 5),
   ('Hair Dye - Brown',    8,  'bottle', 5),
@@ -373,5 +405,22 @@ insert into public.stock_items (name, quantity, unit, low_stock_threshold) value
   ('Hair Clips (pack)',   30, 'pcs',    10)
 on conflict do nothing;
 
+-- School Stock & Supplies (Prefix: [School:<category>] <item name>)
+insert into public.stock_items (name, quantity, unit, low_stock_threshold) values
+  ('[School:computer] CAT6 Ethernet Cables (2m)', 35, 'pcs', 10),
+  ('[School:computer] USB Optical Mouse', 18, 'pcs', 5),
+  ('[School:computer] Standard USB Keyboard', 12, 'pcs', 4),
+  ('[School:computer] RJ45 Connectors (Pack of 50)', 8, 'box', 3),
+  ('[School:computer] USB Flash Drives 32GB', 14, 'pcs', 5),
+  ('[School:music] Guitar Strings (Acoustic Set)', 15, 'set', 4),
+  ('[School:music] Kirar Strings (Traditional Set)', 22, 'set', 6),
+  ('[School:music] 6.35mm to 3.5mm Audio Adapters', 9, 'pcs', 3),
+  ('[School:music] Guitar Picks (0.71mm pack)', 45, 'pcs', 15),
+  ('[School:music] Keyboard Power Adapters 12V', 4, 'pcs', 2),
+  ('[School:general] A4 Printing Paper Reams', 25, 'ream', 5),
+  ('[School:general] Whiteboard Markers (Assorted)', 40, 'pcs', 10),
+  ('[School:general] Student Certificate Paper Sheets', 150, 'sheet', 30)
+on conflict do nothing;
+
 -- ── DONE ─────────────────────────────────────────────────
-select 'T-Biz schema v2 created successfully! ✅' as status;
+select 'T-Biz schema v2.1 (with School Stock & Transactions) created successfully! ✅' as status;

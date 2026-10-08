@@ -143,6 +143,26 @@ const resources = {
       threshold: 'Low Stock Alert Threshold',
       thresholdHint: 'Show warning when quantity drops below this',
 
+      // School — Stock & Inventory
+      schoolStock: 'School Stock & Supplies',
+      schoolInventory: 'School Inventory',
+      addSchoolStock: 'Add School Item',
+      editSchoolStock: 'Edit School Item',
+      stockCategory: 'Category',
+      allCategories: 'All Categories',
+      computerSchoolStock: 'Computer School',
+      musicSchoolStock: 'Music School',
+      generalSchoolStock: 'General / Office',
+      location: 'Storage Location',
+      locationPlaceholder: 'e.g. Lab 1, Music Cabinet, Front Desk',
+      adjustStock: 'Adjust Quantity',
+      useItem: 'Use Supplies',
+      restockItem: 'Restock / Add',
+      reasonPlaceholder: 'e.g. Taken for Computer Lab 2, Purchased new batch',
+      quantityChange: 'Quantity Change',
+      currentStock: 'Current Stock',
+      schoolStockSubtitle: 'Cables · Accessories · Papers · Instruments',
+
       // Used materials
       usedMaterials: 'Used Materials / Sold Items',
       addMaterial: 'Add Item',
@@ -180,12 +200,14 @@ const resources = {
       deletedSuccess: 'Deleted successfully!',
       tryAgain: 'Try Again',
 
-      // Misc labels
-      inactive_label: 'Inactive',
-      since: 'Since',
-      forMonth: 'For:',
-      paid: 'Paid:',
-      modules: 'Modules',
+      // Text Size / Accessibility
+      textSize: 'Text Size',
+      normal: 'Normal',
+      large: 'Large',
+      extraLarge: 'Extra Large',
+      normalText: 'Normal Text (100%)',
+      largeText: 'Large Text (120%)',
+      xlargeText: 'Extra Large Text (140%)',
     }
   },
   am: {
@@ -329,6 +351,26 @@ const resources = {
       threshold: 'ዝቅተኛ ክምችት ማስጠንቀቂያ',
       thresholdHint: 'ብዛቱ ከዚህ በታች ሲወርድ ማስጠንቀቂያ ያሳያል',
 
+      // School — Stock & Inventory
+      schoolStock: 'የትምህርት ቤት ዕቃዎች',
+      schoolInventory: 'የትምህርት ቤት ክምችት',
+      addSchoolStock: 'የት/ቤት ዕቃ ጨምር',
+      editSchoolStock: 'የት/ቤት ዕቃ አድስ',
+      stockCategory: 'ምድብ',
+      allCategories: 'ሁሉም ምድቦች',
+      computerSchoolStock: 'የኮምፒውተር ት/ቤት',
+      musicSchoolStock: 'የሙዚቃ ት/ቤት',
+      generalSchoolStock: 'አጠቃላይ / ቢሮ',
+      location: 'የሚገኝበት ቦታ',
+      locationPlaceholder: 'ምሳሌ፦ ላብራቶሪ 1፣ የሙዚቃ ካቢኔት...',
+      adjustStock: 'ብዛት አስተካክል',
+      useItem: 'ዕቃ አውጣ / ተጠቀም',
+      restockItem: 'ዕቃ ጨምር / ግዛ',
+      reasonPlaceholder: 'ምሳሌ፦ ለላብራቶሪ ተወሰደ፣ አዲስ የተገዛ...',
+      quantityChange: 'የብዛት ለውጥ',
+      currentStock: 'የአሁኑ ብዛት',
+      schoolStockSubtitle: 'ኬብሎች · መለዋወጫዎች · ወረቀቶች · መሣሪያዎች',
+
       // Used materials
       usedMaterials: 'ጥቅም ላይ የዋሉ ዕቃዎች / የተሸጡ',
       addMaterial: 'ዕቃ ያክሉ',
@@ -366,12 +408,14 @@ const resources = {
       deletedSuccess: 'በተሳካ ሁኔታ ተሰርዟል! ✅',
       tryAgain: 'እንደገና ሞክር',
 
-      // Misc labels
-      inactive_label: 'ንቁ ያልሆነ',
-      since: 'ከ',
-      forMonth: 'ለ:',
-      paid: 'የተከፈለ:',
-      modules: 'ሞጁሎች',
+      // Text Size / Accessibility
+      textSize: 'የጽሑፍ መጠን',
+      normal: 'መደበኛ',
+      large: 'ትልቅ',
+      extraLarge: 'በጣም ትልቅ',
+      normalText: 'መደበኛ ጽሑፍ (100%)',
+      largeText: 'ትልቅ ጽሑፍ (120%)',
+      xlargeText: 'በጣም ትልቅ ጽሑፍ (140%)',
     }
   }
 }

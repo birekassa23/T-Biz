@@ -100,22 +100,27 @@ export function RegisterStudentPage() {
   }
 
   return (
-    <div className="max-w-lg mx-auto">
+    <div className="max-w-2xl mx-auto space-y-4">
       {/* Header */}
-      <div className="flex items-center gap-3 mb-5">
-        <button onClick={() => navigate(-1)} className="p-1 hover:bg-gray-100 rounded-lg">
+      <div className="flex items-center gap-2 sm:gap-3 mb-2">
+        <button
+          type="button"
+          onClick={() => navigate(-1)}
+          aria-label="Back"
+          className="min-w-[44px] min-h-[44px] flex items-center justify-center hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg -ml-1 text-gray-700 dark:text-gray-200"
+        >
           <ArrowLeft size={20} />
         </button>
-        <h1 className="page-title">{t('registerStudent')}</h1>
+        <h1 className="page-title text-lg sm:text-xl">{t('registerStudent')}</h1>
       </div>
 
-      <form onSubmit={handleSubmit(onSubmit)} className="card space-y-4">
+      <form onSubmit={handleSubmit(onSubmit)} className="card space-y-4 p-4 sm:p-6">
 
         {/* Full Name */}
         <div>
           <label className="label">{t('fullName')} *</label>
           <input
-            className="input"
+            className="input min-h-[44px]"
             placeholder="e.g. Abebe Kebede"
             {...register('full_name', { required: true })}
           />
@@ -126,7 +131,7 @@ export function RegisterStudentPage() {
         <div>
           <label className="label">{t('phone')}</label>
           <input
-            className="input"
+            className="input min-h-[44px]"
             type="tel"
             placeholder="e.g. 0911234567"
             {...register('phone')}
@@ -136,28 +141,28 @@ export function RegisterStudentPage() {
         {/* ── Course Category ── */}
         <div>
           <label className="label">{t('course')} *</label>
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-3">
             <button
               type="button"
               onClick={() => handleCategoryChange('computer')}
-              className={`py-3 px-4 rounded-xl border-2 font-semibold text-sm transition-all ${
+              className={`min-h-[48px] py-3 px-4 rounded-xl border-2 font-semibold text-xs sm:text-sm transition-all flex items-center justify-center gap-2 ${
                 category === 'computer'
-                  ? 'border-blue-500 bg-blue-50 text-blue-700'
-                  : 'border-gray-200 text-gray-500 hover:border-gray-300'
+                  ? 'border-blue-500 bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300'
+                  : 'border-gray-200 dark:border-gray-700 text-gray-500 dark:text-gray-400 hover:border-gray-300'
               }`}
             >
-              🖥️ {t('basicComputer')}
+              <span>🖥️</span> <span>{t('basicComputer')}</span>
             </button>
             <button
               type="button"
               onClick={() => handleCategoryChange('music')}
-              className={`py-3 px-4 rounded-xl border-2 font-semibold text-sm transition-all ${
+              className={`min-h-[48px] py-3 px-4 rounded-xl border-2 font-semibold text-xs sm:text-sm transition-all flex items-center justify-center gap-2 ${
                 category === 'music'
-                  ? 'border-purple-500 bg-purple-50 text-purple-700'
-                  : 'border-gray-200 text-gray-500 hover:border-gray-300'
+                  ? 'border-purple-500 bg-purple-50 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300'
+                  : 'border-gray-200 dark:border-gray-700 text-gray-500 dark:text-gray-400 hover:border-gray-300'
               }`}
             >
-              🎵 {t('musicSchool')}
+              <span>🎵</span> <span>{t('musicSchool')}</span>
             </button>
           </div>
         </div>
@@ -166,20 +171,20 @@ export function RegisterStudentPage() {
         {category === 'music' && (
           <div>
             <label className="label">{t('instrument')} *</label>
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
               {(['keyboard', 'guitar', 'kirar'] as MusicInstrument[]).map((ins) => (
                 <button
                   key={ins}
                   type="button"
                   onClick={() => handleInstrumentChange(ins)}
-                  className={`py-3 px-2 rounded-xl border-2 font-semibold text-sm transition-all flex flex-col items-center gap-1 ${
+                  className={`min-h-[58px] py-2 px-1.5 rounded-xl border-2 font-semibold text-xs transition-all flex flex-col items-center justify-center gap-1 ${
                     instrument === ins
-                      ? 'border-purple-500 bg-purple-50 text-purple-700'
-                      : 'border-gray-200 text-gray-500 hover:border-gray-300'
+                      ? 'border-purple-500 bg-purple-50 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300'
+                      : 'border-gray-200 dark:border-gray-700 text-gray-500 dark:text-gray-400 hover:border-gray-300'
                   }`}
                 >
-                  <span>{ins === 'keyboard' ? '🎹' : ins === 'guitar' ? '🎸' : '🪕'}</span>
-                  <span className="capitalize">{t(ins)}</span>
+                  <span className="text-base">{ins === 'keyboard' ? '🎹' : ins === 'guitar' ? '🎸' : '🪕'}</span>
+                  <span className="capitalize truncate max-w-full">{t(ins)}</span>
                 </button>
               ))}
             </div>
@@ -190,7 +195,7 @@ export function RegisterStudentPage() {
         <div>
           <label className="label">{t('duration')} *</label>
           <select
-            className="input"
+            className="input min-h-[44px]"
             {...register('duration_months', { required: true, valueAsNumber: true })}
           >
             {DURATION_OPTIONS.map((opt) => (
@@ -208,7 +213,7 @@ export function RegisterStudentPage() {
             <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 font-semibold text-sm">ETB</span>
             <input
               type="number"
-              className="input pl-12"
+              className="input pl-12 min-h-[44px]"
               min={0}
               {...register('monthly_fee', { required: true, valueAsNumber: true })}
             />
@@ -216,15 +221,17 @@ export function RegisterStudentPage() {
         </div>
 
         {/* Total Fee — computed live */}
-        <div className="flex items-center gap-3 bg-teal-50 border border-teal-200 rounded-xl px-4 py-3">
-          <Calculator size={20} className="text-teal-600 shrink-0" />
-          <div className="flex-1">
-            <p className="text-xs text-teal-600 font-medium">{t('totalFee')}</p>
-            <p className="text-lg font-black text-teal-800">
-              ETB {totalFee.toLocaleString()}
-            </p>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-teal-50 dark:bg-teal-950/40 border border-teal-200 dark:border-teal-800 rounded-xl px-4 py-3">
+          <div className="flex items-center gap-3">
+            <Calculator size={22} className="text-teal-600 dark:text-teal-400 shrink-0" />
+            <div>
+              <p className="text-xs text-teal-600 dark:text-teal-400 font-medium">{t('totalFee')}</p>
+              <p className="text-xl font-black text-teal-800 dark:text-teal-200">
+                ETB {totalFee.toLocaleString()}
+              </p>
+            </div>
           </div>
-          <p className="text-xs text-gray-400 text-right">
+          <p className="text-xs text-gray-400 dark:text-gray-500 sm:text-right">
             {Number(watchedFee) || 0} × {Number(watchedDuration) || 1} {t('months')}
           </p>
         </div>
@@ -234,7 +241,7 @@ export function RegisterStudentPage() {
           <label className="label">{t('enrolledDate')} *</label>
           <input
             type="date"
-            className="input"
+            className="input min-h-[44px]"
             {...register('enrolled_date', { required: true })}
           />
         </div>
@@ -260,14 +267,14 @@ export function RegisterStudentPage() {
           <button
             type="button"
             onClick={() => navigate(-1)}
-            className="flex-1 py-2.5 rounded-lg border border-gray-300 text-gray-600 font-semibold hover:bg-gray-50 transition-colors"
+            className="flex-1 min-h-[44px] py-2.5 rounded-lg border border-gray-300 dark:border-gray-600 text-gray-600 dark:text-gray-300 font-semibold hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
           >
             {t('cancel')}
           </button>
           <button
             type="submit"
             disabled={addStudent.isPending}
-            className="flex-1 btn-primary flex items-center justify-center"
+            className="flex-1 min-h-[44px] btn-primary flex items-center justify-center"
           >
             {addStudent.isPending ? <Spinner className="w-5 h-5" /> : t('save')}
           </button>

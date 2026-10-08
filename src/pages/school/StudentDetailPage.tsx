@@ -61,35 +61,40 @@ export function StudentDetailPage() {
   }
 
   return (
-    <div className="max-w-lg mx-auto space-y-4">
+    <div className="max-w-3xl mx-auto space-y-4">
 
       {/* ── Header ── */}
-      <div className="flex items-center gap-3">
-        <Link to={`/school/${type}/students`} className="p-1 hover:bg-gray-100 rounded-lg">
+      <div className="flex items-center gap-2 sm:gap-3">
+        <Link
+          to={`/school/${type}/students`}
+          aria-label="Back to students list"
+          className="min-w-[44px] min-h-[44px] flex items-center justify-center hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg -ml-1 text-gray-700 dark:text-gray-200"
+        >
           <ArrowLeft size={20} />
         </Link>
-        <h1 className="page-title flex-1 truncate">{student.full_name}</h1>
+        <h1 className="page-title flex-1 truncate text-lg sm:text-xl">{student.full_name}</h1>
         {!editing && (
           <button
             onClick={startEdit}
-            className="p-1.5 hover:bg-gray-100 rounded-lg"
+            className="min-w-[44px] min-h-[44px] flex items-center justify-center hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg -mr-1"
             title={t('edit')}
+            aria-label={t('edit')}
           >
-            <Pencil size={16} className="text-gray-500" />
+            <Pencil size={18} className="text-gray-500 dark:text-gray-400" />
           </button>
         )}
       </div>
 
       {/* ── Edit form (toggle) ── */}
       {editing ? (
-        <div className="card space-y-4 border-l-4 border-teal-500">
-          <p className="font-semibold text-gray-700 text-sm">{t('editStudent')}</p>
+        <div className="card space-y-4 border-l-4 border-teal-500 p-4 sm:p-6">
+          <p className="font-semibold text-gray-700 dark:text-gray-200 text-sm sm:text-base">{t('editStudent')}</p>
 
           {/* Full Name */}
           <div>
             <label className="label">{t('fullName')} *</label>
             <input
-              className="input"
+              className="input min-h-[44px]"
               value={editName}
               onChange={(e) => setEditName(e.target.value)}
             />
@@ -99,7 +104,7 @@ export function StudentDetailPage() {
           <div>
             <label className="label">{t('phone')}</label>
             <input
-              className="input"
+              className="input min-h-[44px]"
               type="tel"
               value={editPhone}
               onChange={(e) => setEditPhone(e.target.value)}
@@ -113,7 +118,7 @@ export function StudentDetailPage() {
               <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 font-semibold text-sm">ETB</span>
               <input
                 type="number"
-                className="input pl-12"
+                className="input pl-12 min-h-[44px]"
                 min={0}
                 value={editFee}
                 onChange={(e) => setEditFee(Number(e.target.value))}
@@ -138,10 +143,10 @@ export function StudentDetailPage() {
             <button
               type="button"
               onClick={() => setEditActive((v) => !v)}
-              className={`px-4 py-1.5 rounded-full text-sm font-semibold transition-colors ${
+              className={`px-4 py-2 min-h-[40px] rounded-full text-xs sm:text-sm font-semibold transition-colors ${
                 editActive
-                  ? 'bg-green-100 text-green-700 hover:bg-green-200'
-                  : 'bg-gray-100 text-gray-500 hover:bg-gray-200'
+                  ? 'bg-green-100 text-green-700 hover:bg-green-200 dark:bg-green-900/40 dark:text-green-300'
+                  : 'bg-gray-100 text-gray-500 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-400'
               }`}
             >
               {editActive ? t('active') : t('inactive')}
@@ -158,34 +163,34 @@ export function StudentDetailPage() {
             <button
               onClick={cancelEdit}
               disabled={updateStudent.isPending}
-              className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-lg border border-gray-300 text-gray-600 hover:bg-gray-50 font-semibold transition-colors disabled:opacity-50"
+              className="flex-1 min-h-[44px] flex items-center justify-center gap-2 py-2.5 rounded-lg border border-gray-300 dark:border-gray-600 text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 font-semibold transition-colors disabled:opacity-50"
             >
-              <X size={15} /> {t('cancel')}
+              <X size={16} /> {t('cancel')}
             </button>
             <button
               onClick={saveEdit}
               disabled={updateStudent.isPending || !editName.trim()}
-              className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-lg bg-teal-700 hover:bg-teal-800 text-white font-semibold disabled:opacity-50 transition-colors"
+              className="flex-1 min-h-[44px] btn-primary flex items-center justify-center gap-2"
             >
               {updateStudent.isPending
                 ? <Spinner className="w-4 h-4" />
-                : <><Save size={15} /> {t('save')}</>
+                : <><Save size={16} /> {t('save')}</>
               }
             </button>
           </div>
         </div>
       ) : (
         /* ── Info card (read mode) ── */
-        <div className="card space-y-3">
-          <div className="flex items-center gap-4">
-            <div className="w-14 h-14 rounded-full bg-teal-100 flex items-center justify-center">
-              <span className="text-2xl font-black text-teal-700">
+        <div className="card space-y-4 p-4 sm:p-6">
+          <div className="flex items-center gap-3 sm:gap-4">
+            <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-teal-100 dark:bg-teal-900/40 flex items-center justify-center shrink-0">
+              <span className="text-xl sm:text-2xl font-black text-teal-700 dark:text-teal-400">
                 {student.full_name.charAt(0)}
               </span>
             </div>
-            <div>
-              <p className="font-bold text-lg">{student.full_name}</p>
-              <p className="text-gray-500 text-sm capitalize">
+            <div className="flex-1 min-w-0">
+              <p className="font-bold text-base sm:text-lg text-gray-800 dark:text-gray-100 truncate">{student.full_name}</p>
+              <p className="text-gray-500 dark:text-gray-400 text-xs sm:text-sm capitalize truncate">
                 {student.course === 'computer'
                   ? `🖥️ ${t('basicComputer')}`
                   : `🎵 ${t('musicSchool')} — ${
@@ -196,51 +201,51 @@ export function StudentDetailPage() {
                 }
               </p>
             </div>
-            <div className="ml-auto">
+            <div className="shrink-0">
               <span className={student.is_active ? 'badge-active' : 'badge-inactive'}>
                 {student.is_active ? t('active') : t('inactive')}
               </span>
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-2 text-sm">
-            <div className="bg-gray-50 rounded-lg p-2">
-              <p className="text-gray-500">{t('phone')}</p>
-              <p className="font-medium">{student.phone || '-'}</p>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-base">
+            <div className="bg-gray-50 dark:bg-gray-850 rounded-lg p-3">
+              <p className="text-gray-500 dark:text-gray-400 text-xs sm:text-sm font-semibold">{t('phone')}</p>
+              <p className="font-bold text-base sm:text-lg text-gray-800 dark:text-gray-100 mt-0.5">{student.phone || '-'}</p>
             </div>
-            <div className="bg-gray-50 rounded-lg p-2">
-              <p className="text-gray-500">{t('monthlyFee')}</p>
-              <p className="font-medium">ETB {student.monthly_fee.toLocaleString()}</p>
+            <div className="bg-gray-50 dark:bg-gray-850 rounded-lg p-3">
+              <p className="text-gray-500 dark:text-gray-400 text-xs sm:text-sm font-semibold">{t('monthlyFee')}</p>
+              <p className="font-bold text-base sm:text-lg text-gray-800 dark:text-gray-100 mt-0.5">ETB {student.monthly_fee.toLocaleString()}</p>
             </div>
-            <div className="bg-gray-50 rounded-lg p-2">
-              <p className="text-gray-500">{t('duration')}</p>
-              <p className="font-medium">
+            <div className="bg-gray-50 dark:bg-gray-850 rounded-lg p-3">
+              <p className="text-gray-500 dark:text-gray-400 text-xs sm:text-sm font-semibold">{t('duration')}</p>
+              <p className="font-bold text-base sm:text-lg text-gray-800 dark:text-gray-100 mt-0.5">
                 {student.duration_months === 12
                   ? t('oneYear')
                   : `${student.duration_months} ${t('months')}`}
               </p>
             </div>
-            <div className="bg-teal-50 rounded-lg p-2 border border-teal-200">
-              <p className="text-teal-600 text-xs font-medium">{t('totalFee')}</p>
-              <p className="font-black text-teal-800">
+            <div className="bg-teal-50 dark:bg-teal-950/40 rounded-lg p-3 border border-teal-200 dark:border-teal-800">
+              <p className="text-teal-700 dark:text-teal-400 text-xs sm:text-sm font-bold">{t('totalFee')}</p>
+              <p className="font-black text-lg sm:text-xl text-teal-800 dark:text-teal-300 mt-0.5">
                 ETB {(student.monthly_fee * student.duration_months).toLocaleString()}
               </p>
             </div>
-            <div className="bg-gray-50 rounded-lg p-2 col-span-2">
-              <p className="text-gray-500">{t('enrolledDate')}</p>
-              <p className="font-medium">{student.enrolled_date}</p>
+            <div className="bg-gray-50 dark:bg-gray-850 rounded-lg p-3 sm:col-span-2">
+              <p className="text-gray-500 dark:text-gray-400 text-xs sm:text-sm font-semibold">{t('enrolledDate')}</p>
+              <p className="font-bold text-base text-gray-800 dark:text-gray-100 mt-0.5">{student.enrolled_date}</p>
             </div>
             {student.notes && (
-              <div className="bg-gray-50 rounded-lg p-2 col-span-2">
-                <p className="text-gray-500">{t('notes')}</p>
-                <p className="font-medium text-sm">{student.notes}</p>
+              <div className="bg-gray-50 dark:bg-gray-850 rounded-lg p-3 sm:col-span-2">
+                <p className="text-gray-500 dark:text-gray-400 text-xs sm:text-sm font-semibold">{t('notes')}</p>
+                <p className="font-medium text-base text-gray-800 dark:text-gray-200 mt-0.5">{student.notes}</p>
               </div>
             )}
           </div>
 
           {/* Update metadata */}
           {student.updated_at && (
-            <p className="text-xs text-gray-400 pt-1 border-t">
+            <p className="text-xs text-gray-400 pt-2 border-t dark:border-gray-700">
               {t('lastUpdated')}: {new Date(student.updated_at).toLocaleDateString()}
             </p>
           )}
@@ -248,50 +253,52 @@ export function StudentDetailPage() {
       )}
 
       {/* ── Payment status banner ── */}
-      <div className={`flex items-center gap-3 p-3 rounded-xl border ${
+      <div className={`flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 p-3.5 sm:p-4 rounded-xl border ${
         isOverdue
-          ? 'bg-red-50 border-red-200 text-red-700'
-          : 'bg-green-50 border-green-200 text-green-700'
+          ? 'bg-red-50 dark:bg-red-950/30 border-red-200 dark:border-red-900 text-red-700 dark:text-red-300'
+          : 'bg-green-50 dark:bg-green-950/30 border-green-200 dark:border-green-900 text-green-700 dark:text-green-300'
       }`}>
-        {isOverdue
-          ? <AlertTriangle size={20} className="shrink-0" />
-          : <CheckCircle size={20} className="shrink-0" />
-        }
-        <p className="font-medium text-sm">
+        <div className="flex items-center gap-2.5">
           {isOverdue
-            ? `OVERDUE — ${daysSince} ${t('daysOverdue')}`
-            : `${t('paymentUpToDate')} (${daysSince} days ago)`
+            ? <AlertTriangle size={20} className="shrink-0 text-red-600 dark:text-red-400" />
+            : <CheckCircle size={20} className="shrink-0 text-green-600 dark:text-green-400" />
           }
-        </p>
+          <p className="font-medium text-xs sm:text-sm">
+            {isOverdue
+              ? `OVERDUE — ${daysSince} ${t('daysOverdue')}`
+              : `${t('paymentUpToDate')} (${daysSince} days ago)`
+            }
+          </p>
+        </div>
         <Link
           to={`/school/${type}/students/${id}/payment`}
-          className="ml-auto flex items-center gap-1 bg-teal-700 text-white text-xs font-semibold px-3 py-1.5 rounded-lg hover:bg-teal-800 shrink-0"
+          className="w-full sm:w-auto min-h-[44px] flex items-center justify-center gap-2 bg-teal-700 text-white text-sm sm:text-base font-bold px-4 py-2.5 rounded-xl hover:bg-teal-800 shrink-0 transition-colors shadow-sm"
         >
-          <Banknote size={14} />
+          <Banknote size={17} />
           {t('recordPayment')}
         </Link>
       </div>
 
       {/* ── Payment history ── */}
       <div>
-        <h2 className="font-semibold text-gray-700 mb-2">{t('paymentHistory')}</h2>
+        <h2 className="font-bold text-base sm:text-lg text-gray-800 dark:text-gray-100 mb-2.5">{t('paymentHistory')}</h2>
         {payments.length === 0
-          ? <p className="text-gray-400 text-sm text-center py-8">{t('noPayments')}</p>
+          ? <p className="text-gray-400 text-base text-center py-8">{t('noPayments')}</p>
           : (
             <div className="space-y-2">
               {payments.map((p) => (
-                <div key={p.id} className="card flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-full bg-green-100 flex items-center justify-center shrink-0">
-                    <Banknote size={16} className="text-green-600" />
+                <div key={p.id} className="card flex items-center gap-3 p-3 sm:p-4">
+                  <div className="w-10 h-10 rounded-full bg-green-100 dark:bg-green-950/40 flex items-center justify-center shrink-0">
+                    <Banknote size={18} className="text-green-600 dark:text-green-400" />
                   </div>
-                  <div className="flex-1">
-                    <p className="font-semibold">ETB {p.amount.toLocaleString()}</p>
-                    <p className="text-xs text-gray-500">
+                  <div className="flex-1 min-w-0">
+                    <p className="font-bold text-base sm:text-lg text-gray-800 dark:text-gray-100">ETB {p.amount.toLocaleString()}</p>
+                    <p className="text-xs sm:text-sm text-gray-600 dark:text-gray-400 font-medium">
                       For: {p.month_paid_for} · Paid: {p.payment_date}
                     </p>
                   </div>
                   {p.notes && (
-                    <p className="text-xs text-gray-400 max-w-[100px] truncate">{p.notes}</p>
+                    <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 max-w-[120px] truncate">{p.notes}</p>
                   )}
                 </div>
               ))}

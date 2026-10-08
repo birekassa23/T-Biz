@@ -13,14 +13,18 @@ export function OverdueStudentsPage() {
   if (error) return <ErrorMsg message={error.message} onRetry={refetch} />
 
   return (
-    <div className="max-w-lg mx-auto space-y-4">
-      <div className="flex items-center gap-3">
-        <Link to={`/school/${type}/students`} className="p-1 hover:bg-gray-100 rounded-lg">
+    <div className="max-w-3xl mx-auto space-y-4">
+      <div className="flex items-center gap-2 sm:gap-3">
+        <Link
+          to={`/school/${type}/students`}
+          aria-label="Back"
+          className="min-w-[44px] min-h-[44px] flex items-center justify-center hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg -ml-1 text-gray-700 dark:text-gray-200"
+        >
           <ArrowLeft size={20} />
         </Link>
-        <h1 className="page-title">{t('overdueStudents')}</h1>
+        <h1 className="page-title text-lg sm:text-2xl">{t('overdueStudents')}</h1>
         {students.length > 0 && (
-          <span className="bg-red-100 text-red-700 text-xs font-bold px-2 py-0.5 rounded-full">
+          <span className="bg-red-100 dark:bg-red-950/60 text-red-700 dark:text-red-400 text-xs sm:text-sm font-bold px-2.5 py-0.5 rounded-full">
             {students.length}
           </span>
         )}
@@ -35,21 +39,23 @@ export function OverdueStudentsPage() {
                 (Date.now() - new Date(s.enrolled_date).getTime()) / 86400000
               )
               return (
-                <div key={s.id} className="card border-l-4 border-red-400">
-                  <div className="flex items-start gap-3">
-                    <AlertTriangle className="text-red-500 shrink-0 mt-0.5" size={18} />
-                    <div className="flex-1 min-w-0">
-                      <p className="font-bold text-gray-800">{s.full_name}</p>
-                      <p className="text-sm text-gray-500 capitalize">{s.course}</p>
-                      <p className="text-sm text-red-600 font-medium mt-1">
-                        {days}+ {t('daysOverdue')}
-                      </p>
+                <div key={s.id} className="card border-l-4 border-red-500 p-4 sm:p-5">
+                  <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+                    <div className="flex items-start gap-3.5 min-w-0 flex-1">
+                      <AlertTriangle className="text-red-500 shrink-0 mt-0.5" size={22} />
+                      <div className="min-w-0 flex-1 space-y-0.5">
+                        <p className="font-bold text-gray-800 dark:text-gray-100 text-base sm:text-lg truncate">{s.full_name}</p>
+                        <p className="text-sm text-gray-600 dark:text-gray-300 capitalize">{s.course}</p>
+                        <p className="text-sm sm:text-base text-red-600 dark:text-red-400 font-bold mt-1">
+                          {days}+ {t('daysOverdue')}
+                        </p>
+                      </div>
                     </div>
                     <Link
                       to={`/school/${type}/students/${s.id}/payment`}
-                      className="flex items-center gap-1.5 bg-teal-700 text-white text-xs font-semibold px-3 py-1.5 rounded-lg hover:bg-teal-800 shrink-0"
+                      className="w-full sm:w-auto min-h-[44px] flex items-center justify-center gap-2 bg-teal-700 text-white text-sm sm:text-base font-bold px-4 py-2.5 rounded-xl hover:bg-teal-800 shrink-0 transition-colors shadow-sm"
                     >
-                      <Banknote size={13} />
+                      <Banknote size={17} />
                       {t('recordPayment')}
                     </Link>
                   </div>

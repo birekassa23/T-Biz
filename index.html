@@ -3,8 +3,32 @@
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>tbiz-web</title>
+    <script>
+      (function() {
+        try {
+          var raw = localStorage.getItem('tbiz-font-size');
+          if (raw) {
+            var parsed = JSON.parse(raw);
+            var fs = parsed && parsed.state && parsed.state.fontSize;
+            if (fs === 'large') {
+              document.documentElement.style.fontSize = '20.5px';
+              document.documentElement.setAttribute('data-font-size', 'large');
+            } else if (fs === 'xlarge') {
+              document.documentElement.style.fontSize = '23.5px';
+              document.documentElement.setAttribute('data-font-size', 'xlarge');
+            } else {
+              document.documentElement.style.fontSize = '17.5px';
+              document.documentElement.setAttribute('data-font-size', 'normal');
+            }
+          } else {
+            document.documentElement.style.fontSize = '17.5px';
+            document.documentElement.setAttribute('data-font-size', 'normal');
+          }
+        } catch (e) {}
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>
