@@ -141,28 +141,32 @@
 .login-blob {
   position: fixed;
   border-radius: 9999px;
-  filter: blur(80px);
-  opacity: 0.25;
+  filter: blur(90px);
+  opacity: 0.12;
   pointer-events: none;
-  animation: blob-drift 12s ease-in-out infinite;
+  animation: blob-drift 14s ease-in-out infinite;
   z-index: 0;
 }
 
+.dark .login-blob {
+  opacity: 0.22;
+}
+
 .login-blob-1 {
-  width: 380px;
-  height: 380px;
-  background: #14b8a6;
+  width: 400px;
+  height: 400px;
+  background: #0d9488;
   top: -80px;
   left: -80px;
   animation-delay: 0s;
 }
 
 .login-blob-2 {
-  width: 320px;
-  height: 320px;
-  background: #059669;
+  width: 340px;
+  height: 340px;
+  background: #14b8a6;
   bottom: -60px;
   right: -60px;
-  animation-delay: 6s;
+  animation-delay: 7s;
 }
 

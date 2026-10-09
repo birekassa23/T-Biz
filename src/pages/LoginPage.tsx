@@ -107,7 +107,7 @@ export function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen w-full bg-gradient-to-br from-teal-600 to-emerald-800 dark:from-gray-900 dark:to-gray-800 flex flex-col justify-center items-center px-4 py-6 sm:py-10 relative overflow-y-auto transition-colors pt-[max(1.5rem,env(safe-area-inset-top,0px))] pb-[max(1.5rem,env(safe-area-inset-bottom,0px))] pl-[max(1rem,env(safe-area-inset-left,0px))] pr-[max(1rem,env(safe-area-inset-right,0px))]">
+    <div className="min-h-screen w-full bg-gradient-to-b from-slate-50 via-gray-50 to-slate-100 dark:from-gray-950 dark:via-gray-900 dark:to-gray-950 flex flex-col justify-center items-center px-4 py-6 sm:py-10 relative overflow-y-auto transition-colors pt-[max(1.5rem,env(safe-area-inset-top,0px))] pb-[max(1.5rem,env(safe-area-inset-bottom,0px))] pl-[max(1rem,env(safe-area-inset-left,0px))] pr-[max(1rem,env(safe-area-inset-right,0px))]">
       {/* Decorative animated blobs */}
       <div className="login-blob login-blob-1" />
       <div className="login-blob login-blob-2" />
@@ -120,7 +120,7 @@ export function LoginPage() {
           onClick={cycleFontSize}
           aria-label={t('textSize')}
           title={fontSize === 'normal' ? t('normalText') : fontSize === 'large' ? t('largeText') : t('xlargeText')}
-          className="min-h-[44px] flex items-center gap-1.5 bg-white/10 hover:bg-white/20 active:bg-white/30 text-white px-3.5 py-2 rounded-full backdrop-blur-md transition-all border border-white/10 text-xs sm:text-sm font-bold"
+          className="min-h-[44px] flex items-center gap-1.5 bg-white/90 hover:bg-white active:bg-gray-100 text-gray-700 dark:bg-white/10 dark:hover:bg-white/20 dark:active:bg-white/30 dark:text-white px-3.5 py-2 rounded-full backdrop-blur-md transition-all border border-gray-200/90 dark:border-white/10 shadow-sm dark:shadow-none text-xs sm:text-sm font-bold"
         >
           <ALargeSmall size={18} />
           <span>{fontSize === 'normal' ? 'A' : fontSize === 'large' ? 'A+' : 'A++'}</span>
@@ -130,7 +130,7 @@ export function LoginPage() {
         <button
           type="button"
           onClick={toggleLocale}
-          className="min-h-[44px] flex items-center gap-2 bg-white/10 hover:bg-white/20 active:bg-white/30 text-white px-3.5 py-2 rounded-full backdrop-blur-md transition-all border border-white/10 text-xs sm:text-sm font-medium"
+          className="min-h-[44px] flex items-center gap-2 bg-white/90 hover:bg-white active:bg-gray-100 text-gray-700 dark:bg-white/10 dark:hover:bg-white/20 dark:active:bg-white/30 dark:text-white px-3.5 py-2 rounded-full backdrop-blur-md transition-all border border-gray-200/90 dark:border-white/10 shadow-sm dark:shadow-none text-xs sm:text-sm font-medium"
         >
           <Globe size={15} />
           <span>{locale === 'en' ? 'አማርኛ' : 'English'}</span>
@@ -140,7 +140,7 @@ export function LoginPage() {
         <button
           type="button"
           onClick={toggleTheme}
-          className="min-w-[44px] min-h-[44px] flex items-center justify-center bg-white/10 hover:bg-white/20 active:bg-white/30 text-white rounded-full backdrop-blur-md transition-all border border-white/10"
+          className="min-w-[44px] min-h-[44px] flex items-center justify-center bg-white/90 hover:bg-white active:bg-gray-100 text-gray-700 dark:bg-white/10 dark:hover:bg-white/20 dark:active:bg-white/30 dark:text-white rounded-full backdrop-blur-md transition-all border border-gray-200/90 dark:border-white/10 shadow-sm dark:shadow-none"
           aria-label="Toggle theme"
         >
           {theme === 'dark' ? <Sun size={17} /> : <Moon size={17} />}
@@ -150,17 +150,17 @@ export function LoginPage() {
       <div className="w-full max-w-md animate-in fade-in zoom-in duration-500 z-10 relative my-auto">
         {/* Logo & brand */}
         <div className="text-center mb-5 sm:mb-7">
-          <div className="w-16 h-16 sm:w-20 sm:h-20 bg-white dark:bg-gray-700 rounded-2xl sm:rounded-3xl flex items-center justify-center mx-auto mb-4 sm:mb-5 shadow-2xl shadow-teal-900/50 rotate-3 transition-colors">
-            <span className="text-3xl sm:text-4xl font-black text-teal-700 dark:text-teal-400">T</span>
+          <div className="w-16 h-16 sm:w-20 sm:h-20 bg-gradient-to-br from-teal-600 to-emerald-600 dark:from-teal-600 dark:to-emerald-700 rounded-2xl sm:rounded-3xl flex items-center justify-center mx-auto mb-4 sm:mb-5 shadow-xl shadow-teal-600/25 rotate-3 transition-transform hover:rotate-0">
+            <span className="text-3xl sm:text-4xl font-black text-white">T</span>
           </div>
-          <h1 className="text-3xl sm:text-4xl font-black text-white mb-1.5 sm:mb-2">T-Biz</h1>
-          <p className="text-sm sm:text-base text-teal-100/90 dark:text-gray-300 font-medium px-2">{t('multiInstitutionManager')}</p>
+          <h1 className="text-3xl sm:text-4xl font-black text-gray-900 dark:text-white mb-1.5 sm:mb-2 tracking-tight">T-Biz</h1>
+          <p className="text-sm sm:text-base text-gray-500 dark:text-gray-400 font-medium px-2">{t('multiInstitutionManager')}</p>
         </div>
 
         {/* Card */}
         <form
           onSubmit={handleSubmit(onSubmit)}
-          className="bg-white dark:bg-gray-800 p-5 sm:p-8 rounded-2xl sm:rounded-3xl shadow-2xl space-y-4 sm:space-y-6 transition-colors"
+          className="bg-white dark:bg-gray-800 p-5 sm:p-8 rounded-2xl sm:rounded-3xl shadow-xl shadow-slate-200/70 dark:shadow-none border border-slate-200/80 dark:border-gray-700 space-y-4 sm:space-y-6 transition-colors"
         >
           {error && (
             <div className="bg-red-50 dark:bg-red-900/30 text-red-600 dark:text-red-400 px-4 py-3 rounded-xl text-base font-semibold border border-red-100 dark:border-red-800">
@@ -178,7 +178,7 @@ export function LoginPage() {
               <input
                 {...register('username', { required: true })}
                 type="text"
-                className="w-full min-h-[50px] bg-gray-50 dark:bg-gray-700 border-none outline-none py-3.5 pl-12 pr-4 rounded-xl text-gray-800 dark:text-gray-100 placeholder:text-gray-400 dark:placeholder:text-gray-500 focus:ring-2 focus:ring-teal-500/30 dark:focus:ring-teal-500/40 transition-all text-base font-medium"
+                className="w-full min-h-[50px] bg-slate-50 dark:bg-gray-700/70 border border-slate-200 dark:border-gray-600 outline-none py-3.5 pl-12 pr-4 rounded-xl text-gray-800 dark:text-gray-100 placeholder:text-gray-400 dark:placeholder:text-gray-500 focus:bg-white focus:border-teal-500 focus:ring-4 focus:ring-teal-500/10 dark:focus:ring-teal-500/30 transition-all text-base font-medium"
                 placeholder={t('username')}
                 autoCapitalize="none"
               />
@@ -193,7 +193,7 @@ export function LoginPage() {
               <input
                 {...register('password', { required: true })}
                 type={showPw ? 'text' : 'password'}
-                className="w-full min-h-[50px] bg-gray-50 dark:bg-gray-700 border-none outline-none py-3.5 pl-12 pr-12 rounded-xl text-gray-800 dark:text-gray-100 placeholder:text-gray-400 dark:placeholder:text-gray-500 focus:ring-2 focus:ring-teal-500/30 dark:focus:ring-teal-500/40 transition-all text-base font-medium"
+                className="w-full min-h-[50px] bg-slate-50 dark:bg-gray-700/70 border border-slate-200 dark:border-gray-600 outline-none py-3.5 pl-12 pr-12 rounded-xl text-gray-800 dark:text-gray-100 placeholder:text-gray-400 dark:placeholder:text-gray-500 focus:bg-white focus:border-teal-500 focus:ring-4 focus:ring-teal-500/10 dark:focus:ring-teal-500/30 transition-all text-base font-medium"
                 placeholder={t('password')}
               />
               <button
@@ -216,7 +216,7 @@ export function LoginPage() {
           </button>
         </form>
 
-        <p className="text-center text-teal-100/70 dark:text-gray-400 text-xs sm:text-sm mt-5 sm:mt-6 font-medium">© 2025 T-Biz · All rights reserved.</p>
+        <p className="text-center text-gray-400 dark:text-gray-500 text-xs sm:text-sm mt-5 sm:mt-6 font-medium">© 2025 T-Biz · All rights reserved.</p>
       </div>
     </div>
   )
