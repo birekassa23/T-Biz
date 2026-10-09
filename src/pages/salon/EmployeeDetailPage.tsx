@@ -1,16 +1,48 @@
+import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { ArrowLeft, Pencil, TrendingUp } from 'lucide-react'
-import { useEmployee, useDailyIncome } from '../../hooks/useData'
-import { LoadingScreen, ErrorMsg } from '../../components/shared/Feedback'
+import {
+  ArrowLeft,
+  Pencil,
+  TrendingUp,
+  Package,
+  GraduationCap,
+  ShieldCheck,
+  ShieldAlert,
+  UserCheck,
+  Link as LinkIcon,
+  Copy,
+  Check,
+  PenLine,
+} from 'lucide-react'
+import {
+  useEmployee,
+  useDailyIncome,
+  useEmployeeProfile,
+  useAllSalonProfiles,
+  useToggleStockAccess,
+  useToggleSchoolAccess,
+  useLinkEmployeeProfile,
+} from '../../hooks/useData'
+import { LoadingScreen, ErrorMsg, Spinner } from '../../components/shared/Feedback'
 
 export function EmployeeDetailPage() {
   const { t } = useTranslation()
   const { id } = useParams<{ id: string }>()
   const { data: employee, isLoading: eLoading, error } = useEmployee(id!)
   const { data: income = [], isLoading: iLoading } = useDailyIncome(id!)
+  const { data: linkedProfile, isLoading: pLoading } = useEmployeeProfile(id)
+  const { data: allSalonProfiles = [] } = useAllSalonProfiles()
 
-  if (eLoading || iLoading) return <LoadingScreen />
+  const toggleStockAccess = useToggleStockAccess()
+  const toggleSchoolAccess = useToggleSchoolAccess()
+  const linkProfile = useLinkEmployeeProfile()
+
+  const [selectedProfileId, setSelectedProfileId] = useState('')
+  const [copied, setCopied] = useState(false)
+  const [statusMsg, setStatusMsg] = useState('')
+
+  if (eLoading || iLoading || pLoading) return <LoadingScreen />
   if (error || !employee) return <ErrorMsg message="Employee not found" />
 
   const now = new Date()
@@ -20,6 +52,50 @@ export function EmployeeDetailPage() {
       return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth()
     })
     .reduce((s, i) => s + i.amount, 0)
+
+  const hasStockAccess = !!linkedProfile?.can_manage_stock
+  const hasSchoolAccess = !!linkedProfile?.can_manage_school
+  const unlinkedProfiles = allSalonProfiles.filter((p) => !p.employee_id)
+
+  const handleToggleStock = async () => {
+    if (!linkedProfile) return
+    const nextState = !hasStockAccess
+    await toggleStockAccess.mutateAsync({
+      profileId: linkedProfile.id,
+      canManageStock: nextState,
+    })
+    setStatusMsg(nextState ? t('stockAccessGranted') : t('stockAccessRevoked'))
+    setTimeout(() => setStatusMsg(''), 3500)
+  }
+
+  const handleToggleSchool = async () => {
+    if (!linkedProfile) return
+    const nextState = !hasSchoolAccess
+    await toggleSchoolAccess.mutateAsync({
+      profileId: linkedProfile.id,
+      canManageSchool: nextState,
+    })
+    setStatusMsg(nextState ? t('schoolAccessGranted') : t('schoolAccessRevoked'))
+    setTimeout(() => setStatusMsg(''), 3500)
+  }
+
+  const handleLinkProfile = async () => {
+    if (!selectedProfileId) return
+    await linkProfile.mutateAsync({
+      profileId: selectedProfileId,
+      employeeId: id!,
+      canManageStock: false,
+    })
+    setSelectedProfileId('')
+    setStatusMsg(t('savedSuccess'))
+    setTimeout(() => setStatusMsg(''), 3500)
+  }
+
+  const handleCopyId = () => {
+    navigator.clipboard.writeText(employee.id)
+    setCopied(true)
+    setTimeout(() => setCopied(false), 2000)
+  }
 
   return (
     <div className="max-w-3xl mx-auto space-y-4 pb-8">
@@ -32,6 +108,13 @@ export function EmployeeDetailPage() {
           <ArrowLeft size={20} />
         </Link>
         <h1 className="page-title truncate flex-1 min-w-0">{employee.full_name}</h1>
+        <Link
+          to={`/salon/income/write?employeeId=${id}`}
+          className="btn-action bg-pink-600 hover:bg-pink-700 text-white font-bold py-2 px-3 rounded-xl flex items-center gap-1.5 text-xs sm:text-sm shrink-0"
+        >
+          <PenLine size={16} />
+          <span className="hidden sm:inline">{t('writeDailyIncome')}</span>
+        </Link>
         <Link
           to={`/salon/employees/${id}/edit`}
           className="p-2 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg min-w-[44px] min-h-[44px] flex items-center justify-center transition-colors shrink-0"
@@ -55,13 +138,248 @@ export function EmployeeDetailPage() {
               <p className="text-gray-500 dark:text-gray-400 text-xs sm:text-sm truncate">{employee.phone ?? '-'}</p>
             </div>
           </div>
-          <span className={`self-start sm:self-center shrink-0 text-xs ${employee.is_active ? 'badge-active' : 'badge-inactive'}`}>
-            {employee.is_active ? t('active') : t('inactive')}
-          </span>
+          <div className="flex items-center gap-2 flex-wrap">
+            {hasStockAccess && (
+              <span className="text-xs bg-purple-100 text-purple-700 dark:bg-purple-950/60 dark:text-purple-300 font-bold px-2.5 py-1 rounded-full border border-purple-200 dark:border-purple-800 flex items-center gap-1">
+                <Package size={13} />
+                <span>{t('hasStockAccess')}</span>
+              </span>
+            )}
+            {hasSchoolAccess && (
+              <span className="text-xs bg-blue-100 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300 font-bold px-2.5 py-1 rounded-full border border-blue-200 dark:border-blue-800 flex items-center gap-1">
+                <GraduationCap size={13} />
+                <span>{t('hasSchoolAccess')}</span>
+              </span>
+            )}
+            <span className={`shrink-0 text-xs ${employee.is_active ? 'badge-active' : 'badge-inactive'}`}>
+              {employee.is_active ? t('active') : t('inactive')}
+            </span>
+          </div>
         </div>
         <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 border-t border-gray-100 dark:border-gray-800 pt-2.5 mt-2">
           {t('hireDate')}: {employee.hire_date}
         </p>
+      </div>
+
+      {/* ── ACCESS & PERMISSIONS SECTION ── */}
+      <div className="space-y-3.5">
+        {/* Status notification toast */}
+        {statusMsg && (
+          <div className="bg-green-50 dark:bg-green-950/40 text-green-700 dark:text-green-300 border border-green-200 dark:border-green-800 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-semibold flex items-center gap-2 animate-in fade-in">
+            <Check size={16} className="text-green-600 dark:text-green-400 shrink-0" />
+            <span>{statusMsg}</span>
+          </div>
+        )}
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+          {/* Stock Management Access Card */}
+          <div className="card p-4 sm:p-5 flex flex-col justify-between gap-4 border-l-4 border-purple-500 bg-gradient-to-br from-white via-purple-50/20 to-white dark:from-gray-800 dark:via-purple-950/10 dark:to-gray-800">
+            <div className="space-y-3">
+              <div className="flex items-start justify-between gap-2">
+                <div className="w-10 h-10 rounded-2xl bg-purple-100 dark:bg-purple-900/40 flex items-center justify-center text-purple-600 dark:text-purple-400 shrink-0">
+                  <Package size={20} />
+                </div>
+                <span
+                  className={`text-xs px-2.5 py-0.5 rounded-full font-bold inline-flex items-center gap-1 ${
+                    hasStockAccess
+                      ? 'bg-purple-100 text-purple-700 dark:bg-purple-950/60 dark:text-purple-300 border border-purple-200 dark:border-purple-800'
+                      : 'bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-400 border border-gray-200 dark:border-gray-700'
+                  }`}
+                >
+                  {hasStockAccess ? (
+                    <>
+                      <ShieldCheck size={12} className="text-purple-600 dark:text-purple-400" />
+                      <span>{t('stockAccessGranted')}</span>
+                    </>
+                  ) : (
+                    <>
+                      <ShieldAlert size={12} className="text-gray-400" />
+                      <span>{t('noStockAccess')}</span>
+                    </>
+                  )}
+                </span>
+              </div>
+              <div>
+                <h3 className="font-bold text-gray-900 dark:text-gray-100 text-base">
+                  {t('stockManagementAccess')}
+                </h3>
+                <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                  {t('stockAccessDesc')}
+                </p>
+              </div>
+            </div>
+
+            {/* Action Button: Grant or Revoke */}
+            {linkedProfile && (
+              <button
+                onClick={handleToggleStock}
+                disabled={toggleStockAccess.isPending}
+                className={`min-h-[42px] px-4 py-2 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all w-full ${
+                  hasStockAccess
+                    ? 'bg-red-50 hover:bg-red-100 text-red-600 dark:bg-red-950/40 dark:hover:bg-red-900/40 dark:text-red-300 border border-red-200 dark:border-red-800'
+                    : 'bg-purple-600 hover:bg-purple-700 active:bg-purple-800 text-white shadow-md shadow-purple-600/20'
+                }`}
+              >
+                {toggleStockAccess.isPending ? (
+                  <Spinner className="w-4 h-4" />
+                ) : hasStockAccess ? (
+                  <>
+                    <ShieldAlert size={15} />
+                    <span>{t('revokeStockAccess')}</span>
+                  </>
+                ) : (
+                  <>
+                    <ShieldCheck size={15} />
+                    <span>{t('grantStockAccess')}</span>
+                  </>
+                )}
+              </button>
+            )}
+          </div>
+
+          {/* School Management Access Card */}
+          <div className="card p-4 sm:p-5 flex flex-col justify-between gap-4 border-l-4 border-blue-500 bg-gradient-to-br from-white via-blue-50/20 to-white dark:from-gray-800 dark:via-blue-950/10 dark:to-gray-800">
+            <div className="space-y-3">
+              <div className="flex items-start justify-between gap-2">
+                <div className="w-10 h-10 rounded-2xl bg-blue-100 dark:bg-blue-900/40 flex items-center justify-center text-blue-600 dark:text-blue-400 shrink-0">
+                  <GraduationCap size={20} />
+                </div>
+                <span
+                  className={`text-xs px-2.5 py-0.5 rounded-full font-bold inline-flex items-center gap-1 ${
+                    hasSchoolAccess
+                      ? 'bg-blue-100 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300 border border-blue-200 dark:border-blue-800'
+                      : 'bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-400 border border-gray-200 dark:border-gray-700'
+                  }`}
+                >
+                  {hasSchoolAccess ? (
+                    <>
+                      <ShieldCheck size={12} className="text-blue-600 dark:text-blue-400" />
+                      <span>{t('schoolAccessGranted')}</span>
+                    </>
+                  ) : (
+                    <>
+                      <ShieldAlert size={12} className="text-gray-400" />
+                      <span>{t('noSchoolAccess')}</span>
+                    </>
+                  )}
+                </span>
+              </div>
+              <div>
+                <h3 className="font-bold text-gray-900 dark:text-gray-100 text-base">
+                  {t('schoolManagementAccess')}
+                </h3>
+                <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                  {t('schoolAccessDesc')}
+                </p>
+              </div>
+            </div>
+
+            {/* Action Button: Grant or Revoke */}
+            {linkedProfile && (
+              <button
+                onClick={handleToggleSchool}
+                disabled={toggleSchoolAccess.isPending}
+                className={`min-h-[42px] px-4 py-2 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all w-full ${
+                  hasSchoolAccess
+                    ? 'bg-red-50 hover:bg-red-100 text-red-600 dark:bg-red-950/40 dark:hover:bg-red-900/40 dark:text-red-300 border border-red-200 dark:border-red-800'
+                    : 'bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white shadow-md shadow-blue-600/20'
+                }`}
+              >
+                {toggleSchoolAccess.isPending ? (
+                  <Spinner className="w-4 h-4" />
+                ) : hasSchoolAccess ? (
+                  <>
+                    <ShieldAlert size={15} />
+                    <span>{t('revokeSchoolAccess')}</span>
+                  </>
+                ) : (
+                  <>
+                    <ShieldCheck size={15} />
+                    <span>{t('grantSchoolAccess')}</span>
+                  </>
+                )}
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Linked account info */}
+        {linkedProfile ? (
+          <div className="bg-white/70 dark:bg-gray-900/40 rounded-xl p-3 border border-purple-100 dark:border-purple-900/30 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+            <div className="flex items-center gap-2 text-gray-600 dark:text-gray-300">
+              <UserCheck size={16} className="text-pink-600 dark:text-pink-400 shrink-0" />
+              <span>
+                <span className="font-semibold text-gray-800 dark:text-gray-200">{t('linkedAccount')}:</span>{' '}
+                {linkedProfile.full_name} ({linkedProfile.role})
+              </span>
+            </div>
+            <span className="text-gray-400 dark:text-gray-500 font-mono text-[11px] truncate">
+              ID: {linkedProfile.id}
+            </span>
+          </div>
+        ) : (
+          <div className="bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/60 rounded-xl p-3.5 space-y-3">
+            <div className="flex items-start gap-2.5">
+              <span className="text-amber-600 dark:text-amber-400 text-lg shrink-0">⚠️</span>
+              <div className="space-y-1 text-xs sm:text-sm">
+                <p className="font-semibold text-amber-800 dark:text-amber-300">
+                  {t('noLinkedAccount')}
+                </p>
+                <p className="text-amber-700/80 dark:text-amber-400 text-xs">
+                  To allow this employee to log in and manage stock or school, link their login account below.
+                </p>
+              </div>
+            </div>
+
+            {/* Quick link existing profile if available */}
+            {unlinkedProfiles.length > 0 && (
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 pt-1 border-t border-amber-200/60 dark:border-amber-800/40">
+                <select
+                  value={selectedProfileId}
+                  onChange={(e) => setSelectedProfileId(e.target.value)}
+                  className="input text-xs sm:text-sm py-2 min-h-[40px] flex-1 bg-white dark:bg-gray-800"
+                >
+                  <option value="">{t('selectAccountToLink')}</option>
+                  {unlinkedProfiles.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.full_name} ({p.role})
+                    </option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  onClick={handleLinkProfile}
+                  disabled={!selectedProfileId || linkProfile.isPending}
+                  className="btn-action min-h-[40px] text-xs px-3.5 shrink-0"
+                >
+                  {linkProfile.isPending ? (
+                    <Spinner className="w-4 h-4" />
+                  ) : (
+                    <>
+                      <LinkIcon size={14} />
+                      <span>{t('linkAccount')}</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            )}
+
+            {/* Copy employee ID helper */}
+            <div className="flex items-center justify-between gap-2 pt-1 border-t border-amber-200/60 dark:border-amber-800/40">
+              <span className="text-xs text-gray-500 dark:text-gray-400 truncate">
+                Employee ID: <span className="font-mono text-gray-700 dark:text-gray-300">{employee.id}</span>
+              </span>
+              <button
+                type="button"
+                onClick={handleCopyId}
+                className="text-xs font-semibold text-purple-600 dark:text-purple-400 hover:text-purple-700 flex items-center gap-1 shrink-0 p-1 rounded hover:bg-purple-50 dark:hover:bg-purple-950/40"
+              >
+                {copied ? <Check size={13} className="text-green-500" /> : <Copy size={13} />}
+                <span>{copied ? 'Copied!' : 'Copy ID'}</span>
+              </button>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Month total */}
@@ -69,15 +387,24 @@ export function EmployeeDetailPage() {
         <TrendingUp className="text-green-500 shrink-0" size={24} />
         <div className="min-w-0">
           <p className="text-xl sm:text-2xl font-black text-green-700 dark:text-green-400 truncate">ETB {monthTotal.toLocaleString()}</p>
-          <p className="text-xs sm:text-sm text-gray-500 truncate">{t('thisMonth')}</p>
+          <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 truncate">{t('thisMonth')}</p>
         </div>
       </div>
 
       {/* Income history */}
       <div>
-        <h2 className="font-semibold text-gray-700 dark:text-gray-200 mb-2">{t('dailyIncome')}</h2>
+        <div className="flex items-center justify-between mb-2.5">
+          <h2 className="section-title mb-0">{t('dailyIncome')}</h2>
+          <Link
+            to={`/salon/income/write?employeeId=${id}`}
+            className="flex items-center gap-1.5 text-xs sm:text-sm bg-pink-50 hover:bg-pink-100 dark:bg-pink-950/40 text-pink-700 dark:text-pink-300 font-bold px-3 py-1.5 rounded-full transition-colors border border-pink-200 dark:border-pink-800"
+          >
+            <PenLine size={13} />
+            <span>+ {t('writeDailyIncome')}</span>
+          </Link>
+        </div>
         {income.length === 0
-          ? <p className="text-gray-400 text-sm text-center py-8">{t('noData')}</p>
+          ? <p className="text-gray-500 dark:text-gray-400 text-sm text-center py-8 font-medium">{t('noData')}</p>
           : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
               {income.map((i) => (
@@ -89,7 +416,7 @@ export function EmployeeDetailPage() {
                     <p className="font-semibold text-sm sm:text-base text-gray-800 dark:text-gray-100">ETB {i.amount.toLocaleString()}</p>
                     <p className="text-xs text-gray-500 dark:text-gray-400">{i.date}</p>
                   </div>
-                  {i.notes && <p className="text-xs text-gray-400 max-w-[120px] truncate shrink-0">{i.notes}</p>}
+                  {i.notes && <p className="text-xs text-gray-500 dark:text-gray-400 max-w-[120px] truncate shrink-0">{i.notes}</p>}
                 </div>
               ))}
             </div>

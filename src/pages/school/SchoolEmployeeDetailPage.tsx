@@ -79,12 +79,12 @@ export function SchoolEmployeeDetailPage() {
             <button
               onClick={saveEdit}
               disabled={update.isPending}
-              className="p-2 hover:bg-teal-100 dark:hover:bg-teal-900 rounded-lg min-w-[44px] min-h-[44px] flex items-center justify-center transition-colors"
+              className="p-2 hover:bg-blue-100 dark:hover:bg-blue-900 rounded-lg min-w-[44px] min-h-[44px] flex items-center justify-center transition-colors"
               aria-label="Save changes"
             >
               {update.isPending
-                ? <Spinner className="w-5 h-5 text-teal-600 dark:text-teal-400" />
-                : <Check size={20} className="text-teal-600 dark:text-teal-400" />
+                ? <Spinner className="w-5 h-5 text-blue-600 dark:text-blue-400" />
+                : <Check size={20} className="text-blue-600 dark:text-blue-400" />
               }
             </button>
           </div>
@@ -96,9 +96,9 @@ export function SchoolEmployeeDetailPage() {
         {/* Avatar + name + status */}
         <div className="flex items-center gap-4">
           <div className={`w-14 h-14 rounded-full flex items-center justify-center shrink-0 ${
-            emp.is_active ? 'bg-teal-100 dark:bg-teal-950/40' : 'bg-gray-100 dark:bg-gray-800'
+            emp.is_active ? 'bg-blue-100 dark:bg-blue-950/40' : 'bg-gray-100 dark:bg-gray-800'
           }`}>
-            <span className={`text-2xl font-black ${emp.is_active ? 'text-teal-700 dark:text-teal-400' : 'text-gray-400'}`}>
+            <span className={`text-2xl font-black ${emp.is_active ? 'text-blue-700 dark:text-blue-400' : 'text-gray-400'}`}>
               {emp.full_name.charAt(0).toUpperCase()}
             </span>
           </div>
@@ -187,10 +187,10 @@ export function SchoolEmployeeDetailPage() {
       <button
         onClick={toggleActive}
         disabled={update.isPending}
-        className={`w-full min-h-[48px] flex items-center justify-center gap-2 py-3 rounded-xl font-medium text-sm sm:text-base transition-colors disabled:opacity-50 ${
+        className={`w-full min-h-[48px] flex items-center justify-center gap-2 py-3 rounded-xl font-semibold text-sm sm:text-base transition-colors disabled:opacity-50 border ${
           emp.is_active
-            ? 'bg-red-50 text-red-600 hover:bg-red-100 dark:bg-red-950/40 dark:hover:bg-red-900/40 dark:text-red-400'
-            : 'bg-teal-50 text-teal-700 hover:bg-teal-100 dark:bg-teal-950/40 dark:hover:bg-teal-900/40 dark:text-teal-400'
+            ? 'bg-red-50 text-red-600 hover:bg-red-100 border-red-200 dark:bg-red-950/40 dark:hover:bg-red-900/40 dark:text-red-400 dark:border-red-900/60'
+            : 'bg-blue-50 text-blue-700 hover:bg-blue-100 border-blue-200 dark:bg-blue-950/40 dark:hover:bg-blue-900/40 dark:text-blue-400 dark:border-blue-800'
         }`}
       >
         {emp.is_active

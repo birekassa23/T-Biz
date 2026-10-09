@@ -3,7 +3,7 @@ import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-route
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { supabase } from './lib/supabase'
 import './lib/i18n'
-import { useAuthStore, useThemeStore, useFontSizeStore } from './stores'
+import { useAuthStore, useThemeStore, useAccessibilityStore } from './stores'
 import { Navbar } from './components/shared/Navbar'
 import { LoadingScreen } from './components/shared/Feedback'
 import type { Profile } from './types'
@@ -11,6 +11,8 @@ import type { Profile } from './types'
 // Pages
 import { LoginPage } from './pages/LoginPage'
 import { OwnerDashboard } from './pages/OwnerDashboard'
+import { SettingsPage } from './pages/SettingsPage'
+
 import { EmployeeHome } from './pages/EmployeeHome'
 import { StudentListPage } from './pages/school/StudentListPage'
 import { RegisterStudentPage } from './pages/school/RegisterStudentPage'
@@ -31,6 +33,8 @@ import { WriteDailyIncomePage } from './pages/salon/WriteDailyIncomePage'
 import { StockListPage } from './pages/salon/StockListPage'
 import { StockFormPage } from './pages/salon/StockFormPage'
 import { SalonHistoryPage } from './pages/salon/SalonHistoryPage'
+import { SchoolHubPage } from './pages/school/SchoolHubPage'
+import { SalonHubPage } from './pages/salon/SalonHubPage'
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: 1, staleTime: 30_000 } },
@@ -69,8 +73,11 @@ function ProtectedRoute({
 }: {
   children: React.ReactNode
   // 'all' = any logged-in user, 'owner' = owner only,
-  // 'school' = owner | school_employee, 'salon' = owner | salon_employee
-  allow: 'all' | 'owner' | 'school' | 'salon'
+  // 'school' = owner | school_employee | salon_employee with can_manage_school = true
+  // 'salon' = owner | salon_employee,
+  // 'salon_stock_manage' = owner | salon_employee with can_manage_stock = true
+  // 'school_stock_manage' = owner | school_employee | salon_employee with can_manage_stock or can_manage_school
+  allow: 'all' | 'owner' | 'school' | 'salon' | 'salon_stock_manage' | 'school_stock_manage'
 }) {
   const { profile } = useAuthStore()
   if (!profile) return <Navigate to="/login" replace />
@@ -79,8 +86,10 @@ function ProtectedRoute({
   const allowed =
     allow === 'all'   ? true :
     allow === 'owner' ? role === 'owner' :
-    allow === 'school'? role === 'owner' || role === 'school_employee' :
+    allow === 'school'? role === 'owner' || role === 'school_employee' || (role === 'salon_employee' && !!profile.can_manage_school) :
     allow === 'salon' ? role === 'owner' || role === 'salon_employee' :
+    allow === 'salon_stock_manage' ? role === 'owner' || (role === 'salon_employee' && !!profile.can_manage_stock) :
+    allow === 'school_stock_manage' ? role === 'owner' || role === 'school_employee' || (role === 'salon_employee' && (!!profile.can_manage_school || !!profile.can_manage_stock)) :
     false
 
   if (!allowed) return <Navigate to={homeFor(profile)} replace />
@@ -90,7 +99,7 @@ function ProtectedRoute({
 function App() {
   const { profile, setProfile } = useAuthStore()
   const { theme } = useThemeStore()
-  const { fontSize } = useFontSizeStore()
+  const { textSize, highContrast } = useAccessibilityStore()
   const [loading, setLoading] = useState(true)
 
   // Sync theme → <html class="dark">
@@ -103,17 +112,25 @@ function App() {
     }
   }, [theme])
 
-  // Sync font size → <html data-font-size="..." style="font-size: ...">
+  // Sync text size & high contrast → <html class="text-scale-* owner-high-contrast">
   useEffect(() => {
     const root = document.documentElement
-    root.setAttribute('data-font-size', fontSize)
-    const sizes = {
-      normal: '17.5px',
-      large: '20.5px',
-      xlarge: '23.5px',
+    root.classList.remove('text-scale-normal', 'text-scale-large', 'text-scale-extra-large')
+    if (textSize === 'extra-large') {
+      root.classList.add('text-scale-extra-large')
+    } else if (textSize === 'large') {
+      root.classList.add('text-scale-large')
+    } else {
+      root.classList.add('text-scale-normal')
     }
-    root.style.fontSize = sizes[fontSize] || '17.5px'
-  }, [fontSize])
+
+    if (highContrast) {
+      root.classList.add('owner-high-contrast')
+    } else {
+      root.classList.remove('owner-high-contrast')
+    }
+  }, [textSize, highContrast])
+
 
   useEffect(() => {
     supabase.auth.getSession().then(async ({ data: { session } }) => {
@@ -163,6 +180,12 @@ function App() {
           <Route path="/dashboard" element={
             <ProtectedRoute allow="owner"><OwnerDashboard /></ProtectedRoute>
           } />
+          <Route path="/school" element={
+            <ProtectedRoute allow="school"><SchoolHubPage /></ProtectedRoute>
+          } />
+          <Route path="/salon" element={
+            <ProtectedRoute allow="owner"><SalonHubPage /></ProtectedRoute>
+          } />
           <Route path="/salon/employees" element={
             <ProtectedRoute allow="owner"><EmployeeListPage /></ProtectedRoute>
           } />
@@ -179,13 +202,25 @@ function App() {
             <ProtectedRoute allow="owner"><IncomeReportPage /></ProtectedRoute>
           } />
           <Route path="/salon/stock/add" element={
-            <ProtectedRoute allow="owner"><StockFormPage /></ProtectedRoute>
+            <ProtectedRoute allow="salon_stock_manage"><StockFormPage /></ProtectedRoute>
           } />
           <Route path="/salon/stock/:id/edit" element={
-            <ProtectedRoute allow="owner"><StockFormPage /></ProtectedRoute>
+            <ProtectedRoute allow="salon_stock_manage"><StockFormPage /></ProtectedRoute>
           } />
 
-          {/* ── SCHOOL: owner + school_employee ──────────── */}
+          {/* ── SCHOOL: owner + school_employee + authorized salon_employee ── */}
+          <Route path="/school/students" element={
+            <ProtectedRoute allow="school"><StudentListPage /></ProtectedRoute>
+          } />
+          <Route path="/school/students/register" element={
+            <ProtectedRoute allow="school"><RegisterStudentPage /></ProtectedRoute>
+          } />
+          <Route path="/school/students/:id" element={
+            <ProtectedRoute allow="school"><StudentDetailPage /></ProtectedRoute>
+          } />
+          <Route path="/school/students/:id/payment" element={
+            <ProtectedRoute allow="school"><RecordPaymentPage /></ProtectedRoute>
+          } />
           <Route path="/school/:type/students" element={
             <ProtectedRoute allow="school"><StudentListPage /></ProtectedRoute>
           } />
@@ -205,22 +240,22 @@ function App() {
             <ProtectedRoute allow="school"><SchoolHistoryPage /></ProtectedRoute>
           } />
           <Route path="/school/employees" element={
-            <ProtectedRoute allow="owner"><SchoolEmployeesPage /></ProtectedRoute>
+            <ProtectedRoute allow="school"><SchoolEmployeesPage /></ProtectedRoute>
           } />
           <Route path="/school/employees/add" element={
             <ProtectedRoute allow="owner"><SchoolEmployeeFormPage /></ProtectedRoute>
           } />
           <Route path="/school/employees/:id" element={
-            <ProtectedRoute allow="owner"><SchoolEmployeeDetailPage /></ProtectedRoute>
+            <ProtectedRoute allow="school"><SchoolEmployeeDetailPage /></ProtectedRoute>
           } />
           <Route path="/school/stock" element={
             <ProtectedRoute allow="school"><SchoolStockListPage /></ProtectedRoute>
           } />
           <Route path="/school/stock/add" element={
-            <ProtectedRoute allow="owner"><SchoolStockFormPage /></ProtectedRoute>
+            <ProtectedRoute allow="school_stock_manage"><SchoolStockFormPage /></ProtectedRoute>
           } />
           <Route path="/school/stock/:id/edit" element={
-            <ProtectedRoute allow="owner"><SchoolStockFormPage /></ProtectedRoute>
+            <ProtectedRoute allow="school_stock_manage"><SchoolStockFormPage /></ProtectedRoute>
           } />
 
           {/* ── SALON: owner + salon_employee ────────────── */}
@@ -238,6 +273,12 @@ function App() {
           <Route path="/employee-home" element={
             <ProtectedRoute allow="all"><EmployeeHome /></ProtectedRoute>
           } />
+
+          {/* ── SETTINGS (all logged-in users) ───────────── */}
+          <Route path="/settings" element={
+            <ProtectedRoute allow="all"><SettingsPage /></ProtectedRoute>
+          } />
+
 
           {/* Default redirect */}
           <Route path="*" element={

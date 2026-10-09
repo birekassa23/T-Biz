@@ -53,7 +53,7 @@ export function OverdueStudentsPage() {
                     </div>
                     <Link
                       to={`/school/${type}/students/${s.id}/payment`}
-                      className="w-full sm:w-auto min-h-[44px] flex items-center justify-center gap-2 bg-teal-700 text-white text-sm sm:text-base font-bold px-4 py-2.5 rounded-xl hover:bg-teal-800 shrink-0 transition-colors shadow-sm"
+                      className="btn-action w-full sm:w-auto text-sm sm:text-base justify-center"
                     >
                       <Banknote size={17} />
                       {t('recordPayment')}

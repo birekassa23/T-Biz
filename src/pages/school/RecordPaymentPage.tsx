@@ -59,8 +59,8 @@ export function RecordPaymentPage() {
 
       {student && (
         <div className="card flex items-center gap-3.5 p-4 sm:p-5">
-          <div className="w-12 h-12 rounded-full bg-teal-100 dark:bg-teal-900/40 flex items-center justify-center shrink-0">
-            <span className="text-teal-700 dark:text-teal-400 font-bold text-lg">{student.full_name.charAt(0)}</span>
+          <div className="w-12 h-12 rounded-full bg-blue-100 dark:bg-blue-900/40 flex items-center justify-center shrink-0">
+            <span className="text-blue-700 dark:text-blue-400 font-bold text-lg">{student.full_name.charAt(0)}</span>
           </div>
           <div className="min-w-0 flex-1 space-y-0.5">
             <p className="font-bold text-gray-800 dark:text-gray-100 text-base sm:text-lg truncate">{student.full_name}</p>
@@ -133,7 +133,7 @@ export function RecordPaymentPage() {
         </div>
 
         {addPayment.error && (
-          <p className="text-red-600 text-sm">{(addPayment.error as Error).message}</p>
+          <p className="text-red-600 dark:text-red-400 text-sm font-medium">{(addPayment.error as Error).message}</p>
         )}
 
         <div className="flex gap-3 pt-2">
@@ -147,7 +147,7 @@ export function RecordPaymentPage() {
           <button
             type="submit"
             disabled={addPayment.isPending}
-            className="btn-primary flex-1 min-h-[44px]"
+            className="btn-primary bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white flex-1 min-h-[44px]"
           >
             {addPayment.isPending ? <Spinner className="w-4 h-4" /> : t('save')}
           </button>

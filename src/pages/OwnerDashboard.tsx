@@ -1,13 +1,14 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { Monitor, TrendingUp, Banknote, Package, AlertTriangle } from "lucide-react";
-import { useAuthStore } from "../stores";
+import {
+  GraduationCap,
+  Scissors,
+  Banknote,
+} from "lucide-react";
 import {
   useSchoolHistory,
   useSalonHistory,
-  useSchoolLowStockCount,
-  useLowStockCount,
 } from "../hooks/useData";
 import { LoadingScreen } from "../components/shared/Feedback";
 
@@ -22,15 +23,12 @@ type Filter = "all" | "school" | "salon";
 
 export function OwnerDashboard() {
   const { t } = useTranslation();
-  const { profile } = useAuthStore();
   const navigate = useNavigate();
 
   const [filter, setFilter] = useState<Filter>("all");
 
   const { data: schoolPayments = [], isLoading: l1 } = useSchoolHistory();
   const { data: salonEntries = [], isLoading: l2 } = useSalonHistory();
-  const { data: schoolLowStock = 0 } = useSchoolLowStockCount();
-  const { data: salonLowStock = 0 } = useLowStockCount();
 
   if (l1 || l2) return <LoadingScreen />;
 
@@ -69,149 +67,99 @@ export function OwnerDashboard() {
     {
       key: "all",
       label: t("all"),
-      color: "bg-gray-100 text-gray-600",
-      active: "bg-teal-700 text-white",
+      color:
+        "bg-white text-gray-900 border-2 border-gray-400 hover:border-gray-700 dark:bg-gray-800 dark:text-gray-100 dark:border-gray-500",
+      active:
+        "bg-teal-800 text-white border-2 border-teal-950 dark:bg-teal-600 dark:border-white shadow-md",
     },
     {
       key: "school",
       label: t("school"),
-      color: "bg-gray-100 text-gray-600",
-      active: "bg-blue-600 text-white",
+      color:
+        "bg-white text-gray-900 border-2 border-gray-400 hover:border-gray-700 dark:bg-gray-800 dark:text-gray-100 dark:border-gray-500",
+      active:
+        "bg-blue-800 text-white border-2 border-blue-950 dark:bg-blue-600 dark:border-white shadow-md",
     },
     {
       key: "salon",
       label: t("beautySalon"),
-      color: "bg-gray-100 text-gray-600",
-      active: "bg-pink-600 text-white",
+      color:
+        "bg-white text-gray-900 border-2 border-gray-400 hover:border-gray-700 dark:bg-gray-800 dark:text-gray-100 dark:border-gray-500",
+      active:
+        "bg-pink-700 text-white border-2 border-pink-900 dark:bg-pink-600 dark:border-white shadow-md",
     },
   ];
 
   return (
-    <div className="space-y-5 max-w-5xl mx-auto">
-      {/* Greeting */}
+    <div className="space-y-6 max-w-5xl mx-auto pb-10">
+      {/* ── Page Header ── */}
       <div>
-        <p className="text-gray-500 text-sm">
-          {t("welcomeBack")},{" "}
-          <span className="font-semibold text-gray-800 dark:text-gray-200">
-            {profile?.full_name}
-          </span>{" "}
-          👑
-        </p>
-        <h1 className="page-title mt-0.5">{t("dashboard")}</h1>
+        <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black text-gray-950 dark:text-white tracking-tight leading-tight">
+          {t("dashboard")}
+        </h1>
       </div>
 
-      {/* Module Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+
+
+      {/* ── Module Cards: Yabok School on Left, Beauty Salon on Right ── */}
+      <section aria-label="Business Modules" className="grid grid-cols-2 gap-3.5 sm:gap-4">
+        {/* Left: Yabok School */}
         <button
-          onClick={() => navigate("/school/computer/students")}
-          className="card flex flex-row sm:flex-col items-center sm:justify-center gap-4 sm:gap-3 p-4 sm:py-6 hover:shadow-md hover:border-blue-300 border border-transparent transition-all text-left sm:text-center group"
+          onClick={() => navigate("/school")}
+          className="card flex flex-col items-center justify-center gap-3 p-4 sm:py-6 border-2 border-blue-400 dark:border-blue-600 hover:shadow-lg hover:border-blue-600 dark:hover:border-blue-400 transition-all text-center group bg-gradient-to-br from-white to-blue-50/40 dark:from-gray-800 dark:to-blue-950/20"
         >
-          <div className="w-12 h-12 sm:w-14 sm:h-14 bg-blue-100 dark:bg-blue-900/40 group-hover:bg-blue-200 rounded-2xl flex items-center justify-center transition-colors shrink-0">
-            <Monitor className="text-blue-600 dark:text-blue-400" size={26} />
+          <div className="w-14 h-14 sm:w-16 sm:h-16 bg-blue-100 dark:bg-blue-900/60 rounded-2xl flex items-center justify-center text-blue-700 dark:text-blue-300 group-hover:scale-105 transition-transform shrink-0 border-2 border-blue-200 dark:border-blue-700">
+            <GraduationCap size={32} />
           </div>
           <div>
-            <p className="font-bold text-gray-800 dark:text-gray-100 text-base">{t("school")}</p>
-            <p className="text-xs text-gray-400 sm:hidden">Computer · Music · Payments</p>
+            <p className="font-black text-gray-950 dark:text-white text-base sm:text-xl leading-snug">
+              {t("yabokSchool")}
+            </p>
           </div>
         </button>
 
+        {/* Right: Beauty Salon */}
         <button
-          onClick={() => navigate("/salon/employees")}
-          className="card flex flex-row sm:flex-col items-center sm:justify-center gap-4 sm:gap-3 p-4 sm:py-6 hover:shadow-md hover:border-pink-300 border border-transparent transition-all text-left sm:text-center group"
+          onClick={() => navigate("/salon")}
+          className="card flex flex-col items-center justify-center gap-3 p-4 sm:py-6 border-2 border-pink-400 dark:border-pink-600 hover:shadow-lg hover:border-pink-600 dark:hover:border-pink-400 transition-all text-center group bg-gradient-to-br from-white to-pink-50/40 dark:from-gray-800 dark:to-pink-950/20"
         >
-          <div className="w-12 h-12 sm:w-14 sm:h-14 bg-pink-100 dark:bg-pink-900/40 group-hover:bg-pink-200 rounded-2xl flex items-center justify-center transition-colors text-2xl sm:text-3xl shrink-0">
-            👩
+          <div className="w-14 h-14 sm:w-16 sm:h-16 bg-pink-100 dark:bg-pink-900/60 rounded-2xl flex items-center justify-center text-pink-700 dark:text-pink-300 group-hover:scale-105 transition-transform shrink-0 border-2 border-pink-200 dark:border-pink-700">
+            <Scissors size={32} />
           </div>
           <div>
-            <p className="font-bold text-gray-800 dark:text-gray-100 text-base">{t("beautySalon")}</p>
-            <p className="text-xs text-gray-400 sm:hidden">Employees · Income · Stock</p>
+            <p className="font-black text-gray-950 dark:text-white text-base sm:text-xl leading-snug">
+              {t("beautySalon")}
+            </p>
           </div>
         </button>
-      </div>
+      </section>
 
-      {/* Quick Stock & Operations Overview */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <button
-          onClick={() => navigate("/school/stock")}
-          className="card flex items-center justify-between p-3.5 hover:shadow-md transition-all border-l-4 border-indigo-500 bg-gradient-to-r from-white to-indigo-50/30 dark:from-gray-800 dark:to-indigo-950/20 text-left"
-        >
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="w-10 h-10 rounded-xl bg-indigo-100 dark:bg-indigo-900/40 flex items-center justify-center text-indigo-600 dark:text-indigo-400 shrink-0">
-              <Package size={20} />
-            </div>
-            <div className="min-w-0">
-              <p className="font-bold text-gray-800 dark:text-gray-100 text-sm truncate">
-                {t("schoolStock")}
-              </p>
-              <p className="text-xs text-gray-500 dark:text-gray-400 truncate">
-                {t("schoolStockSubtitle")}
-              </p>
-            </div>
-          </div>
-          {schoolLowStock > 0 ? (
-            <span className="text-xs bg-amber-100 dark:bg-amber-900/60 text-amber-800 dark:text-amber-200 font-bold px-2.5 py-1 rounded-full shrink-0 flex items-center gap-1">
-              <AlertTriangle size={12} /> {schoolLowStock} {t("lowStock")}
-            </span>
-          ) : (
-            <span className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 shrink-0 px-1">
-              →
-            </span>
-          )}
-        </button>
-
-        <button
-          onClick={() => navigate("/salon/stock")}
-          className="card flex items-center justify-between p-3.5 hover:shadow-md transition-all border-l-4 border-pink-500 bg-gradient-to-r from-white to-pink-50/30 dark:from-gray-800 dark:to-pink-950/20 text-left"
-        >
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="w-10 h-10 rounded-xl bg-pink-100 dark:bg-pink-900/40 flex items-center justify-center text-pink-600 dark:text-pink-400 shrink-0">
-              <Package size={20} />
-            </div>
-            <div className="min-w-0">
-              <p className="font-bold text-gray-800 dark:text-gray-100 text-sm truncate">
-                {t("stock")} ({t("beautySalon")})
-              </p>
-              <p className="text-xs text-gray-500 dark:text-gray-400 truncate">
-                Shampoo · Conditioner · Colors
-              </p>
-            </div>
-          </div>
-          {salonLowStock > 0 ? (
-            <span className="text-xs bg-amber-100 dark:bg-amber-900/60 text-amber-800 dark:text-amber-200 font-bold px-2.5 py-1 rounded-full shrink-0 flex items-center gap-1">
-              <AlertTriangle size={12} /> {salonLowStock} {t("lowStock")}
-            </span>
-          ) : (
-            <span className="text-xs font-semibold text-pink-600 dark:text-pink-400 shrink-0 px-1">
-              →
-            </span>
-          )}
-        </button>
-      </div>
-
-      {/* Recent Activity */}
-      <div className="space-y-3">
+      {/* ── Recent Activity Section ── */}
+      <section aria-label={t("recentActivity")} className="space-y-4">
         <div className="flex items-center justify-between">
-          <h2 className="font-bold text-gray-700 dark:text-gray-200 text-sm sm:text-base">{t("recentActivity")}</h2>
+          <h2 className="font-black text-gray-950 dark:text-white text-xl sm:text-2xl tracking-tight">
+            {t("recentActivity")}
+          </h2>
           <button
             onClick={() =>
               navigate(
-                filter === "salon" ? "/salon/history" : "/school/history",
+                filter === "salon" ? "/salon/history" : "/school/history"
               )
             }
-            className="text-xs sm:text-sm text-teal-600 dark:text-teal-400 font-semibold min-h-[44px] flex items-center px-1"
+            className="text-base text-teal-800 dark:text-teal-300 font-black min-h-[44px] flex items-center hover:text-teal-950 dark:hover:text-teal-100 transition-colors"
           >
             {t("viewAll")} →
           </button>
         </div>
 
-        {/* Filter chips */}
-        <div className="flex gap-2">
+        {/* Filter buttons */}
+        <div className="flex gap-2.5 sm:gap-3">
           {FILTERS.map((f) => (
             <button
               key={f.key}
               onClick={() => setFilter(f.key)}
-              className={`flex-1 py-2 px-2 min-h-[40px] rounded-xl text-xs sm:text-sm font-semibold transition-all ${
-                filter === f.key ? f.active : f.color + " dark:bg-gray-800 dark:text-gray-300"
+              className={`flex-1 py-2.5 px-3 min-h-[46px] rounded-xl text-sm sm:text-base font-black transition-all ${
+                filter === f.key ? f.active : f.color
               }`}
             >
               {f.label}
@@ -219,25 +167,29 @@ export function OwnerDashboard() {
           ))}
         </div>
 
-        {/* Activity list */}
+        {/* Activity items list */}
         {visible.length === 0 ? (
-          <p className="text-center text-gray-400 text-sm py-8">
-            📋 {t("noData")}
-          </p>
+          <div className="card p-8 text-center border-2 border-gray-300 dark:border-gray-700">
+            <p className="text-gray-700 dark:text-gray-300 text-base font-bold">
+              📋 {t("noData")}
+            </p>
+          </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-2 sm:gap-2.5">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-3.5">
             {visible.map((item) => (
               <div
                 key={item.type + item.id}
                 onClick={() => item.route && navigate(item.route)}
-                className={`card flex items-center gap-2.5 sm:gap-3 p-3 sm:p-3.5 transition-shadow ${
+                className={`card flex items-center gap-3.5 sm:gap-4 p-4 border-2 border-gray-300 dark:border-gray-700 hover:border-gray-500 dark:hover:border-gray-400 transition-all ${
                   item.route ? "cursor-pointer hover:shadow-md" : ""
                 }`}
               >
-                {/* Icon */}
+                {/* Large Distinct Icon */}
                 <div
-                  className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 text-sm ${
-                    item.type === "school" ? "bg-blue-100 dark:bg-blue-900/40" : "bg-pink-100 dark:bg-pink-900/40"
+                  className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 text-xl border-2 ${
+                    item.type === "school"
+                      ? "bg-blue-100 text-blue-900 border-blue-300 dark:bg-blue-900/60 dark:text-blue-200 dark:border-blue-700"
+                      : "bg-pink-100 text-pink-900 border-pink-300 dark:bg-pink-900/60 dark:text-pink-200 dark:border-pink-700"
                   }`}
                 >
                   {item.emoji}
@@ -245,43 +197,50 @@ export function OwnerDashboard() {
 
                 {/* Info */}
                 <div className="flex-1 min-w-0">
-                  <p className="font-bold text-gray-800 dark:text-gray-100 text-sm sm:text-base truncate">
+                  <p className="font-black text-gray-950 dark:text-white text-base sm:text-lg truncate">
                     {item.name}
                   </p>
-                  <div className="flex items-center gap-2 mt-1 flex-wrap">
+                  <div className="flex items-center gap-2 mt-0.5 flex-wrap">
                     <span
-                      className={`text-xs px-2 py-0.5 rounded-full font-semibold ${
+                      className={`text-xs sm:text-sm px-2.5 py-0.5 rounded-lg font-black ${
                         item.type === "school"
-                          ? "bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300"
-                          : "bg-pink-50 text-pink-700 dark:bg-pink-950/60 dark:text-pink-300"
+                          ? "bg-blue-100 text-blue-900 dark:bg-blue-950 dark:text-blue-200 border border-blue-300 dark:border-blue-700"
+                          : "bg-pink-100 text-pink-900 dark:bg-pink-950 dark:text-pink-200 border border-pink-300 dark:border-pink-700"
                       }`}
                     >
                       {item.type === "school" ? (
                         <>
-                          <Monitor size={12} className="inline mr-1" />
+                          <GraduationCap size={14} className="inline mr-1" />
                           {t("school")}
                         </>
                       ) : (
                         <>
-                          <span className="inline mr-1">👩</span>
+                          <Scissors size={14} className="inline mr-1" />
                           {t("salon")}
                         </>
                       )}
                     </span>
-                    <span className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 font-medium">{item.sub}</span>
+                    <span className="text-xs sm:text-sm text-gray-700 dark:text-gray-300 font-bold">
+                      {item.sub}
+                    </span>
                   </div>
                 </div>
 
-                {/* Amount */}
+                {/* High Contrast Amount */}
                 <div className="flex items-center gap-1.5 shrink-0">
-                  {item.type === "school" ? (
-                    <Banknote size={16} className="text-blue-500" />
-                  ) : (
-                    <TrendingUp size={16} className="text-pink-500" />
-                  )}
+                  <Banknote
+                    size={18}
+                    className={
+                      item.type === "school"
+                        ? "text-blue-700 dark:text-blue-400"
+                        : "text-pink-700 dark:text-pink-400"
+                    }
+                  />
                   <p
-                    className={`font-black text-sm sm:text-base whitespace-nowrap ${
-                      item.type === "school" ? "text-blue-700 dark:text-blue-400" : "text-pink-700 dark:text-pink-400"
+                    className={`font-black text-base sm:text-lg whitespace-nowrap ${
+                      item.type === "school"
+                        ? "text-blue-900 dark:text-blue-300"
+                        : "text-pink-900 dark:text-pink-300"
                     }`}
                   >
                     ETB {item.amount.toLocaleString()}
@@ -291,7 +250,7 @@ export function OwnerDashboard() {
             ))}
           </div>
         )}
-      </div>
+      </section>
     </div>
   );
 }

@@ -129,7 +129,7 @@ export function SchoolEmployeeFormPage() {
           <button
             type="submit"
             disabled={addEmployee.isPending}
-            className="flex-1 min-h-[48px] rounded-xl bg-teal-700 text-white text-sm sm:text-base font-semibold hover:bg-teal-800 disabled:opacity-60 transition-colors flex items-center justify-center gap-2"
+            className="btn-primary flex-1 min-h-[48px] bg-blue-600 hover:bg-blue-700 active:bg-blue-800 dark:bg-blue-600 dark:hover:bg-blue-700"
           >
             {addEmployee.isPending ? <Spinner className="w-5 h-5" /> : null}
             {addEmployee.isPending ? 'Saving...' : 'Add Employee'}

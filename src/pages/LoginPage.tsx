@@ -2,9 +2,9 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useForm } from 'react-hook-form'
-import { Eye, EyeOff, Globe, User, Lock, Loader2, Sun, Moon, ALargeSmall } from 'lucide-react'
+import { Eye, EyeOff, Globe, User, Lock, Loader2, Sun, Moon } from 'lucide-react'
 import { supabase } from '../lib/supabase'
-import { useAuthStore, useLocaleStore, useThemeStore, useFontSizeStore } from '../stores'
+import { useAuthStore, useLocaleStore, useThemeStore } from '../stores'
 import '../lib/i18n'
 
 const EMAIL_DOMAIN = 'tbiz.app'
@@ -18,7 +18,6 @@ export function LoginPage() {
   const { t } = useTranslation()
   const { locale, setLocale } = useLocaleStore()
   const { theme, toggleTheme } = useThemeStore()
-  const { fontSize, cycleFontSize } = useFontSizeStore()
   const { setProfile } = useAuthStore()
   const navigate = useNavigate()
   const [showPw, setShowPw] = useState(false)
@@ -114,18 +113,6 @@ export function LoginPage() {
 
       {/* Top controls toolbar */}
       <div className="w-full max-w-md flex justify-end items-center gap-2 mb-4 z-10 shrink-0">
-        {/* Text Size toggle */}
-        <button
-          type="button"
-          onClick={cycleFontSize}
-          aria-label={t('textSize')}
-          title={fontSize === 'normal' ? t('normalText') : fontSize === 'large' ? t('largeText') : t('xlargeText')}
-          className="min-h-[44px] flex items-center gap-1.5 bg-white/90 hover:bg-white active:bg-gray-100 text-gray-700 dark:bg-white/10 dark:hover:bg-white/20 dark:active:bg-white/30 dark:text-white px-3.5 py-2 rounded-full backdrop-blur-md transition-all border border-gray-200/90 dark:border-white/10 shadow-sm dark:shadow-none text-xs sm:text-sm font-bold"
-        >
-          <ALargeSmall size={18} />
-          <span>{fontSize === 'normal' ? 'A' : fontSize === 'large' ? 'A+' : 'A++'}</span>
-        </button>
-
         {/* Language toggle */}
         <button
           type="button"
@@ -160,10 +147,10 @@ export function LoginPage() {
         {/* Card */}
         <form
           onSubmit={handleSubmit(onSubmit)}
-          className="bg-white dark:bg-gray-800 p-5 sm:p-8 rounded-2xl sm:rounded-3xl shadow-xl shadow-slate-200/70 dark:shadow-none border border-slate-200/80 dark:border-gray-700 space-y-4 sm:space-y-6 transition-colors"
+          className="bg-white dark:bg-gray-800 p-5 sm:p-8 rounded-2xl sm:rounded-3xl shadow-xl shadow-gray-200/60 dark:shadow-none border border-gray-200/90 dark:border-gray-700 space-y-4 sm:space-y-6 transition-colors"
         >
           {error && (
-            <div className="bg-red-50 dark:bg-red-900/30 text-red-600 dark:text-red-400 px-4 py-3 rounded-xl text-base font-semibold border border-red-100 dark:border-red-800">
+            <div className="bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400 px-4 py-3 rounded-xl text-base font-semibold border border-red-200 dark:border-red-900/60">
               {error}
             </div>
           )}
@@ -178,7 +165,7 @@ export function LoginPage() {
               <input
                 {...register('username', { required: true })}
                 type="text"
-                className="w-full min-h-[50px] bg-slate-50 dark:bg-gray-700/70 border border-slate-200 dark:border-gray-600 outline-none py-3.5 pl-12 pr-4 rounded-xl text-gray-800 dark:text-gray-100 placeholder:text-gray-400 dark:placeholder:text-gray-500 focus:bg-white focus:border-teal-500 focus:ring-4 focus:ring-teal-500/10 dark:focus:ring-teal-500/30 transition-all text-base font-medium"
+                className="w-full min-h-[50px] bg-gray-50 dark:bg-gray-900/60 border border-gray-200 dark:border-gray-700 outline-none py-3.5 pl-12 pr-4 rounded-xl text-gray-900 dark:text-gray-100 placeholder:text-gray-400 dark:placeholder:text-gray-500 focus:bg-white dark:focus:bg-gray-900 focus:border-teal-600 dark:focus:border-teal-500 focus:ring-4 focus:ring-teal-500/10 dark:focus:ring-teal-500/30 transition-all text-base font-medium"
                 placeholder={t('username')}
                 autoCapitalize="none"
               />
@@ -193,7 +180,7 @@ export function LoginPage() {
               <input
                 {...register('password', { required: true })}
                 type={showPw ? 'text' : 'password'}
-                className="w-full min-h-[50px] bg-slate-50 dark:bg-gray-700/70 border border-slate-200 dark:border-gray-600 outline-none py-3.5 pl-12 pr-12 rounded-xl text-gray-800 dark:text-gray-100 placeholder:text-gray-400 dark:placeholder:text-gray-500 focus:bg-white focus:border-teal-500 focus:ring-4 focus:ring-teal-500/10 dark:focus:ring-teal-500/30 transition-all text-base font-medium"
+                className="w-full min-h-[50px] bg-gray-50 dark:bg-gray-900/60 border border-gray-200 dark:border-gray-700 outline-none py-3.5 pl-12 pr-12 rounded-xl text-gray-900 dark:text-gray-100 placeholder:text-gray-400 dark:placeholder:text-gray-500 focus:bg-white dark:focus:bg-gray-900 focus:border-teal-600 dark:focus:border-teal-500 focus:ring-4 focus:ring-teal-500/10 dark:focus:ring-teal-500/30 transition-all text-base font-medium"
                 placeholder={t('password')}
               />
               <button
@@ -210,7 +197,7 @@ export function LoginPage() {
           <button
             type="submit"
             disabled={isSubmitting}
-            className="w-full min-h-[50px] bg-teal-600 hover:bg-teal-700 dark:bg-teal-500 dark:hover:bg-teal-600 text-white font-bold py-3.5 px-4 rounded-xl shadow-lg shadow-teal-600/30 active:scale-[0.98] transition-all flex items-center justify-center gap-2 text-base sm:text-lg"
+            className="w-full min-h-[50px] bg-teal-700 hover:bg-teal-800 active:bg-teal-900 dark:bg-teal-600 dark:hover:bg-teal-700 text-white font-bold py-3.5 px-4 rounded-xl shadow-lg shadow-teal-700/20 active:scale-[0.98] transition-all flex items-center justify-center gap-2 text-base sm:text-lg disabled:opacity-50"
           >
             {isSubmitting ? <Loader2 className="animate-spin" size={22} /> : t('login')}
           </button>

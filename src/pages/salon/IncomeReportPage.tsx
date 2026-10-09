@@ -29,9 +29,9 @@ function EmployeeRow({ employee, month }: { employee: Employee; month: { year: n
           <p className="font-bold text-gray-800 dark:text-gray-100 truncate text-base sm:text-lg">{employee.full_name}</p>
           <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 font-medium">{filtered.length} entries</p>
         </div>
-        <p className="font-black text-teal-700 dark:text-teal-400 text-lg sm:text-xl shrink-0">ETB {total.toLocaleString()}</p>
+        <p className="font-black text-pink-600 dark:text-pink-400 text-lg sm:text-xl shrink-0">ETB {total.toLocaleString()}</p>
         <div className="shrink-0 p-1">
-          {expanded ? <ChevronUp size={20} className="text-gray-400" /> : <ChevronDown size={20} className="text-gray-400" />}
+          {expanded ? <ChevronUp size={20} className="text-gray-400 dark:text-gray-500" /> : <ChevronDown size={20} className="text-gray-400 dark:text-gray-500" />}
         </div>
       </button>
 
@@ -109,7 +109,7 @@ export function IncomeReportPage() {
 function GrandTotal({ employees, month }: { employees: Employee[]; month: { year: number; month: number } }) {
   const { t } = useTranslation()
   return (
-    <div className="sticky bottom-2 z-10 bg-teal-700 dark:bg-teal-800 text-white rounded-xl p-4 flex items-center justify-between shadow-xl pb-[calc(1rem+env(safe-area-inset-bottom,0px))]">
+    <div className="sticky bottom-2 z-10 bg-pink-600 dark:bg-pink-700 text-white rounded-2xl p-4 flex items-center justify-between shadow-xl pb-[calc(1rem+env(safe-area-inset-bottom,0px))]">
       <span className="font-bold text-base sm:text-lg truncate mr-2">{t('grandTotal')}</span>
       <GrandTotalValue employees={employees} month={month} />
     </div>

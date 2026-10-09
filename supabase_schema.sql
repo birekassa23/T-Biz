@@ -1,11 +1,11 @@
 -- ============================================================
---  T-Biz Complete Database Schema  (v2)
---  Changes from v1:
---    - profiles.role now includes 'school_employee'
---    - removed can_manage_stock (was never in DB anyway)
---    - students: added duration_months, updated_at, updated_by
+--  T-Biz Complete Database Schema  (v2.2)
+--  Changes:
+--    - profiles.role includes 'school_employee'
+--    - profiles.can_manage_stock allows owner to grant stock management to salon employees
+--    - students: duration_months, updated_at, updated_by
 --    - RLS: school_employee can CRUD students + read/insert payments
---    - stock add/edit/delete is owner-only
+--    - RLS: stock management (add/edit/delete/restock) for owner and permitted salon employees
 --  Run this in: Supabase Dashboard → SQL Editor → New Query
 -- ============================================================
 
@@ -15,12 +15,20 @@ create extension if not exists "uuid-ossp";
 -- ── 2. PROFILES ──────────────────────────────────────────
 -- Extends Supabase auth.users. One row per user.
 create table if not exists public.profiles (
-  id           uuid primary key references auth.users(id) on delete cascade,
-  full_name    text not null,
-  role         text not null check (role in ('owner', 'salon_employee', 'school_employee')),
-  employee_id  uuid,                -- FK to employees (set after employee is created)
-  created_at   timestamptz default now()
+  id                uuid primary key references auth.users(id) on delete cascade,
+  full_name         text not null,
+  role              text not null check (role in ('owner', 'salon_employee', 'school_employee')),
+  employee_id       uuid,                -- FK to employees (set after employee is created)
+  can_manage_stock  boolean not null default false,
+  can_manage_school boolean not null default false,
+  created_at        timestamptz default now()
 );
+
+-- Upgrade columns for existing databases
+alter table public.profiles
+  add column if not exists can_manage_stock boolean not null default false;
+alter table public.profiles
+  add column if not exists can_manage_school boolean not null default false;
 
 -- Fix role constraint for existing databases (upgrading from v1)
 alter table public.profiles
@@ -197,12 +205,23 @@ returns boolean language sql security definer as $$
   );
 $$;
 
--- Helper: check if current user is a school employee
+-- Helper: check if current user is a school employee or permitted salon employee
 create or replace function public.is_school_employee()
 returns boolean language sql security definer as $$
   select exists (
     select 1 from public.profiles
-    where id = auth.uid() and role = 'school_employee'
+    where id = auth.uid()
+      and (role = 'school_employee' or (role = 'salon_employee' and can_manage_school = true))
+  );
+$$;
+
+-- Helper: check if current user can manage school (owner, school employee, or permitted salon employee)
+create or replace function public.can_manage_school()
+returns boolean language sql security definer as $$
+  select exists (
+    select 1 from public.profiles
+    where id = auth.uid()
+      and (role = 'owner' or role = 'school_employee' or (role = 'salon_employee' and can_manage_school = true))
   );
 $$;
 
@@ -210,6 +229,16 @@ $$;
 create or replace function public.my_employee_id()
 returns uuid language sql security definer as $$
   select employee_id from public.profiles where id = auth.uid();
+$$;
+
+-- Helper: check if current user can manage stock (owner or authorized salon employee)
+create or replace function public.can_manage_stock()
+returns boolean language sql security definer as $$
+  select exists (
+    select 1 from public.profiles
+    where id = auth.uid()
+      and (role = 'owner' or (role = 'salon_employee' and can_manage_stock = true))
+  );
 $$;
 
 -- ── PROFILES policies ─────────────────────────────────────
@@ -305,12 +334,13 @@ create policy "daily_income: employee insert"
   with check (employee_id = public.my_employee_id());
 
 -- ── STOCK ITEMS policies ──────────────────────────────────
--- Stock add/edit/delete: owner only
+-- Stock add/edit/delete: owner OR salon employee with can_manage_stock = true
 drop policy if exists "stock: owner all" on public.stock_items;
-create policy "stock: owner all"
+drop policy if exists "stock: manage"    on public.stock_items;
+create policy "stock: manage"
   on public.stock_items for all
-  using (public.is_owner())
-  with check (public.is_owner());
+  using (public.can_manage_stock())
+  with check (public.can_manage_stock());
 
 -- Stock read: any logged-in user (salon employees need it for income recording)
 drop policy if exists "stock: employee read" on public.stock_items;

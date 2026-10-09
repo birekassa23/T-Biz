@@ -48,29 +48,26 @@ export const useThemeStore = create<ThemeState>()(
   )
 )
 
-// ── Font Size / Text Scaling (Accessibility) ─────────────
-export type FontSize = 'normal' | 'large' | 'xlarge'
+// ── Accessibility / Eye Care ─────────────────────────────
+export type TextSize = 'normal' | 'large' | 'extra-large'
 
-interface FontSizeState {
-  fontSize: FontSize
-  setFontSize: (fontSize: FontSize) => void
-  cycleFontSize: () => void
+interface AccessibilityState {
+  textSize: TextSize
+  highContrast: boolean
+  setTextSize: (size: TextSize) => void
+  toggleHighContrast: () => void
 }
 
-export const useFontSizeStore = create<FontSizeState>()(
+export const useAccessibilityStore = create<AccessibilityState>()(
   persist(
     (set, get) => ({
-      fontSize: 'normal',
-      setFontSize: (fontSize) => set({ fontSize }),
-      cycleFontSize: () => {
-        const current = get().fontSize
-        const next: FontSize =
-          current === 'normal' ? 'large' :
-          current === 'large' ? 'xlarge' : 'normal'
-        set({ fontSize: next })
-      },
+      textSize: 'large', // Default to large text for the owner
+      highContrast: false,
+      setTextSize: (textSize) => set({ textSize }),
+      toggleHighContrast: () => set({ highContrast: !get().highContrast }),
     }),
-    { name: 'tbiz-font-size' }
+    { name: 'tbiz-accessibility' }
   )
 )
+
 

@@ -6,6 +6,8 @@ import {
   Calendar,
   AlertTriangle,
   Plus,
+  PenLine,
+  GraduationCap,
 } from "lucide-react";
 import { useAuthStore } from "../../stores";
 import {
@@ -65,13 +67,13 @@ export function SalonDashboard() {
       )}
 
       {/* ── Quick actions ── */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+      <div className={`grid grid-cols-1 ${profile?.can_manage_school ? 'sm:grid-cols-3' : 'sm:grid-cols-2'} gap-3 sm:gap-4`}>
         <button
           onClick={() => navigate("/salon/income/write")}
           className="card flex flex-row sm:flex-col items-center justify-start sm:justify-center gap-3 sm:gap-4 p-4 sm:py-7 bg-gradient-to-br from-pink-500 to-pink-600 hover:from-pink-600 hover:to-pink-700 transition-all shadow-md hover:shadow-lg border-0 group"
         >
-          <div className="w-12 h-12 sm:w-14 sm:h-14 bg-white/20 backdrop-blur rounded-2xl flex items-center justify-center transition-colors text-2xl sm:text-3xl group-hover:scale-105 shrink-0">
-            💵
+          <div className="w-12 h-12 sm:w-14 sm:h-14 bg-white/20 backdrop-blur rounded-2xl flex items-center justify-center transition-colors group-hover:scale-105 shrink-0">
+            <PenLine className="text-white" size={24} />
           </div>
           <p className="font-bold text-sm sm:text-base text-white">{t("writeTodayGet")}</p>
         </button>
@@ -85,13 +87,39 @@ export function SalonDashboard() {
           </div>
           <div className="text-left sm:text-center">
             <p className="font-bold text-sm sm:text-base text-white">{t("stock")}</p>
-            {lowStock > 0 && (
-              <span className="text-xs sm:text-sm bg-white/30 text-white px-2.5 py-0.5 rounded-full font-bold backdrop-blur mt-1 inline-block">
-                {lowStock} {t("lowStock")}
-              </span>
-            )}
+            <div className="flex flex-wrap items-center justify-start sm:justify-center gap-1 mt-1">
+              {profile?.can_manage_stock && (
+                <span className="text-[11px] bg-white/30 text-white px-2 py-0.5 rounded-full font-bold backdrop-blur inline-flex items-center gap-1">
+                  👑 {t("stockManager")}
+                </span>
+              )}
+              {lowStock > 0 && (
+                <span className="text-xs sm:text-sm bg-white/30 text-white px-2.5 py-0.5 rounded-full font-bold backdrop-blur inline-block">
+                  {lowStock} {t("lowStock")}
+                </span>
+              )}
+            </div>
           </div>
         </button>
+
+        {profile?.can_manage_school && (
+          <button
+            onClick={() => navigate("/school")}
+            className="card flex flex-row sm:flex-col items-center justify-start sm:justify-center gap-3 sm:gap-4 p-4 sm:py-7 bg-gradient-to-br from-blue-600 to-indigo-700 hover:from-blue-700 hover:to-indigo-800 transition-all shadow-md hover:shadow-lg border-0 group"
+          >
+            <div className="w-12 h-12 sm:w-14 sm:h-14 bg-white/20 backdrop-blur rounded-2xl flex items-center justify-center transition-colors group-hover:scale-105 shrink-0">
+              <GraduationCap className="text-white" size={26} />
+            </div>
+            <div className="text-left sm:text-center">
+              <p className="font-bold text-sm sm:text-base text-white">{t("yabokSchool")}</p>
+              <div className="flex flex-wrap items-center justify-start sm:justify-center gap-1 mt-1">
+                <span className="text-[11px] bg-white/30 text-white px-2 py-0.5 rounded-full font-bold backdrop-blur inline-flex items-center gap-1">
+                  <GraduationCap size={12} className="inline" /> {t("schoolManager")}
+                </span>
+              </div>
+            </div>
+          </button>
+        )}
       </div>
 
       {/* ── Recent income ── */}
@@ -144,10 +172,10 @@ export function SalonDashboard() {
       )}
 
       {recentIncome.length === 0 && (
-        <div className="card text-center py-12 bg-gradient-to-b from-gray-50 to-white dark:from-gray-800 dark:to-gray-850 border-2 border-dashed border-gray-200 dark:border-gray-700">
+        <div className="card text-center py-12 bg-gradient-to-b from-gray-50 to-white dark:from-gray-800 dark:to-gray-900 border-2 border-dashed border-gray-200 dark:border-gray-700">
           <div className="text-5xl mb-4">📝</div>
-          <p className="font-semibold text-gray-600 dark:text-gray-300">{t("noIncomeYet")}</p>
-          <p className="text-sm text-gray-400 mt-1">
+          <p className="font-semibold text-gray-700 dark:text-gray-200">{t("noIncomeYet")}</p>
+          <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
             {t("startRecordingToday")}
           </p>
           <button

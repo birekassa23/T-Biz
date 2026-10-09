@@ -136,7 +136,7 @@ export function SchoolStockFormPage() {
             {[
               { key: 'computer' as const, label: t('computerSchoolStock'), icon: Monitor, color: 'text-blue-600' },
               { key: 'music' as const, label: t('musicSchoolStock'), icon: Music, color: 'text-purple-600' },
-              { key: 'general' as const, label: t('generalSchoolStock'), icon: School, color: 'text-teal-600' },
+              { key: 'general' as const, label: t('generalSchoolStock'), icon: School, color: 'text-indigo-600' },
             ].map((cat) => {
               const Icon = cat.icon
               const active = selectedCat === cat.key
@@ -147,11 +147,11 @@ export function SchoolStockFormPage() {
                   onClick={() => handleCategoryChange(cat.key)}
                   className={`flex flex-col items-center justify-center gap-1.5 p-3 rounded-xl border text-xs sm:text-sm font-semibold transition-all min-h-[56px] ${
                     active
-                      ? 'border-teal-600 bg-teal-50 dark:bg-teal-950/40 text-teal-800 dark:text-teal-300 ring-2 ring-teal-500/20'
-                      : 'border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-750'
+                      ? 'border-blue-600 bg-blue-50 dark:bg-blue-950/40 text-blue-800 dark:text-blue-300 ring-2 ring-blue-500/20'
+                      : 'border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700'
                   }`}
                 >
-                  <Icon size={18} className={active ? 'text-teal-700 dark:text-teal-300' : cat.color} />
+                  <Icon size={18} className={active ? 'text-blue-700 dark:text-blue-300' : cat.color} />
                   <span className="truncate w-full text-center">{cat.label}</span>
                 </button>
               )
@@ -231,12 +231,12 @@ export function SchoolStockFormPage() {
             className="input min-h-[44px]"
             {...register('low_stock_threshold', { required: true, min: 0 })}
           />
-          <p className="text-xs text-gray-400 mt-1">{t('thresholdHint')}</p>
+          <p className="text-xs text-gray-500 dark:text-gray-400 mt-1 font-medium">{t('thresholdHint')}</p>
         </div>
 
         {/* Server errors */}
         {(addStock.error || updateStock.error) && (
-          <p className="text-red-600 text-sm">
+          <p className="text-red-600 dark:text-red-400 text-sm font-medium">
             {((addStock.error || updateStock.error) as Error).message}
           </p>
         )}
@@ -253,7 +253,7 @@ export function SchoolStockFormPage() {
           <button
             type="submit"
             disabled={isSubmitting}
-            className="flex-1 min-h-[48px] bg-teal-700 hover:bg-teal-800 text-white font-semibold py-2.5 px-4 rounded-xl transition-colors flex items-center justify-center gap-2 disabled:opacity-50 text-base"
+            className="btn-primary flex-1 min-h-[48px] bg-blue-600 hover:bg-blue-700 active:bg-blue-800 dark:bg-blue-600 dark:hover:bg-blue-700"
           >
             {isSubmitting ? <Spinner className="w-5 h-5" /> : t('save')}
           </button>

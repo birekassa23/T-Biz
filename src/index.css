@@ -1,6 +1,9 @@
 @import "tailwindcss";
 @variant dark (&:where(.dark, .dark *));
 
+@theme {
+  --font-sans: 'Inter', 'Noto Sans Ethiopic', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+}
 
 @layer base {
   :root {
@@ -20,25 +23,34 @@
   html {
     font-size: 17.5px;
     -webkit-text-size-adjust: 100%;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
   }
 
-  html[data-font-size="normal"] {
+  html.text-scale-normal {
     font-size: 17.5px;
   }
 
-  html[data-font-size="large"] {
-    font-size: 20.5px;
+  html.text-scale-large {
+    font-size: 20px;
   }
 
-  html[data-font-size="xlarge"] {
-    font-size: 23.5px;
+  html.text-scale-extra-large {
+    font-size: 22.5px;
   }
+
 
   body {
-    @apply bg-gray-50 text-gray-900 font-sans
+    @apply bg-gray-50 text-gray-900 font-sans antialiased
            dark:bg-gray-900 dark:text-gray-100;
     /* Prevent unwanted horizontal overflow bounce on small devices */
     overflow-x: hidden;
+  }
+
+  /* Support dark mode inside native select dropdown options */
+  select option {
+    @apply bg-white text-gray-900 dark:bg-gray-800 dark:text-gray-100;
   }
 }
 
@@ -68,68 +80,111 @@
 
   /* ── Buttons ─────────────────────────────────────────── */
   .btn-primary {
-    @apply bg-teal-700 hover:bg-teal-800 text-white text-base font-semibold py-2.5 px-4 min-h-[44px]
-           rounded-lg transition-colors w-full flex items-center justify-center gap-2
+    @apply bg-teal-700 hover:bg-teal-800 active:bg-teal-900 text-white text-base font-semibold py-2.5 px-4 min-h-[44px]
+           rounded-xl transition-all w-full flex items-center justify-center gap-2 shadow-xs
+           disabled:opacity-50 disabled:pointer-events-none
+           dark:bg-teal-600 dark:hover:bg-teal-700 dark:active:bg-teal-800;
+  }
+  .btn-secondary {
+    @apply bg-gray-100 hover:bg-gray-200 active:bg-gray-300 text-gray-700 text-base font-semibold py-2.5 px-4 min-h-[44px]
+           rounded-xl transition-all inline-flex items-center justify-center gap-2 border border-gray-200/80
+           disabled:opacity-50 disabled:pointer-events-none
+           dark:bg-gray-800 dark:hover:bg-gray-700 dark:active:bg-gray-700 dark:text-gray-200 dark:border-gray-700;
+  }
+  .btn-danger {
+    @apply bg-red-600 hover:bg-red-700 active:bg-red-800 text-white text-base font-semibold py-2.5 px-4 min-h-[44px]
+           rounded-xl transition-all inline-flex items-center justify-center gap-2 shadow-xs
+           disabled:opacity-50 disabled:pointer-events-none
+           dark:bg-red-600 dark:hover:bg-red-700;
+  }
+  .btn-action {
+    @apply bg-teal-700 hover:bg-teal-800 active:bg-teal-900 text-white text-sm font-semibold px-3.5 py-2 min-h-[44px]
+           rounded-xl transition-all inline-flex items-center justify-center gap-1.5 shadow-xs shrink-0
            disabled:opacity-50
            dark:bg-teal-600 dark:hover:bg-teal-700;
   }
-  .btn-secondary {
-    @apply bg-gray-100 hover:bg-gray-200 text-gray-700 text-base font-semibold py-2.5 px-4 min-h-[44px]
-           rounded-lg transition-colors inline-flex items-center justify-center
-           dark:bg-gray-700 dark:hover:bg-gray-600 dark:text-gray-200;
-  }
-  .btn-danger {
-    @apply bg-red-500 hover:bg-red-600 text-white text-base font-semibold py-2.5 px-4 min-h-[44px]
-           rounded-lg transition-colors inline-flex items-center justify-center;
+  .btn-action-secondary {
+    @apply bg-white hover:bg-gray-50 active:bg-gray-100 text-gray-700 text-sm font-semibold px-3.5 py-2 min-h-[44px]
+           rounded-xl transition-all inline-flex items-center justify-center gap-1.5 border border-gray-200/90 shrink-0
+           dark:bg-gray-800 dark:hover:bg-gray-700 dark:text-gray-200 dark:border-gray-700;
   }
 
   /* ── Form ────────────────────────────────────────────── */
   .input {
-    @apply w-full border border-gray-300 rounded-lg px-3.5 py-2.5
-           focus:outline-none focus:ring-2 focus:ring-teal-600 bg-white text-base
+    @apply w-full border border-gray-300 rounded-xl px-3.5 py-2.5
+           focus:outline-none focus:ring-2 focus:ring-teal-500/25 focus:border-teal-600 bg-white text-base text-gray-900 font-medium
+           placeholder:text-gray-400 transition-colors
            dark:bg-gray-800 dark:border-gray-600 dark:text-gray-100
-           dark:focus:ring-teal-500 dark:placeholder-gray-500;
+           dark:focus:ring-teal-500/30 dark:focus:border-teal-500 dark:placeholder:text-gray-500;
   }
   .label {
-    @apply block text-sm sm:text-base font-semibold text-gray-800 mb-1.5
+    @apply block text-sm sm:text-base font-semibold text-gray-700 mb-1.5
            dark:text-gray-200;
   }
 
-  /* ── Card ────────────────────────────────────────────── */
+  /* ── Cards & Containers ──────────────────────────────── */
   .card {
-    @apply bg-white rounded-xl shadow-sm border border-gray-100 p-4
-           dark:bg-gray-800 dark:border-gray-700;
+    @apply bg-white rounded-2xl shadow-xs border border-gray-200/70 p-4 transition-colors
+           dark:bg-gray-800 dark:border-gray-700/80 dark:shadow-none;
+  }
+  .card-sub {
+    @apply bg-gray-50 rounded-xl border border-gray-200/60 p-3 transition-colors
+           dark:bg-gray-900/60 dark:border-gray-700/70;
   }
 
   /* ── Typography ──────────────────────────────────────── */
   .page-title {
-    @apply text-xl sm:text-2xl font-bold text-gray-800
+    @apply text-xl sm:text-2xl font-bold tracking-tight text-gray-900
+           dark:text-gray-100;
+  }
+  .section-title {
+    @apply text-base sm:text-lg font-bold tracking-tight text-gray-800
            dark:text-gray-100;
   }
 
   /* ── Badges ──────────────────────────────────────────── */
   .badge-active {
-    @apply text-xs sm:text-sm bg-green-100 text-green-700 px-2.5 py-0.5 rounded-full font-semibold
-           dark:bg-green-900/40 dark:text-green-400;
+    @apply text-xs sm:text-sm bg-green-100 text-green-700 border border-green-200/70 px-2.5 py-0.5 rounded-full font-semibold
+           dark:bg-green-950/50 dark:text-green-400 dark:border-green-800/60;
   }
   .badge-inactive {
-    @apply text-xs sm:text-sm bg-gray-100 text-gray-600 px-2.5 py-0.5 rounded-full font-semibold
-           dark:bg-gray-700 dark:text-gray-300;
+    @apply text-xs sm:text-sm bg-gray-100 text-gray-600 border border-gray-200/70 px-2.5 py-0.5 rounded-full font-semibold
+           dark:bg-gray-800 dark:text-gray-300 dark:border-gray-700;
   }
   .badge-overdue {
-    @apply text-xs sm:text-sm bg-red-100 text-red-600 px-2.5 py-0.5 rounded-full font-semibold
-           dark:bg-red-900/40 dark:text-red-400;
+    @apply text-xs sm:text-sm bg-red-100 text-red-700 border border-red-200/70 px-2.5 py-0.5 rounded-full font-semibold
+           dark:bg-red-950/50 dark:text-red-400 dark:border-red-800/60;
   }
   .badge-low-stock {
-    @apply text-xs sm:text-sm bg-orange-100 text-orange-600 px-2.5 py-0.5 rounded-full font-semibold
-           dark:bg-orange-900/40 dark:text-orange-400;
+    @apply text-xs sm:text-sm bg-orange-100 text-orange-700 border border-orange-200/70 px-2.5 py-0.5 rounded-full font-semibold
+           dark:bg-orange-950/50 dark:text-orange-400 dark:border-orange-800/60;
   }
 
-  /* ── Login Page helper ───────────────────────────────── */
-  .login-input-focus {
-    @apply focus:ring-2 focus:ring-teal-500/30 focus:bg-white;
+  /* ── Accessibility / Eye Care Modes ──────────────────── */
+  .text-scale-normal {
+    font-size: 1rem;
+  }
+  .text-scale-large {
+    font-size: 1.15rem;
+  }
+  .text-scale-extra-large {
+    font-size: 1.32rem;
+  }
+
+  .owner-high-contrast .card {
+    border-width: 3px !important;
+    border-color: #111827 !important;
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.25) !important;
+  }
+  .dark .owner-high-contrast .card {
+    border-color: #f3f4f6 !important;
+    background-color: #030712 !important;
+  }
+  .owner-high-contrast button {
+    border-width: 2px !important;
   }
 }
+
 
 /* ── Login background blobs ───────────────────────────── */
 @keyframes blob-drift {
@@ -169,4 +224,3 @@
   right: -60px;
   animation-delay: 7s;
 }
-

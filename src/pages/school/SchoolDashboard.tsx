@@ -93,7 +93,7 @@ export function SchoolDashboard() {
 
         <button
           onClick={() => navigate("/school/history")}
-          className="card flex flex-row sm:flex-col items-center justify-start sm:justify-center gap-3 sm:gap-4 p-4 sm:py-6 bg-gradient-to-br from-teal-500 to-teal-600 hover:from-teal-600 hover:to-teal-700 transition-all shadow-md hover:shadow-lg border-0 group"
+          className="card flex flex-row sm:flex-col items-center justify-start sm:justify-center gap-3 sm:gap-4 p-4 sm:py-6 bg-gradient-to-br from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 transition-all shadow-md hover:shadow-lg border-0 group"
         >
           <div className="w-12 h-12 sm:w-14 sm:h-14 bg-white/20 backdrop-blur rounded-2xl flex items-center justify-center transition-colors group-hover:scale-105 shrink-0">
             <Banknote className="text-white" size={24} />
@@ -219,10 +219,10 @@ export function SchoolDashboard() {
         </div>
 
         {recentPayments.length === 0 ? (
-          <div className="card text-center py-10 bg-gradient-to-b from-gray-50 to-white dark:from-gray-800 dark:to-gray-850 border-2 border-dashed border-gray-200 dark:border-gray-700">
+          <div className="card text-center py-10 bg-gradient-to-b from-gray-50 to-white dark:from-gray-800 dark:to-gray-900 border-2 border-dashed border-gray-200 dark:border-gray-700">
             <div className="text-4xl mb-3">📋</div>
-            <p className="font-semibold text-gray-600 dark:text-gray-300">{t("noPayments")}</p>
-            <p className="text-sm text-gray-400 mt-1">
+            <p className="font-semibold text-gray-700 dark:text-gray-200">{t("noPayments")}</p>
+            <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
               {t("noRecentPayments")}
             </p>
           </div>

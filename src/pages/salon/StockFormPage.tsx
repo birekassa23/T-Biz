@@ -119,7 +119,7 @@ export function StockFormPage() {
           <button
             type="submit"
             disabled={isSubmitting}
-            className="flex-1 min-h-[48px] bg-purple-600 hover:bg-purple-700 text-white font-semibold py-2.5 px-4 rounded-lg transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
+            className="btn-primary flex-1 min-h-[48px] bg-pink-600 hover:bg-pink-700 active:bg-pink-800 dark:bg-pink-600 dark:hover:bg-pink-700"
           >
             {isSubmitting ? <Spinner className="w-5 h-5" /> : t('save')}
           </button>

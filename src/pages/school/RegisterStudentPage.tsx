@@ -221,12 +221,12 @@ export function RegisterStudentPage() {
         </div>
 
         {/* Total Fee — computed live */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-teal-50 dark:bg-teal-950/40 border border-teal-200 dark:border-teal-800 rounded-xl px-4 py-3">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800 rounded-xl px-4 py-3">
           <div className="flex items-center gap-3">
-            <Calculator size={22} className="text-teal-600 dark:text-teal-400 shrink-0" />
+            <Calculator size={22} className="text-blue-600 dark:text-blue-400 shrink-0" />
             <div>
-              <p className="text-xs text-teal-600 dark:text-teal-400 font-medium">{t('totalFee')}</p>
-              <p className="text-xl font-black text-teal-800 dark:text-teal-200">
+              <p className="text-xs text-blue-600 dark:text-blue-400 font-medium">{t('totalFee')}</p>
+              <p className="text-xl font-black text-blue-800 dark:text-blue-200">
                 ETB {totalFee.toLocaleString()}
               </p>
             </div>
@@ -267,14 +267,14 @@ export function RegisterStudentPage() {
           <button
             type="button"
             onClick={() => navigate(-1)}
-            className="flex-1 min-h-[44px] py-2.5 rounded-lg border border-gray-300 dark:border-gray-600 text-gray-600 dark:text-gray-300 font-semibold hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
+            className="btn-secondary flex-1 min-h-[44px]"
           >
             {t('cancel')}
           </button>
           <button
             type="submit"
             disabled={addStudent.isPending}
-            className="flex-1 min-h-[44px] btn-primary flex items-center justify-center"
+            className="btn-primary bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white flex-1 min-h-[44px]"
           >
             {addStudent.isPending ? <Spinner className="w-5 h-5" /> : t('save')}
           </button>

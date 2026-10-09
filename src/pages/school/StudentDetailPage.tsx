@@ -87,7 +87,7 @@ export function StudentDetailPage() {
 
       {/* ── Edit form (toggle) ── */}
       {editing ? (
-        <div className="card space-y-4 border-l-4 border-teal-500 p-4 sm:p-6">
+        <div className="card space-y-4 border-l-4 border-blue-500 p-4 sm:p-6">
           <p className="font-semibold text-gray-700 dark:text-gray-200 text-sm sm:text-base">{t('editStudent')}</p>
 
           {/* Full Name */}
@@ -170,7 +170,7 @@ export function StudentDetailPage() {
             <button
               onClick={saveEdit}
               disabled={updateStudent.isPending || !editName.trim()}
-              className="flex-1 min-h-[44px] btn-primary flex items-center justify-center gap-2"
+              className="flex-1 min-h-[44px] btn-primary bg-blue-600 hover:bg-blue-700 active:bg-blue-800 dark:bg-blue-600 dark:hover:bg-blue-700 flex items-center justify-center gap-2"
             >
               {updateStudent.isPending
                 ? <Spinner className="w-4 h-4" />
@@ -183,8 +183,8 @@ export function StudentDetailPage() {
         /* ── Info card (read mode) ── */
         <div className="card space-y-4 p-4 sm:p-6">
           <div className="flex items-center gap-3 sm:gap-4">
-            <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-teal-100 dark:bg-teal-900/40 flex items-center justify-center shrink-0">
-              <span className="text-xl sm:text-2xl font-black text-teal-700 dark:text-teal-400">
+            <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-blue-100 dark:bg-blue-900/40 flex items-center justify-center shrink-0">
+              <span className="text-xl sm:text-2xl font-black text-blue-700 dark:text-blue-400">
                 {student.full_name.charAt(0)}
               </span>
             </div>
@@ -209,15 +209,15 @@ export function StudentDetailPage() {
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-base">
-            <div className="bg-gray-50 dark:bg-gray-850 rounded-lg p-3">
+            <div className="card-sub">
               <p className="text-gray-500 dark:text-gray-400 text-xs sm:text-sm font-semibold">{t('phone')}</p>
               <p className="font-bold text-base sm:text-lg text-gray-800 dark:text-gray-100 mt-0.5">{student.phone || '-'}</p>
             </div>
-            <div className="bg-gray-50 dark:bg-gray-850 rounded-lg p-3">
+            <div className="card-sub">
               <p className="text-gray-500 dark:text-gray-400 text-xs sm:text-sm font-semibold">{t('monthlyFee')}</p>
               <p className="font-bold text-base sm:text-lg text-gray-800 dark:text-gray-100 mt-0.5">ETB {student.monthly_fee.toLocaleString()}</p>
             </div>
-            <div className="bg-gray-50 dark:bg-gray-850 rounded-lg p-3">
+            <div className="card-sub">
               <p className="text-gray-500 dark:text-gray-400 text-xs sm:text-sm font-semibold">{t('duration')}</p>
               <p className="font-bold text-base sm:text-lg text-gray-800 dark:text-gray-100 mt-0.5">
                 {student.duration_months === 12
@@ -225,18 +225,18 @@ export function StudentDetailPage() {
                   : `${student.duration_months} ${t('months')}`}
               </p>
             </div>
-            <div className="bg-teal-50 dark:bg-teal-950/40 rounded-lg p-3 border border-teal-200 dark:border-teal-800">
-              <p className="text-teal-700 dark:text-teal-400 text-xs sm:text-sm font-bold">{t('totalFee')}</p>
-              <p className="font-black text-lg sm:text-xl text-teal-800 dark:text-teal-300 mt-0.5">
+            <div className="bg-blue-50 dark:bg-blue-950/40 rounded-xl p-3 border border-blue-200 dark:border-blue-800">
+              <p className="text-blue-700 dark:text-blue-400 text-xs sm:text-sm font-bold">{t('totalFee')}</p>
+              <p className="font-black text-lg sm:text-xl text-blue-800 dark:text-blue-300 mt-0.5">
                 ETB {(student.monthly_fee * student.duration_months).toLocaleString()}
               </p>
             </div>
-            <div className="bg-gray-50 dark:bg-gray-850 rounded-lg p-3 sm:col-span-2">
+            <div className="card-sub sm:col-span-2">
               <p className="text-gray-500 dark:text-gray-400 text-xs sm:text-sm font-semibold">{t('enrolledDate')}</p>
               <p className="font-bold text-base text-gray-800 dark:text-gray-100 mt-0.5">{student.enrolled_date}</p>
             </div>
             {student.notes && (
-              <div className="bg-gray-50 dark:bg-gray-850 rounded-lg p-3 sm:col-span-2">
+              <div className="card-sub sm:col-span-2">
                 <p className="text-gray-500 dark:text-gray-400 text-xs sm:text-sm font-semibold">{t('notes')}</p>
                 <p className="font-medium text-base text-gray-800 dark:text-gray-200 mt-0.5">{student.notes}</p>
               </div>
@@ -245,7 +245,7 @@ export function StudentDetailPage() {
 
           {/* Update metadata */}
           {student.updated_at && (
-            <p className="text-xs text-gray-400 pt-2 border-t dark:border-gray-700">
+            <p className="text-xs text-gray-400 dark:text-gray-500 pt-2 border-t border-gray-100 dark:border-gray-700">
               {t('lastUpdated')}: {new Date(student.updated_at).toLocaleDateString()}
             </p>
           )}
@@ -272,7 +272,7 @@ export function StudentDetailPage() {
         </div>
         <Link
           to={`/school/${type}/students/${id}/payment`}
-          className="w-full sm:w-auto min-h-[44px] flex items-center justify-center gap-2 bg-teal-700 text-white text-sm sm:text-base font-bold px-4 py-2.5 rounded-xl hover:bg-teal-800 shrink-0 transition-colors shadow-sm"
+          className="btn-action bg-blue-600 hover:bg-blue-700 active:bg-blue-800 dark:bg-blue-600 dark:hover:bg-blue-700 text-white w-full sm:w-auto text-sm sm:text-base justify-center"
         >
           <Banknote size={17} />
           {t('recordPayment')}
@@ -281,9 +281,9 @@ export function StudentDetailPage() {
 
       {/* ── Payment history ── */}
       <div>
-        <h2 className="font-bold text-base sm:text-lg text-gray-800 dark:text-gray-100 mb-2.5">{t('paymentHistory')}</h2>
+        <h2 className="section-title mb-2.5">{t('paymentHistory')}</h2>
         {payments.length === 0
-          ? <p className="text-gray-400 text-base text-center py-8">{t('noPayments')}</p>
+          ? <p className="text-gray-500 dark:text-gray-400 text-base text-center py-8 font-medium">{t('noPayments')}</p>
           : (
             <div className="space-y-2">
               {payments.map((p) => (

@@ -6,6 +6,8 @@ export interface Profile {
   role: 'owner' | 'salon_employee' | 'school_employee'
   employee_id: string | null         // links to public.employees (salon)
   school_employee_id: string | null  // links to public.school_employees
+  can_manage_stock?: boolean
+  can_manage_school?: boolean
 }
 
 export interface Student {
@@ -39,6 +41,8 @@ export interface Employee {
   phone: string | null
   hire_date: string
   is_active: boolean
+  can_manage_stock?: boolean
+  can_manage_school?: boolean
   created_at: string
 }
 
