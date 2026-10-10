@@ -1,4 +1,3 @@
-import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
   Eye,
@@ -7,7 +6,6 @@ import {
   Moon,
   Globe,
   User,
-  ArrowLeft,
   Check,
 } from "lucide-react";
 import {
@@ -17,10 +15,10 @@ import {
   useLocaleStore,
   type TextSize,
 } from "../stores";
+import { BackButton } from "../components/shared/BackButton";
 
 export function SettingsPage() {
   const { t } = useTranslation();
-  const navigate = useNavigate();
   const { profile } = useAuthStore();
   const { textSize, highContrast, setTextSize, toggleHighContrast } =
     useAccessibilityStore();
@@ -32,19 +30,17 @@ export function SettingsPage() {
     import("../lib/i18n").then((m) => m.default.changeLanguage(newLocale));
   };
 
-  const homePath = profile?.role === "owner" ? "/dashboard" : "/employee-home";
-
   return (
     <div className="space-y-6 max-w-3xl mx-auto pb-12">
       {/* ── Page Header ── */}
       <div className="flex items-center gap-3">
-        <button
-          onClick={() => navigate(homePath)}
+        <BackButton
+          ownerTarget="/dashboard"
+          schoolEmployeeTarget="/employee-home"
+          salonEmployeeTarget="/employee-home"
+          fallback="/dashboard"
           className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl bg-gray-100 hover:bg-gray-200 dark:bg-gray-800 dark:hover:bg-gray-700 text-gray-800 dark:text-gray-200 transition-colors"
-          aria-label="Back"
-        >
-          <ArrowLeft size={22} />
-        </button>
+        />
         <div>
           <h1 className="text-2xl sm:text-3xl font-black text-gray-950 dark:text-white tracking-tight">
             {t("settings")}

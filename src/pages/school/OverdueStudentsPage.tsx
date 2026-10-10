@@ -1,8 +1,9 @@
-import { Link, useParams } from 'react-router-dom'
+import { useParams, Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { ArrowLeft, Banknote, AlertTriangle } from 'lucide-react'
+import { Banknote, AlertTriangle } from 'lucide-react'
 import { useOverdueStudents } from '../../hooks/useData'
 import { LoadingScreen, ErrorMsg, EmptyState } from '../../components/shared/Feedback'
+import { BackButton } from '../../components/shared/BackButton'
 
 export function OverdueStudentsPage() {
   const { t } = useTranslation()
@@ -15,13 +16,11 @@ export function OverdueStudentsPage() {
   return (
     <div className="max-w-3xl mx-auto space-y-4">
       <div className="flex items-center gap-2 sm:gap-3">
-        <Link
-          to={`/school/${type}/students`}
-          aria-label="Back"
-          className="min-w-[44px] min-h-[44px] flex items-center justify-center hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg -ml-1 text-gray-700 dark:text-gray-200"
-        >
-          <ArrowLeft size={20} />
-        </Link>
+        <BackButton
+          ownerTarget={`/school/${type || 'computer'}/students`}
+          schoolEmployeeTarget="/employee-home"
+          fallback={`/school/${type || 'computer'}/students`}
+        />
         <h1 className="page-title text-lg sm:text-2xl">{t('overdueStudents')}</h1>
         {students.length > 0 && (
           <span className="bg-red-100 dark:bg-red-950/60 text-red-700 dark:text-red-400 text-xs sm:text-sm font-bold px-2.5 py-0.5 rounded-full">

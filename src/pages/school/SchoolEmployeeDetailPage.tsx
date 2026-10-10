@@ -1,14 +1,14 @@
 import { useState } from 'react'
-import { useParams, useNavigate } from 'react-router-dom'
-import { ArrowLeft, Pencil, X, Check, UserX, UserCheck } from 'lucide-react'
+import { useParams } from 'react-router-dom'
+import { Pencil, X, Check, UserX, UserCheck } from 'lucide-react'
 import { useSchoolEmployee, useUpdateSchoolEmployee } from '../../hooks/useData'
 import { LoadingScreen, ErrorMsg, Spinner } from '../../components/shared/Feedback'
+import { BackButton } from '../../components/shared/BackButton'
 
 const SUBJECTS = ['Computer', 'Keyboard', 'Guitar', 'Kirar', 'All Subjects']
 
 export function SchoolEmployeeDetailPage() {
   const { id } = useParams<{ id: string }>()
-  const navigate = useNavigate()
   const { data: emp, isLoading, error, refetch } = useSchoolEmployee(id!)
   const update = useUpdateSchoolEmployee()
 
@@ -49,13 +49,12 @@ export function SchoolEmployeeDetailPage() {
     <div className="max-w-3xl mx-auto space-y-4 pb-8">
       {/* Header */}
       <div className="flex items-center gap-2">
-        <button
-          onClick={() => navigate(-1)}
+        <BackButton
+          ownerTarget="/school/employees"
+          schoolEmployeeTarget="/school/employees"
+          fallback="/school/employees"
           className="p-2 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg shrink-0 min-w-[44px] min-h-[44px] flex items-center justify-center transition-colors"
-          aria-label="Back"
-        >
-          <ArrowLeft size={20} />
-        </button>
+        />
         <h1 className="page-title flex-1 truncate">{emp.full_name}</h1>
 
         {/* Edit / Save / Cancel controls */}

@@ -1,8 +1,7 @@
 import { useState, useEffect, useMemo } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import {
-  ArrowLeft,
   Plus,
   Trash2,
   AlertTriangle,
@@ -20,11 +19,11 @@ import { useStock, useDeleteStock, useRestockItem } from '../../hooks/useData'
 import { useAuthStore } from '../../stores'
 import { supabase } from '../../lib/supabase'
 import { LoadingScreen, ErrorMsg, EmptyState, Spinner } from '../../components/shared/Feedback'
+import { BackButton } from '../../components/shared/BackButton'
 import type { StockItem } from '../../types'
 
 export function StockListPage() {
   const { t } = useTranslation()
-  const navigate = useNavigate()
   const { profile, setProfile } = useAuthStore()
 
   // Re-sync latest permission from DB on mount
@@ -32,22 +31,20 @@ export function StockListPage() {
     if (profile?.id && profile.role === 'salon_employee') {
       supabase
         .from('profiles')
-        .select('can_manage_stock, can_manage_school')
+        .select('can_manage_stock')
         .eq('id', profile.id)
         .maybeSingle()
-        .then(({ data }) => {
-          if (
-            data &&
-            (data.can_manage_stock !== profile.can_manage_stock ||
-              data.can_manage_school !== profile.can_manage_school)
-          ) {
-            setProfile({
-              ...profile,
-              can_manage_stock: data.can_manage_stock,
-              can_manage_school: data.can_manage_school,
-            })
-          }
-        })
+        .then(
+          ({ data }) => {
+            if (data && data.can_manage_stock !== profile.can_manage_stock) {
+              setProfile({
+                ...profile,
+                can_manage_stock: data.can_manage_stock,
+              })
+            }
+          },
+          () => {}
+        )
     }
   }, [profile?.id])
 
@@ -81,12 +78,17 @@ export function StockListPage() {
   const handleSaveRestock = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!restockItem || restockAmount <= 0) return
-    await restockMutation.mutateAsync({
-      itemId: restockItem.id,
-      quantityToAdd: restockAmount,
-      notes: restockNotes.trim() || undefined,
-    })
-    setRestockItem(null)
+    try {
+      await restockMutation.mutateAsync({
+        itemId: restockItem.id,
+        quantityToAdd: restockAmount,
+        notes: restockNotes.trim() || undefined,
+      })
+    } catch (err: unknown) {
+      console.warn('Restock update notice:', err)
+    } finally {
+      setRestockItem(null)
+    }
   }
 
   const totalUnits = useMemo(() => items.reduce((s, i) => s + i.quantity, 0), [items])
@@ -112,13 +114,12 @@ export function StockListPage() {
       {/* ── Header ── */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
         <div className="flex items-center gap-3">
-          <button
-            onClick={() => navigate('/salon')}
-            aria-label={t('back')}
+          <BackButton
+            ownerTarget="/salon"
+            salonEmployeeTarget="/employee-home"
+            fallback="/salon"
             className="w-11 h-11 rounded-2xl flex items-center justify-center text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 border border-gray-200 dark:border-gray-700 transition-colors shrink-0"
-          >
-            <ArrowLeft size={22} />
-          </button>
+          />
           <div>
             <div className="flex items-center gap-2.5">
               <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-pink-100 dark:bg-pink-900/60 text-pink-700 dark:text-pink-300 flex items-center justify-center border-2 border-pink-200 dark:border-pink-700 shrink-0">

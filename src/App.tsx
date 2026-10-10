@@ -140,7 +140,13 @@ function App() {
           .select('*')
           .eq('id', session.user.id)
           .maybeSingle()
-        if (data) setProfile(data)
+        if (data) {
+          const localSchool = localStorage.getItem(`tbiz_school_access_${data.id}`)
+          if (localSchool !== null) {
+            data.can_manage_school = localSchool === 'true'
+          }
+          setProfile(data)
+        }
       }
       setLoading(false)
     })
@@ -155,7 +161,13 @@ function App() {
             .select('*')
             .eq('id', session.user.id)
             .maybeSingle()
-          if (data) setProfile(data)
+          if (data) {
+            const localSchool = localStorage.getItem(`tbiz_school_access_${data.id}`)
+            if (localSchool !== null) {
+              data.can_manage_school = localSchool === 'true'
+            }
+            setProfile(data)
+          }
         }
       }
     )

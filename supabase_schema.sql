@@ -231,13 +231,18 @@ returns uuid language sql security definer as $$
   select employee_id from public.profiles where id = auth.uid();
 $$;
 
--- Helper: check if current user can manage stock (owner or authorized salon employee)
+-- Helper: check if current user can manage stock (owner, school employee, or authorized salon employee)
 create or replace function public.can_manage_stock()
 returns boolean language sql security definer as $$
   select exists (
     select 1 from public.profiles
     where id = auth.uid()
-      and (role = 'owner' or (role = 'salon_employee' and can_manage_stock = true))
+      and (
+        role = 'owner'
+        or role = 'school_employee'
+        or (role = 'salon_employee' and can_manage_stock = true)
+        or (role = 'salon_employee' and can_manage_school = true)
+      )
   );
 $$;
 

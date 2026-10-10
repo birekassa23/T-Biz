@@ -1,10 +1,18 @@
-import { useState } from 'react'
+import { useState, useMemo } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { ArrowLeft, Banknote, CheckCircle, AlertTriangle, Pencil, X, Save } from 'lucide-react'
-import { useStudent, usePayments, useUpdateStudent } from '../../hooks/useData'
+import { Banknote, CheckCircle, AlertTriangle, Pencil, X, Save, User } from 'lucide-react'
+import {
+  useStudent,
+  usePayments,
+  useUpdateStudent,
+  useAllProfiles,
+  getStudentActionInfo,
+  getPaymentPerformer,
+} from '../../hooks/useData'
 import { useAuthStore } from '../../stores'
 import { LoadingScreen, ErrorMsg, Spinner } from '../../components/shared/Feedback'
+import { BackButton } from '../../components/shared/BackButton'
 
 export function StudentDetailPage() {
   const { t } = useTranslation()
@@ -12,7 +20,19 @@ export function StudentDetailPage() {
   const { profile } = useAuthStore()
   const { data: student, isLoading: sLoading, error: sError } = useStudent(id!)
   const { data: payments = [], isLoading: pLoading } = usePayments(id!)
+  const { data: profiles = [] } = useAllProfiles()
   const updateStudent = useUpdateStudent()
+
+  const profileMap = useMemo(() => {
+    const map = new Map<string, string>()
+    for (const p of profiles) {
+      if (p.id && p.full_name) map.set(p.id, p.full_name)
+    }
+    return map
+  }, [profiles])
+
+  const studentMeta = useMemo(() => (id ? getStudentActionInfo(id) : {}), [id])
+  const updaterName = student?.updated_by ? profileMap.get(student.updated_by) : undefined
 
   // ── Edit state ────────────────────────────────────────────
   const [editing, setEditing] = useState(false)
@@ -65,13 +85,11 @@ export function StudentDetailPage() {
 
       {/* ── Header ── */}
       <div className="flex items-center gap-2 sm:gap-3">
-        <Link
-          to={`/school/${type}/students`}
-          aria-label="Back to students list"
-          className="min-w-[44px] min-h-[44px] flex items-center justify-center hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg -ml-1 text-gray-700 dark:text-gray-200"
-        >
-          <ArrowLeft size={20} />
-        </Link>
+        <BackButton
+          ownerTarget={`/school/${type || 'computer'}/students`}
+          schoolEmployeeTarget={`/school/${type || 'computer'}/students`}
+          fallback={`/school/${type || 'computer'}/students`}
+        />
         <h1 className="page-title flex-1 truncate text-lg sm:text-xl">{student.full_name}</h1>
         {!editing && (
           <button
@@ -243,12 +261,22 @@ export function StudentDetailPage() {
             )}
           </div>
 
-          {/* Update metadata */}
-          {student.updated_at && (
-            <p className="text-xs text-gray-400 dark:text-gray-500 pt-2 border-t border-gray-100 dark:border-gray-700">
-              {t('lastUpdated')}: {new Date(student.updated_at).toLocaleDateString()}
-            </p>
-          )}
+          {/* Registration & Update attribution */}
+          <div className="pt-3 border-t border-gray-100 dark:border-gray-700 flex flex-wrap items-center gap-2.5 text-xs">
+            <span className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-blue-50 dark:bg-blue-950/60 text-blue-900 dark:text-blue-200 border border-blue-200 dark:border-blue-800 font-bold shadow-2xs">
+              <User size={12} className="text-blue-600 dark:text-blue-400 shrink-0" />
+              <span className="text-gray-500 dark:text-gray-400 font-semibold">Registered by:</span>
+              <span className="font-black">{studentMeta.registered_by || updaterName || t('staff', 'Staff')}</span>
+            </span>
+            {student.updated_at && (
+              <span className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-gray-100 dark:bg-gray-800 text-gray-800 dark:text-gray-200 border border-gray-200 dark:border-gray-700 font-bold shadow-2xs">
+                <User size={12} className="text-gray-500 shrink-0" />
+                <span className="text-gray-500 dark:text-gray-400 font-semibold">Updated by:</span>
+                <span className="font-black">{studentMeta.updated_by || updaterName || t('staff', 'Staff')}</span>
+                <span className="text-[11px] font-normal text-gray-400">({new Date(student.updated_at).toLocaleDateString()})</span>
+              </span>
+            )}
+          </div>
         </div>
       )}
 
@@ -286,22 +314,32 @@ export function StudentDetailPage() {
           ? <p className="text-gray-500 dark:text-gray-400 text-base text-center py-8 font-medium">{t('noPayments')}</p>
           : (
             <div className="space-y-2">
-              {payments.map((p) => (
-                <div key={p.id} className="card flex items-center gap-3 p-3 sm:p-4">
-                  <div className="w-10 h-10 rounded-full bg-green-100 dark:bg-green-950/40 flex items-center justify-center shrink-0">
-                    <Banknote size={18} className="text-green-600 dark:text-green-400" />
+              {payments.map((p) => {
+                const recordedBy = getPaymentPerformer(p.id) || t('staff', 'Staff')
+                return (
+                  <div key={p.id} className="card flex items-center gap-3 p-3 sm:p-4">
+                    <div className="w-10 h-10 rounded-full bg-green-100 dark:bg-green-950/40 flex items-center justify-center shrink-0">
+                      <Banknote size={18} className="text-green-600 dark:text-green-400" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-1.5 flex-wrap mb-0.5">
+                        <span className="text-[11px] font-bold text-emerald-700 dark:text-emerald-300 flex items-center gap-1">
+                          <User size={11} className="shrink-0" />
+                          <span className="text-gray-500 dark:text-gray-400 font-semibold">Recorded by:</span>
+                          <span className="font-black text-emerald-900 dark:text-emerald-200">{recordedBy}</span>
+                        </span>
+                      </div>
+                      <p className="font-bold text-base sm:text-lg text-gray-800 dark:text-gray-100">ETB {p.amount.toLocaleString()}</p>
+                      <p className="text-xs sm:text-sm text-gray-600 dark:text-gray-400 font-medium">
+                        For: {p.month_paid_for} · Paid: {p.payment_date}
+                      </p>
+                    </div>
+                    {p.notes && (
+                      <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 max-w-[120px] truncate">{p.notes}</p>
+                    )}
                   </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="font-bold text-base sm:text-lg text-gray-800 dark:text-gray-100">ETB {p.amount.toLocaleString()}</p>
-                    <p className="text-xs sm:text-sm text-gray-600 dark:text-gray-400 font-medium">
-                      For: {p.month_paid_for} · Paid: {p.payment_date}
-                    </p>
-                  </div>
-                  {p.notes && (
-                    <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 max-w-[120px] truncate">{p.notes}</p>
-                  )}
-                </div>
-              ))}
+                )
+              })}
             </div>
           )
         }

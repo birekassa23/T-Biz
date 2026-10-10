@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useForm } from 'react-hook-form'
-import { ArrowLeft, Package, GraduationCap } from 'lucide-react'
+import { Package, GraduationCap } from 'lucide-react'
 import {
   useEmployee,
   useAddEmployee,
@@ -12,6 +12,7 @@ import {
   useToggleSchoolAccess,
 } from '../../hooks/useData'
 import { Spinner, LoadingScreen } from '../../components/shared/Feedback'
+import { BackButton } from '../../components/shared/BackButton'
 
 interface FormData {
   full_name: string
@@ -93,13 +94,12 @@ export function EmployeeFormPage() {
   return (
     <div className="max-w-xl mx-auto space-y-4 pb-8">
       <div className="flex items-center gap-3">
-        <button
-          onClick={() => navigate(-1)}
+        <BackButton
+          ownerTarget="/salon/employees"
+          salonEmployeeTarget="/salon/employees"
+          fallback="/salon/employees"
           className="p-2 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg min-w-[44px] min-h-[44px] flex items-center justify-center transition-colors"
-          aria-label="Back"
-        >
-          <ArrowLeft size={20} />
-        </button>
+        />
         <h1 className="page-title truncate">{isEdit ? t('edit') : t('addEmployee')}</h1>
       </div>
 

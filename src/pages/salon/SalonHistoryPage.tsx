@@ -12,7 +12,6 @@ import {
   LabelList,
 } from 'recharts'
 import {
-  ArrowLeft,
   Scissors,
   Package,
   CalendarDays,
@@ -28,9 +27,10 @@ import {
   ChevronRight,
   BarChart2,
 } from 'lucide-react'
-import { useSalonHistory, useStock, useStockUsageByIncome, type IncomeWithEmployee } from '../../hooks/useData'
+import { useSalonHistory, useStock, useStockUsageByIncome, useStockTransactions, parseStockActionInfo, type IncomeWithEmployee } from '../../hooks/useData'
 import { useAuthStore, useThemeStore } from '../../stores'
 import { LoadingScreen, ErrorMsg, EmptyState, Spinner } from '../../components/shared/Feedback'
+import { BackButton } from '../../components/shared/BackButton'
 
 const SHORT_MONTH = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 
@@ -252,6 +252,15 @@ export function SalonHistoryPage() {
   // ── Queries ───────────────────────────────────────────────
   const { data: entries = [], isLoading: hLoading, error: hError, refetch: hRefetch } = useSalonHistory(employeeId)
   const { data: stockItems = [], isLoading: sLoading, error: sError, refetch: sRefetch } = useStock()
+  const { data: allStockTransactions = [] } = useStockTransactions()
+
+  const salonStockTransactions = useMemo(() => {
+    return allStockTransactions.filter((st) => {
+      const rawItem = Array.isArray(st.stock_items) ? st.stock_items[0] : st.stock_items
+      const name = rawItem?.name || st.itemName || ''
+      return !name.toLowerCase().includes('[school')
+    })
+  }, [allStockTransactions])
 
   // ── State ─────────────────────────────────────────────────
   const [activeTab, setActiveTab] = useState<'all' | 'income' | 'stock'>('all')
@@ -333,13 +342,12 @@ export function SalonHistoryPage() {
       {/* ── Header ── */}
       <div className="flex items-center justify-between gap-3 pt-1">
         <div className="flex items-center gap-3">
-          <button
-            onClick={() => navigate('/salon')}
-            aria-label={t('back')}
+          <BackButton
+            ownerTarget="/salon"
+            salonEmployeeTarget="/employee-home"
+            fallback="/salon"
             className="w-11 h-11 rounded-2xl flex items-center justify-center text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 border border-gray-200 dark:border-gray-700 transition-colors shrink-0"
-          >
-            <ArrowLeft size={22} />
-          </button>
+          />
           <div className="flex items-center gap-2.5">
             <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-pink-100 dark:bg-pink-900/60 text-pink-700 dark:text-pink-300 flex items-center justify-center border-2 border-pink-200 dark:border-pink-700 shrink-0">
               <BarChart2 size={22} />
@@ -636,6 +644,99 @@ export function SalonHistoryPage() {
       )}
 
       {/* ══════════════════════════════════════════════════════════
+          SECTION 2b: STOCK MANAGEMENT ACTIVITY LOGS
+          ══════════════════════════════════════════════════════════ */}
+      {(activeTab === 'all' || activeTab === 'stock') && (
+        <div className="card space-y-4 p-4 sm:p-6 rounded-3xl border border-purple-100 dark:border-purple-900/40 bg-white dark:bg-gray-800">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <div className="w-8 h-8 rounded-xl bg-purple-100 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300 flex items-center justify-center">
+                <Package size={18} />
+              </div>
+              <div>
+                <h3 className="font-black text-gray-900 dark:text-white text-base sm:text-lg">
+                  Stock Management Activity Logs
+                </h3>
+                <p className="text-xs text-gray-500 dark:text-gray-400 font-semibold">
+                  Employee restocks, adjustments, and supply additions
+                </p>
+              </div>
+            </div>
+            <button
+              onClick={() => navigate('/salon/stock')}
+              className="text-xs font-bold text-purple-700 dark:text-purple-300 hover:text-purple-900 dark:hover:text-purple-100 flex items-center gap-1 self-start sm:self-auto cursor-pointer"
+            >
+              <span>{t('manageStock', 'Manage Stock')}</span>
+              <ChevronRight size={14} />
+            </button>
+          </div>
+
+          {salonStockTransactions.length === 0 ? (
+            <div className="p-6 text-center rounded-2xl bg-gray-50 dark:bg-gray-900/40 border border-gray-100 dark:border-gray-800">
+              <p className="text-gray-500 dark:text-gray-400 text-xs sm:text-sm font-bold">
+                📋 No stock management activities recorded yet
+              </p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
+              {salonStockTransactions.slice(0, 30).map((st) => {
+                const rawItem = Array.isArray(st.stock_items) ? st.stock_items[0] : st.stock_items
+                const itemName = rawItem?.name || st.itemName || 'Stock Item'
+                const itemUnit = rawItem?.unit || st.itemUnit || 'pcs'
+                const performer = st.performerName || t('staff', 'Staff')
+                const actionInfo = parseStockActionInfo(st.notes, st.quantity_added, performer)
+                const dateStr = st.created_at ? st.created_at.split('T')[0] : ''
+                const timeStr = st.created_at ? new Date(st.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''
+
+                return (
+                  <div
+                    key={st.id}
+                    className="p-3.5 rounded-2xl bg-purple-50/40 dark:bg-purple-950/20 border border-purple-100 dark:border-purple-900/40 flex items-start justify-between gap-3 hover:border-purple-300 dark:hover:border-purple-700 transition-colors"
+                  >
+                    <div className="flex items-start gap-3 min-w-0">
+                      <div className="w-9 h-9 rounded-xl bg-purple-100 dark:bg-purple-900/60 text-purple-700 dark:text-purple-300 flex items-center justify-center shrink-0 mt-0.5">
+                        <Package size={17} />
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-xs font-bold text-purple-700 dark:text-purple-400 flex items-center gap-1 truncate mb-0.5">
+                          <User size={12} />
+                          <span className="font-semibold text-gray-500 dark:text-gray-400">{actionInfo.verb}:</span>
+                          <span className="font-black text-purple-900 dark:text-purple-200">{actionInfo.performer}</span>
+                        </p>
+                        <p className="font-black text-gray-900 dark:text-white text-sm sm:text-base truncate">
+                          {itemName}
+                        </p>
+                        {st.notes && (
+                          <p className="text-xs text-gray-500 dark:text-gray-400 truncate mt-0.5 font-medium">
+                            {st.notes}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="text-right shrink-0 flex flex-col items-end gap-1">
+                      <span
+                        className={`text-xs font-black px-2 py-0.5 rounded-lg border whitespace-nowrap ${
+                          st.quantity_added >= 0
+                            ? 'bg-purple-100 dark:bg-purple-950 text-purple-800 dark:text-purple-300 border-purple-300 dark:border-purple-700'
+                            : 'bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 border-amber-300 dark:border-amber-700'
+                        }`}
+                      >
+                        {st.quantity_added >= 0 ? `+${st.quantity_added}` : st.quantity_added} {itemUnit}
+                      </span>
+                      <span className="text-[11px] font-semibold text-gray-500 dark:text-gray-400">
+                        {dateStr} {timeStr ? `· ${timeStr}` : ''}
+                      </span>
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* ══════════════════════════════════════════════════════════
           SECTION 3: DAILY INCOME COLLECTION LOGS BY MONTH
           ══════════════════════════════════════════════════════════ */}
       {(activeTab === 'all' || activeTab === 'income') && (
@@ -689,11 +790,12 @@ export function SalonHistoryPage() {
                             <Scissors size={18} />
                           </div>
                           <div className="flex-1 min-w-0">
-                            {/* Show employee name for owner view */}
-                            {profile?.role === 'owner' && entry.employees && (
+                            {/* Show Collected by */}
+                            {entry.employees && (
                               <p className="text-xs font-bold text-pink-700 dark:text-pink-400 truncate mb-0.5 flex items-center gap-1">
-                                <User size={12} />
-                                <span>{entry.employees.full_name}</span>
+                                <User size={12} className="shrink-0" />
+                                <span className="font-semibold text-gray-500 dark:text-gray-400">Collected by:</span>
+                                <span className="font-black text-pink-900 dark:text-pink-200">{entry.employees.full_name}</span>
                               </p>
                             )}
                             <p className="font-black text-gray-900 dark:text-white text-base">

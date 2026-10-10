@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useForm } from 'react-hook-form'
-import { ArrowLeft, Monitor, Music, School, Sparkles } from 'lucide-react'
+import { Monitor, Music, School, Sparkles } from 'lucide-react'
 import { useSchoolStockItem, useAddSchoolStock, useUpdateSchoolStock } from '../../hooks/useData'
 import { Spinner, LoadingScreen } from '../../components/shared/Feedback'
+import { BackButton } from '../../components/shared/BackButton'
 import type { SchoolStockCategory } from '../../types'
 
 const UNITS = ['pcs', 'sets', 'reams', 'packs', 'boxes', 'meters', 'bottle']
@@ -46,6 +47,9 @@ interface FormData {
 export function SchoolStockFormPage() {
   const { t } = useTranslation()
   const { id } = useParams<{ id?: string }>()
+  const [searchParams] = useSearchParams()
+  const initialName = searchParams.get('name')
+  const initialCat = searchParams.get('category') as SchoolStockCategory | null
   const navigate = useNavigate()
   const isEdit = !!id
 
@@ -53,7 +57,9 @@ export function SchoolStockFormPage() {
   const addStock = useAddSchoolStock()
   const updateStock = useUpdateSchoolStock()
 
-  const [selectedCat, setSelectedCat] = useState<SchoolStockCategory>('computer')
+  const [selectedCat, setSelectedCat] = useState<SchoolStockCategory>(
+    initialCat && ['computer', 'music', 'general'].includes(initialCat) ? initialCat : 'computer'
+  )
 
   const {
     register,
@@ -63,7 +69,8 @@ export function SchoolStockFormPage() {
     formState: { errors, isSubmitting },
   } = useForm<FormData>({
     defaultValues: {
-      category: 'computer',
+      displayName: initialName || '',
+      category: initialCat && ['computer', 'music', 'general'].includes(initialCat) ? initialCat : 'computer',
       unit: 'pcs',
       quantity: 1,
       low_stock_threshold: 3,
@@ -80,8 +87,16 @@ export function SchoolStockFormPage() {
         unit: existing.unit,
         low_stock_threshold: existing.low_stock_threshold,
       })
+    } else if (!isEdit) {
+      if (initialName) {
+        setValue('displayName', initialName, { shouldValidate: true })
+      }
+      if (initialCat && ['computer', 'music', 'general'].includes(initialCat)) {
+        setSelectedCat(initialCat)
+        setValue('category', initialCat)
+      }
     }
-  }, [existing, reset])
+  }, [existing, isEdit, initialName, initialCat, reset, setValue])
 
   const handleCategoryChange = (cat: SchoolStockCategory) => {
     setSelectedCat(cat)
@@ -93,21 +108,25 @@ export function SchoolStockFormPage() {
   }
 
   const onSubmit = async (data: FormData) => {
-    const payload = {
-      displayName: data.displayName.trim(),
-      category: data.category,
-      quantity: Number(data.quantity),
-      unit: data.unit,
-      low_stock_threshold: Number(data.low_stock_threshold),
-    }
+    try {
+      const payload = {
+        displayName: data.displayName.trim(),
+        category: data.category,
+        quantity: Number(data.quantity),
+        unit: data.unit,
+        low_stock_threshold: Number(data.low_stock_threshold),
+      }
 
-    if (isEdit && id) {
-      await updateStock.mutateAsync({ id, ...payload })
-    } else {
-      await addStock.mutateAsync(payload)
-    }
+      if (isEdit && id) {
+        await updateStock.mutateAsync({ id, ...payload })
+      } else {
+        await addStock.mutateAsync(payload)
+      }
 
-    navigate('/school/stock')
+      navigate('/school/stock')
+    } catch (err: any) {
+      console.error('Failed to save stock item:', err)
+    }
   }
 
   if (isEdit && isLoading) return <LoadingScreen />
@@ -116,13 +135,12 @@ export function SchoolStockFormPage() {
     <div className="max-w-xl mx-auto space-y-4 pb-12">
       {/* ── Top Bar ── */}
       <div className="flex items-center gap-3">
-        <button
-          onClick={() => navigate('/school/stock')}
+        <BackButton
+          ownerTarget="/school/stock"
+          schoolEmployeeTarget="/school/stock"
+          fallback="/school/stock"
           className="p-2 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg min-w-[44px] min-h-[44px] flex items-center justify-center transition-colors"
-          aria-label="Back"
-        >
-          <ArrowLeft size={20} />
-        </button>
+        />
         <h1 className="page-title truncate">
           {isEdit ? t('editSchoolStock') : t('addSchoolStock')}
         </h1>

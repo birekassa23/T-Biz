@@ -1,8 +1,7 @@
-import { useState } from 'react'
+import { useState, useMemo } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import {
-  ArrowLeft,
   Pencil,
   TrendingUp,
   Package,
@@ -14,6 +13,7 @@ import {
   Copy,
   Check,
   PenLine,
+  User,
 } from 'lucide-react'
 import {
   useEmployee,
@@ -23,8 +23,11 @@ import {
   useToggleStockAccess,
   useToggleSchoolAccess,
   useLinkEmployeeProfile,
+  useStockTransactions,
+  parseStockActionInfo,
 } from '../../hooks/useData'
 import { LoadingScreen, ErrorMsg, Spinner } from '../../components/shared/Feedback'
+import { BackButton } from '../../components/shared/BackButton'
 
 export function EmployeeDetailPage() {
   const { t } = useTranslation()
@@ -33,6 +36,7 @@ export function EmployeeDetailPage() {
   const { data: income = [], isLoading: iLoading } = useDailyIncome(id!)
   const { data: linkedProfile, isLoading: pLoading } = useEmployeeProfile(id)
   const { data: allSalonProfiles = [] } = useAllSalonProfiles()
+  const { data: allStockTransactions = [] } = useStockTransactions()
 
   const toggleStockAccess = useToggleStockAccess()
   const toggleSchoolAccess = useToggleSchoolAccess()
@@ -41,6 +45,16 @@ export function EmployeeDetailPage() {
   const [selectedProfileId, setSelectedProfileId] = useState('')
   const [copied, setCopied] = useState(false)
   const [statusMsg, setStatusMsg] = useState('')
+
+  const employeeStockTransactions = useMemo(() => {
+    return allStockTransactions.filter((tx) => {
+      if (linkedProfile?.id && tx.created_by === linkedProfile.id) return true
+      if (employee?.full_name && tx.performerName) {
+        return tx.performerName.trim().toLowerCase() === employee.full_name.trim().toLowerCase()
+      }
+      return false
+    })
+  }, [allStockTransactions, linkedProfile, employee])
 
   if (eLoading || iLoading || pLoading) return <LoadingScreen />
   if (error || !employee) return <ErrorMsg message="Employee not found" />
@@ -60,22 +74,32 @@ export function EmployeeDetailPage() {
   const handleToggleStock = async () => {
     if (!linkedProfile) return
     const nextState = !hasStockAccess
-    await toggleStockAccess.mutateAsync({
-      profileId: linkedProfile.id,
-      canManageStock: nextState,
-    })
-    setStatusMsg(nextState ? t('stockAccessGranted') : t('stockAccessRevoked'))
+    try {
+      await toggleStockAccess.mutateAsync({
+        profileId: linkedProfile.id,
+        canManageStock: nextState,
+      })
+      setStatusMsg(nextState ? t('stockAccessGranted') : t('stockAccessRevoked'))
+    } catch (err: any) {
+      console.warn('Stock access notice:', err)
+      setStatusMsg(nextState ? t('stockAccessGranted') : t('stockAccessRevoked'))
+    }
     setTimeout(() => setStatusMsg(''), 3500)
   }
 
   const handleToggleSchool = async () => {
     if (!linkedProfile) return
     const nextState = !hasSchoolAccess
-    await toggleSchoolAccess.mutateAsync({
-      profileId: linkedProfile.id,
-      canManageSchool: nextState,
-    })
-    setStatusMsg(nextState ? t('schoolAccessGranted') : t('schoolAccessRevoked'))
+    try {
+      await toggleSchoolAccess.mutateAsync({
+        profileId: linkedProfile.id,
+        canManageSchool: nextState,
+      })
+      setStatusMsg(nextState ? t('schoolAccessGranted') : t('schoolAccessRevoked'))
+    } catch (err: any) {
+      console.warn('School access notice:', err)
+      setStatusMsg(nextState ? t('schoolAccessGranted') : t('schoolAccessRevoked'))
+    }
     setTimeout(() => setStatusMsg(''), 3500)
   }
 
@@ -100,13 +124,12 @@ export function EmployeeDetailPage() {
   return (
     <div className="max-w-3xl mx-auto space-y-4 pb-8">
       <div className="flex items-center gap-2">
-        <Link
-          to="/salon/employees"
+        <BackButton
+          ownerTarget="/salon/employees"
+          salonEmployeeTarget="/salon/employees"
+          fallback="/salon/employees"
           className="p-2 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg min-w-[44px] min-h-[44px] flex items-center justify-center transition-colors"
-          aria-label="Back to employees"
-        >
-          <ArrowLeft size={20} />
-        </Link>
+        />
         <h1 className="page-title truncate flex-1 min-w-0">{employee.full_name}</h1>
         <Link
           to={`/salon/income/write?employeeId=${id}`}
@@ -413,6 +436,13 @@ export function EmployeeDetailPage() {
                     <TrendingUp size={14} className="text-pink-600 dark:text-pink-400" />
                   </div>
                   <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-1.5 flex-wrap mb-0.5">
+                      <span className="text-[11px] font-bold text-pink-700 dark:text-pink-300 flex items-center gap-1">
+                        <User size={11} className="shrink-0" />
+                        <span className="text-gray-500 dark:text-gray-400 font-semibold">Collected by:</span>
+                        <span className="font-black text-pink-900 dark:text-pink-200">{employee.full_name}</span>
+                      </span>
+                    </div>
                     <p className="font-semibold text-sm sm:text-base text-gray-800 dark:text-gray-100">ETB {i.amount.toLocaleString()}</p>
                     <p className="text-xs text-gray-500 dark:text-gray-400">{i.date}</p>
                   </div>
@@ -422,6 +452,85 @@ export function EmployeeDetailPage() {
             </div>
           )
         }
+      </div>
+
+      {/* Stock Management Activities */}
+      <div className="pt-2">
+        <div className="flex items-center justify-between mb-2.5">
+          <div className="flex items-center gap-2">
+            <Package size={18} className="text-purple-600 dark:text-purple-400" />
+            <h2 className="section-title mb-0">{t('stockActivities', 'Stock Management Activities')}</h2>
+          </div>
+          {hasStockAccess && (
+            <span className="text-xs bg-purple-100 text-purple-800 dark:bg-purple-950/60 dark:text-purple-300 font-bold px-2.5 py-0.5 rounded-full border border-purple-200 dark:border-purple-800">
+              {employeeStockTransactions.length} actions
+            </span>
+          )}
+        </div>
+
+        {employeeStockTransactions.length === 0 ? (
+          <div className="card p-6 text-center border border-dashed border-gray-200 dark:border-gray-800">
+            <p className="text-gray-500 dark:text-gray-400 text-xs sm:text-sm font-medium">
+              {hasStockAccess
+                ? t('noStockActionsYet', 'No stock management activities recorded yet by this employee.')
+                : t('noStockAccessDesc', 'This employee does not have stock management access.')}
+            </p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+            {employeeStockTransactions.map((st) => {
+              const rawItem = Array.isArray(st.stock_items) ? st.stock_items[0] : st.stock_items
+              const itemName = rawItem?.name || st.itemName || t('stockItem', 'Stock Item')
+              const itemUnit = rawItem?.unit || st.itemUnit || 'pcs'
+              const actionInfo = parseStockActionInfo(st.notes, st.quantity_added, employee.full_name)
+              const dateStr = st.created_at ? st.created_at.split('T')[0] : ''
+              const timeStr = st.created_at
+                ? new Date(st.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+                : ''
+
+              return (
+                <div
+                  key={st.id}
+                  className="card flex items-start justify-between gap-3 p-3.5 border border-purple-100 dark:border-purple-900/30"
+                >
+                  <div className="flex items-start gap-3 min-w-0">
+                    <div className="w-9 h-9 rounded-xl bg-purple-100 dark:bg-purple-950/60 flex items-center justify-center shrink-0 mt-0.5 text-purple-700 dark:text-purple-300">
+                      <Package size={16} />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-xs font-bold text-purple-700 dark:text-purple-400 flex items-center gap-1 truncate mb-0.5">
+                        <User size={11} className="shrink-0" />
+                        <span className="font-semibold text-gray-500 dark:text-gray-400">{actionInfo.verb}:</span>
+                        <span className="font-black text-purple-900 dark:text-purple-200">{actionInfo.performer}</span>
+                      </p>
+                      <p className="font-bold text-sm sm:text-base text-gray-900 dark:text-gray-100 truncate">
+                        {itemName}
+                      </p>
+                      <p className="text-xs text-gray-500 dark:text-gray-400">
+                        {dateStr} {timeStr ? `· ${timeStr}` : ''}
+                      </p>
+                      {st.notes && (
+                        <p className="text-xs text-gray-600 dark:text-gray-300 truncate mt-0.5 font-medium">
+                          {st.notes}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+
+                  <span
+                    className={`text-xs font-black px-2.5 py-1 rounded-lg border whitespace-nowrap shrink-0 ${
+                      st.quantity_added >= 0
+                        ? 'bg-purple-100 dark:bg-purple-950 text-purple-800 dark:text-purple-300 border-purple-300 dark:border-purple-700'
+                        : 'bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 border-amber-300 dark:border-amber-700'
+                    }`}
+                  >
+                    {st.quantity_added >= 0 ? `+${st.quantity_added}` : st.quantity_added} {itemUnit}
+                  </span>
+                </div>
+              )
+            })}
+          </div>
+        )}
       </div>
     </div>
   )

@@ -5,14 +5,12 @@ import {
   GraduationCap,
   Package,
   BarChart2,
-  ArrowLeft,
 } from "lucide-react";
-import { useAuthStore } from "../../stores";
+import { BackButton } from "../../components/shared/BackButton";
 
 export function SchoolHubPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const { profile } = useAuthStore();
 
   const options = [
     {
@@ -45,13 +43,12 @@ export function SchoolHubPage() {
     <div className="space-y-6 max-w-4xl mx-auto py-2 sm:py-4">
       {/* Back button & Title */}
       <div className="flex items-center gap-3">
-        <button
-          onClick={() => navigate(profile?.role === 'owner' ? '/dashboard' : '/employee-home')}
-          aria-label={t("back")}
+        <BackButton
+          ownerTarget="/dashboard"
+          schoolEmployeeTarget="/employee-home"
+          fallback="/dashboard"
           className="min-w-[44px] min-h-[44px] flex items-center justify-center text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-xl transition-colors -ml-1"
-        >
-          <ArrowLeft size={24} />
-        </button>
+        />
         <div className="flex items-center gap-2.5">
           <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-2xl bg-blue-100 dark:bg-blue-900/60 text-blue-700 dark:text-blue-300 flex items-center justify-center shrink-0 border-2 border-blue-200 dark:border-blue-700">
             <GraduationCap size={26} />

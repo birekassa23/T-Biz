@@ -1,10 +1,9 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import {
   Plus,
   Search,
-  ArrowLeft,
   Phone,
   Calendar,
   ChevronRight,
@@ -15,12 +14,12 @@ import {
 } from 'lucide-react'
 import { useSchoolEmployees } from '../../hooks/useData'
 import { LoadingScreen, ErrorMsg, EmptyState } from '../../components/shared/Feedback'
+import { BackButton } from '../../components/shared/BackButton'
 
 type FilterStatus = 'all' | 'active' | 'inactive'
 
 export function SchoolEmployeesPage() {
   const { t } = useTranslation()
-  const navigate = useNavigate()
   const [search, setSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState<FilterStatus>('all')
 
@@ -103,13 +102,11 @@ export function SchoolEmployeesPage() {
       {/* ── Header ── */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
         <div className="flex items-center gap-3">
-          <button
-            onClick={() => navigate('/school')}
-            aria-label={t('back')}
-            className="w-11 h-11 rounded-2xl flex items-center justify-center text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 border border-gray-200 dark:border-gray-700 transition-colors shrink-0"
-          >
-            <ArrowLeft size={22} />
-          </button>
+          <BackButton
+            ownerTarget="/school"
+            schoolEmployeeTarget="/employee-home"
+            fallback="/school"
+          />
           <div>
             <div className="flex items-center gap-2.5">
               <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-blue-100 dark:bg-blue-900/60 text-blue-700 dark:text-blue-300 flex items-center justify-center border-2 border-blue-200 dark:border-blue-700 shrink-0">

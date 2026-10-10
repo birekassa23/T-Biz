@@ -1,14 +1,12 @@
 import { useState, useEffect, useMemo } from 'react'
-import { useSearchParams, useNavigate, Link, Navigate } from 'react-router-dom'
+import { useSearchParams, Link, Navigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import {
-  ArrowLeft,
   Plus,
   Trash2,
   PenLine,
   Package,
   Calendar,
-  TrendingUp,
   User,
   Sparkles,
   ChevronDown,
@@ -24,12 +22,30 @@ import {
 } from '../../hooks/useData'
 import type { UsedMaterialInput } from '../../hooks/useData'
 import { Spinner, LoadingScreen, EmptyState } from '../../components/shared/Feedback'
+import { BackButton } from '../../components/shared/BackButton'
 
 const AMOUNT_PRESETS = [50, 100, 200, 300, 500, 1000]
 
+function getLocalTodayStr(): string {
+  const d = new Date()
+  const year = d.getFullYear()
+  const month = String(d.getMonth() + 1).padStart(2, '0')
+  const day = String(d.getDate()).padStart(2, '0')
+  return `${year}-${month}-${day}`
+}
+
+function formatDDMMYYYY(dateStr: string): string {
+  if (!dateStr) return ''
+  const parts = dateStr.split('-')
+  if (parts.length === 3) {
+    const [y, m, d] = parts
+    return `${d}/${m}/${y}`
+  }
+  return dateStr
+}
+
 export function WriteDailyIncomePage() {
   const { t } = useTranslation()
-  const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
   const { profile } = useAuthStore()
 
@@ -77,34 +93,18 @@ export function WriteDailyIncomePage() {
     return employees.find((e) => e.id === selectedEmployeeId)
   }, [employees, selectedEmployeeId])
 
-  const now = new Date()
-  const todayStr = now.toISOString().split('T')[0]
-  const yesterdayDate = new Date(Date.now() - 86400000)
-  const yesterdayStr = yesterdayDate.toISOString().split('T')[0]
+  const todayStr = useMemo(() => getLocalTodayStr(), [])
 
-  const [date, setDate] = useState(todayStr)
+  // Always defaults to the current date
+  const [date, setDate] = useState<string>(getLocalTodayStr)
+
+  useEffect(() => {
+    setDate(getLocalTodayStr())
+  }, [])
   const [amount, setAmount] = useState('')
   const [notes, setNotes] = useState('')
   const [materials, setMaterials] = useState<UsedMaterialInput[]>([])
   const [success, setSuccess] = useState(false)
-
-  // Calculations for selected employee
-  const monthIncome = useMemo(() => {
-    return income.filter((i) => {
-      const d = new Date(i.date)
-      return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth()
-    })
-  }, [income, now])
-
-  const monthTotal = useMemo(() => {
-    return monthIncome.reduce((s, i) => s + i.amount, 0)
-  }, [monthIncome])
-
-  const todayTotal = useMemo(() => {
-    return income
-      .filter((i) => i.date === todayStr)
-      .reduce((s, i) => s + i.amount, 0)
-  }, [income, todayStr])
 
   // Quick preset handlers
   const handleAddPreset = (val: number) => {
@@ -146,14 +146,6 @@ export function WriteDailyIncomePage() {
     setMaterials((prev) => prev.filter((_, i) => i !== idx))
   }
 
-  const handleBack = () => {
-    if (window.history.length > 1) {
-      navigate(-1)
-    } else {
-      navigate(profile?.role === 'owner' ? '/salon' : '/employee-home')
-    }
-  }
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!selectedEmployeeId) {
@@ -185,6 +177,7 @@ export function WriteDailyIncomePage() {
     setAmount('')
     setNotes('')
     setMaterials([])
+    setDate(getLocalTodayStr())
     setSuccess(true)
     setTimeout(() => setSuccess(false), 3500)
   }
@@ -195,13 +188,12 @@ export function WriteDailyIncomePage() {
     return (
       <div className="max-w-xl mx-auto space-y-5 py-8">
         <div className="flex items-center gap-3">
-          <button
-            onClick={handleBack}
-            aria-label={t('back')}
+          <BackButton
+            ownerTarget="/salon"
+            salonEmployeeTarget="/employee-home"
+            fallback="/employee-home"
             className="w-11 h-11 rounded-2xl flex items-center justify-center text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 border border-gray-200 dark:border-gray-700 transition-colors shrink-0"
-          >
-            <ArrowLeft size={22} />
-          </button>
+          />
           <h1 className="text-2xl font-black text-gray-950 dark:text-white">
             {t('writeDailyIncome')}
           </h1>
@@ -228,13 +220,12 @@ export function WriteDailyIncomePage() {
     <div className="max-w-2xl mx-auto space-y-5 pb-12">
       {/* ── Header with Back Button ── */}
       <div className="flex items-center gap-3 pt-1">
-        <button
-          onClick={handleBack}
-          aria-label={t('back')}
+        <BackButton
+          ownerTarget="/salon"
+          salonEmployeeTarget="/employee-home"
+          fallback="/employee-home"
           className="w-11 h-11 rounded-2xl flex items-center justify-center text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 border border-gray-200 dark:border-gray-700 transition-colors shrink-0"
-        >
-          <ArrowLeft size={22} />
-        </button>
+        />
         <div className="min-w-0">
           <div className="flex items-center gap-2.5">
             <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-pink-100 dark:bg-pink-900/60 text-pink-700 dark:text-pink-300 flex items-center justify-center border-2 border-pink-200 dark:border-pink-700 shrink-0">
@@ -244,34 +235,11 @@ export function WriteDailyIncomePage() {
               {t('writeDailyIncome')}
             </h1>
           </div>
-          <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 font-medium truncate mt-0.5">
-            Beauty Salon · Record service earnings & supplies
-          </p>
         </div>
       </div>
 
-      {/* ── Employee Card / Selector ── */}
-      {profile?.role === 'salon_employee' && profile?.employee_id ? (
-        <div className="card p-4 sm:p-5 border-2 border-pink-200/90 dark:border-pink-900/60 bg-gradient-to-br from-pink-50/40 via-white to-purple-50/30 dark:from-gray-800 dark:via-gray-800 dark:to-pink-950/20 rounded-2xl flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="w-11 h-11 rounded-2xl bg-pink-100 dark:bg-pink-900/60 text-pink-700 dark:text-pink-300 font-black text-lg flex items-center justify-center shrink-0 border border-pink-200 dark:border-pink-700">
-              {(selectedEmployee?.full_name || profile.full_name || 'E').charAt(0)}
-            </div>
-            <div className="min-w-0">
-              <p className="text-xs font-bold uppercase tracking-wider text-pink-700 dark:text-pink-300">
-                {t('employee')}
-              </p>
-              <p className="text-base sm:text-lg font-black text-gray-900 dark:text-white truncate">
-                {selectedEmployee?.full_name || profile.full_name}
-              </p>
-            </div>
-          </div>
-          <span className="text-xs px-2.5 py-1 rounded-full font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300 inline-flex items-center gap-1.5 shrink-0 border border-emerald-200 dark:border-emerald-800">
-            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-            <span>{t('active')}</span>
-          </span>
-        </div>
-      ) : (
+      {/* ── Employee Selector (only if account is unlinked) ── */}
+      {!profile?.employee_id && (
         <div className="card p-4 sm:p-5 border-2 border-pink-200/90 dark:border-pink-900/60 bg-gradient-to-br from-pink-50/40 via-white to-purple-50/30 dark:from-gray-800 dark:via-gray-800 dark:to-pink-950/20 rounded-2xl space-y-3">
           <div className="flex items-center justify-between gap-2">
             <label className="text-xs sm:text-sm font-bold uppercase tracking-wider text-pink-700 dark:text-pink-300 flex items-center gap-1.5">
@@ -311,95 +279,33 @@ export function WriteDailyIncomePage() {
               <ChevronDown size={20} />
             </div>
           </div>
-
-          {selectedEmployee && (
-            <div className="flex items-center gap-3 pt-1 text-xs text-gray-600 dark:text-gray-300">
-              <div className="w-8 h-8 rounded-full bg-pink-500 text-white font-black text-xs flex items-center justify-center shrink-0">
-                {selectedEmployee.full_name.charAt(0)}
-              </div>
-              <p className="truncate font-medium">
-                Logging daily income for <span className="font-bold text-gray-900 dark:text-white">{selectedEmployee.full_name}</span>
-              </p>
-            </div>
-          )}
         </div>
       )}
 
-      {/* ── KPI Stats for Selected Employee ── */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3">
-        {/* Today's Total */}
-        <div className="card p-3.5 sm:p-4 border-l-4 border-pink-500 bg-white dark:bg-gray-800 rounded-2xl shadow-xs">
-          <div className="flex items-center gap-2 text-pink-600 dark:text-pink-400 mb-1">
-            <TrendingUp size={16} />
-            <span className="text-xs font-bold uppercase tracking-wider">{t('todayIncome')}</span>
-          </div>
-          <p className="text-xl sm:text-2xl font-black text-gray-950 dark:text-white truncate">
-            ETB {todayTotal.toLocaleString()}
-          </p>
-        </div>
-
-        {/* This Month's Total */}
-        <div className="card p-3.5 sm:p-4 border-l-4 border-purple-500 bg-white dark:bg-gray-800 rounded-2xl shadow-xs">
-          <div className="flex items-center gap-2 text-purple-600 dark:text-purple-400 mb-1">
-            <Calendar size={16} />
-            <span className="text-xs font-bold uppercase tracking-wider">{t('thisMonth')}</span>
-          </div>
-          <p className="text-xl sm:text-2xl font-black text-purple-700 dark:text-purple-300 truncate">
-            ETB {monthTotal.toLocaleString()}
-          </p>
-        </div>
-
-        {/* Month entries count */}
-        <div className="card p-3.5 sm:p-4 border-l-4 border-pink-500 bg-white dark:bg-gray-800 rounded-2xl shadow-xs col-span-2 sm:col-span-1">
-          <div className="flex items-center gap-2 text-pink-600 dark:text-pink-400 mb-1">
-            <PenLine size={16} />
-            <span className="text-xs font-bold uppercase tracking-wider">{t('entries')}</span>
-          </div>
-          <p className="text-xl sm:text-2xl font-black text-pink-700 dark:text-pink-300 truncate">
-            {monthIncome.length} <span className="text-xs font-semibold text-gray-500 dark:text-gray-400">{t('thisMonth')}</span>
-          </p>
-        </div>
-      </div>
-
       {/* ── Income Entry Form ── */}
       <form onSubmit={handleSubmit} className="card space-y-4 p-4 sm:p-6 border-2 border-gray-200 dark:border-gray-800 rounded-2xl shadow-sm">
-        {/* Date Row with Quick Picks */}
+        {/* Date Row (Read-only, Always Current Date) */}
         <div className="space-y-1.5">
           <div className="flex items-center justify-between">
             <label className="label mb-0">{t('paymentDate')}</label>
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() => setDate(todayStr)}
-                className={`text-xs px-2.5 py-1 rounded-lg font-bold transition-colors ${
-                  date === todayStr
-                    ? 'bg-pink-600 text-white'
-                    : 'bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-300'
-                }`}
-              >
-                {t('today')}
-              </button>
-              <button
-                type="button"
-                onClick={() => setDate(yesterdayStr)}
-                className={`text-xs px-2.5 py-1 rounded-lg font-bold transition-colors ${
-                  date === yesterdayStr
-                    ? 'bg-pink-600 text-white'
-                    : 'bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-300'
-                }`}
-              >
-                {t('yesterday')}
-              </button>
-            </div>
+            <span className="text-xs px-2.5 py-0.5 rounded-full font-bold bg-pink-100 text-pink-700 dark:bg-pink-950 dark:text-pink-300 border border-pink-200 dark:border-pink-800">
+              {t('today')}
+            </span>
           </div>
-          <input
-            type="date"
-            className="input min-h-[46px] font-semibold text-base"
-            value={date}
-            max={todayStr}
-            onChange={(e) => setDate(e.target.value)}
-            required
-          />
+          <div className="relative">
+            <input
+              type="text"
+              readOnly
+              value={formatDDMMYYYY(date || todayStr)}
+              className="input min-h-[46px] font-bold text-base bg-gray-50 dark:bg-gray-800 text-gray-800 dark:text-gray-200 border-2 border-gray-200 dark:border-gray-700 cursor-not-allowed select-none pr-10"
+              tabIndex={-1}
+              aria-label={t('paymentDate')}
+            />
+            <Calendar
+              size={18}
+              className="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400 dark:text-gray-500 pointer-events-none"
+            />
+          </div>
         </div>
 
         {/* Amount Input */}
@@ -631,6 +537,13 @@ export function WriteDailyIncomePage() {
                 className="card flex items-center justify-between gap-3 p-3.5 border-l-4 border-pink-400 hover:shadow-md transition-all"
               >
                 <div className="min-w-0">
+                  <div className="flex items-center gap-1.5 flex-wrap mb-0.5">
+                    <span className="text-[11px] font-bold text-pink-700 dark:text-pink-300 flex items-center gap-1">
+                      <User size={11} className="shrink-0" />
+                      <span className="text-gray-500 dark:text-gray-400 font-semibold">Collected by:</span>
+                      <span className="font-black text-pink-900 dark:text-pink-200">{selectedEmployee?.full_name || 'Stylist'}</span>
+                    </span>
+                  </div>
                   <p className="font-black text-gray-900 dark:text-white text-base truncate">
                     ETB {item.amount.toLocaleString()}
                   </p>

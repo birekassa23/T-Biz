@@ -1,8 +1,7 @@
 import { useState, useEffect } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import {
-  ArrowLeft,
   Plus,
   Trash2,
   AlertTriangle,
@@ -22,6 +21,8 @@ import {
   ArrowRight,
   TrendingDown,
   TrendingUp,
+  User,
+  Sparkles,
 } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 import {
@@ -29,14 +30,15 @@ import {
   useDeleteSchoolStock,
   useAdjustSchoolStock,
   useStockTransactions,
+  parseStockActionInfo,
 } from '../../hooks/useData'
 import { useAuthStore } from '../../stores'
-import { LoadingScreen, ErrorMsg, EmptyState, Spinner } from '../../components/shared/Feedback'
+import { LoadingScreen, ErrorMsg, Spinner } from '../../components/shared/Feedback'
+import { BackButton } from '../../components/shared/BackButton'
 import type { SchoolStockCategory, SchoolStockItem } from '../../types'
 
 export function SchoolStockListPage() {
   const { t } = useTranslation()
-  const navigate = useNavigate()
   const { profile, setProfile } = useAuthStore()
 
   // Re-sync latest permissions from DB on mount
@@ -47,23 +49,26 @@ export function SchoolStockListPage() {
         .select('can_manage_stock, can_manage_school')
         .eq('id', profile.id)
         .maybeSingle()
-        .then(({ data }) => {
-          if (
-            data &&
-            (data.can_manage_stock !== profile.can_manage_stock ||
-              data.can_manage_school !== profile.can_manage_school)
-          ) {
-            setProfile({
-              ...profile,
-              can_manage_stock: data.can_manage_stock,
-              can_manage_school: data.can_manage_school,
-            })
-          }
-        })
+        .then(
+          ({ data }) => {
+            if (data) {
+              setProfile({
+                ...profile,
+                can_manage_stock: data.can_manage_stock,
+                can_manage_school: data.can_manage_school,
+              })
+            }
+          },
+          () => {}
+        )
     }
   }, [profile?.id])
 
-  const canManage = profile?.role === 'owner' || !!profile?.can_manage_stock || !!profile?.can_manage_school
+  const canManage =
+    profile?.role === 'owner' ||
+    profile?.role === 'school_employee' ||
+    !!profile?.can_manage_stock ||
+    !!profile?.can_manage_school
 
   const [categoryFilter, setCategoryFilter] = useState<SchoolStockCategory | 'all'>('all')
   const [onlyLowStock, setOnlyLowStock] = useState(false)
@@ -132,6 +137,7 @@ export function SchoolStockListPage() {
   const computerCount = items.filter((i) => i.category === 'computer').length
   const musicCount = items.filter((i) => i.category === 'music').length
   const generalCount = items.filter((i) => i.category === 'general').length
+  const activeCategoriesCount = [computerCount, musicCount, generalCount].filter((c) => c > 0).length
 
   const getCategoryBadge = (cat: SchoolStockCategory) => {
     switch (cat) {
@@ -157,27 +163,25 @@ export function SchoolStockListPage() {
   }
 
   return (
-    <div className="max-w-5xl mx-auto space-y-5 pb-12">
+    <div className="max-w-5xl mx-auto space-y-4 sm:space-y-5 pb-12">
       {/* ── Header ── */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
-        <div className="flex items-center gap-3">
-          <button
-            onClick={() => navigate('/school')}
-            aria-label={t('back')}
-            className="w-11 h-11 rounded-2xl flex items-center justify-center text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 border border-gray-200 dark:border-gray-700 transition-colors shrink-0"
-          >
-            <ArrowLeft size={22} />
-          </button>
-          <div>
+        <div className="flex items-center gap-3 min-w-0">
+          <BackButton
+            ownerTarget="/school"
+            schoolEmployeeTarget="/employee-home"
+            fallback="/school"
+          />
+          <div className="min-w-0">
             <div className="flex items-center gap-2.5">
-              <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-blue-100 dark:bg-blue-900/60 text-blue-700 dark:text-blue-300 flex items-center justify-center border-2 border-blue-200 dark:border-blue-700 shrink-0">
+              <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-blue-100 dark:bg-blue-900/60 text-blue-700 dark:text-blue-300 flex items-center justify-center border-2 border-blue-200 dark:border-blue-700 shrink-0 shadow-2xs">
                 <Package size={22} />
               </div>
-              <h1 className="text-2xl sm:text-3xl font-black text-gray-950 dark:text-white tracking-tight">
+              <h1 className="text-xl sm:text-2xl md:text-3xl font-black text-gray-950 dark:text-white tracking-tight truncate">
                 {t('schoolStock')}
               </h1>
             </div>
-            <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 font-semibold mt-0.5">
+            <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 font-semibold mt-0.5 truncate">
               {t('schoolStockSubtitle')}
             </p>
           </div>
@@ -186,7 +190,7 @@ export function SchoolStockListPage() {
         {canManage && (
           <Link
             to="/school/stock/add"
-            className="btn-action bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white font-bold py-2.5 px-4 rounded-xl shadow-xs flex items-center justify-center gap-2 transition-all self-stretch sm:self-auto shrink-0"
+            className="btn-action bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white font-bold py-2.5 px-4 rounded-xl shadow-xs flex items-center justify-center gap-2 transition-all self-stretch sm:self-auto shrink-0 min-h-[44px]"
           >
             <Plus size={18} />
             <span>{t('addSchoolStock')}</span>
@@ -203,9 +207,9 @@ export function SchoolStockListPage() {
             setOnlyLowStock(false)
           }}
           className={`card p-3 sm:p-4 text-left transition-all hover:shadow-md border-2 ${
-            categoryFilter === 'all' && !onlyLowStock
+            categoryFilter === 'all' && !onlyLowStock && totalItemsCount > 0
               ? 'border-blue-500 bg-blue-50/40 dark:bg-blue-950/20'
-              : 'border-transparent'
+              : 'border-transparent hover:border-gray-200 dark:hover:border-gray-700'
           }`}
         >
           <div className="flex items-center justify-between">
@@ -230,11 +234,11 @@ export function SchoolStockListPage() {
             <span className="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">
               In Stock
             </span>
-            <div className="w-7 h-7 rounded-lg bg-blue-100 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 flex items-center justify-center">
+            <div className="w-7 h-7 rounded-lg bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 flex items-center justify-center">
               <CheckCircle2 size={15} />
             </div>
           </div>
-          <p className="text-2xl sm:text-3xl font-black text-blue-600 dark:text-blue-400 mt-1">
+          <p className="text-2xl sm:text-3xl font-black text-emerald-600 dark:text-emerald-400 mt-1">
             {totalUnitsSum}
           </p>
           <p className="text-[11px] text-gray-500 dark:text-gray-400 font-medium mt-0.5">
@@ -244,8 +248,9 @@ export function SchoolStockListPage() {
 
         {/* Low Stock Alert (Interactive Filter) */}
         <button
-          onClick={() => setOnlyLowStock(!onlyLowStock)}
-          className={`card p-3 sm:p-4 text-left transition-all border-2 ${
+          onClick={() => totalItemsCount > 0 && setOnlyLowStock(!onlyLowStock)}
+          disabled={totalItemsCount === 0}
+          className={`card p-3 sm:p-4 text-left transition-all border-2 disabled:opacity-80 ${
             onlyLowStock
               ? 'border-orange-500 bg-orange-50 dark:bg-orange-950/40 shadow-xs'
               : lowStockCount > 0
@@ -276,11 +281,11 @@ export function SchoolStockListPage() {
           >
             {lowStockCount}
           </p>
-          <p className="text-[11px] font-semibold mt-0.5 text-orange-700 dark:text-orange-400 flex items-center gap-1">
+          <p className="text-[11px] font-semibold mt-0.5 text-orange-700 dark:text-orange-400 flex items-center gap-1 truncate">
             {onlyLowStock
               ? 'Showing low only ✓'
               : outOfStockCount > 0
-              ? `${outOfStockCount} out of stock · Tap to filter`
+              ? `${outOfStockCount} out of stock`
               : lowStockCount > 0
               ? 'Tap to filter'
               : 'All sufficient'}
@@ -298,10 +303,12 @@ export function SchoolStockListPage() {
             </div>
           </div>
           <p className="text-2xl sm:text-3xl font-black text-purple-600 dark:text-purple-400 mt-1">
-            3
+            {totalItemsCount === 0 ? 0 : activeCategoriesCount}
           </p>
           <p className="text-[11px] text-gray-500 dark:text-gray-400 font-medium mt-0.5 truncate">
-            💻 {computerCount} · 🎵 {musicCount} · 🏫 {generalCount}
+            {totalItemsCount === 0
+              ? 'Computer · Music · General'
+              : `💻 ${computerCount} · 🎵 ${musicCount} · 🏫 ${generalCount}`}
           </p>
         </div>
       </div>
@@ -309,7 +316,7 @@ export function SchoolStockListPage() {
       {/* ── Filters & Search ── */}
       <div className="space-y-3">
         {/* Category Filter Chips */}
-        <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
+        <div className="flex items-center gap-2 overflow-x-auto pb-1.5 pt-0.5 px-0.5 no-scrollbar scroll-smooth">
           {(
             [
               { key: 'all', label: t('allCategories'), icon: Package, count: totalItemsCount },
@@ -324,7 +331,7 @@ export function SchoolStockListPage() {
               <button
                 key={cat.key}
                 onClick={() => setCategoryFilter(cat.key)}
-                className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition-all min-h-[42px] shrink-0 border ${
+                className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition-all min-h-[42px] shrink-0 border shadow-2xs active:scale-[0.98] ${
                   active
                     ? 'bg-blue-600 text-white border-blue-600 shadow-xs'
                     : 'bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700/70 border-gray-200 dark:border-gray-700'
@@ -333,9 +340,9 @@ export function SchoolStockListPage() {
                 <Icon size={16} />
                 <span>{cat.label}</span>
                 <span
-                  className={`text-[11px] px-1.5 py-0.2 rounded-full font-black ${
+                  className={`text-[11px] px-2 py-0.5 rounded-full font-black ${
                     active
-                      ? 'bg-blue-700 text-blue-100'
+                      ? 'bg-blue-700/80 text-white'
                       : 'bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300'
                   }`}
                 >
@@ -371,13 +378,141 @@ export function SchoolStockListPage() {
         </div>
       </div>
 
-      {/* ── Items Grid ── */}
+      {/* ── Items Grid or Refined Empty State ── */}
       {filtered.length === 0 ? (
-        <EmptyState
-          title={search ? `No items found matching "${search}"` : t('noData')}
-          icon="📦"
-          subtitle={canManage ? 'Tap "+ Add School Item" to register classroom supplies.' : undefined}
-        />
+        <div className="card p-6 sm:p-10 text-center border border-gray-200/90 dark:border-gray-800 bg-gradient-to-b from-white via-white to-gray-50/50 dark:from-gray-900 dark:via-gray-900 dark:to-gray-950/40 rounded-3xl shadow-xs">
+          {search ? (
+            <div className="max-w-md mx-auto space-y-4">
+              <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-gray-100 dark:bg-gray-800 text-gray-400 dark:text-gray-500 flex items-center justify-center mx-auto shadow-inner">
+                <Search size={28} />
+              </div>
+              <div>
+                <h3 className="text-base sm:text-lg font-bold text-gray-900 dark:text-gray-100">
+                  No supplies matching &ldquo;{search}&rdquo;
+                </h3>
+                <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 mt-1">
+                  Check your spelling or reset filters to see all supplies.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSearch('')}
+                className="btn-secondary px-5 py-2 text-xs sm:text-sm font-semibold rounded-xl inline-flex items-center gap-1.5"
+              >
+                <X size={15} /> Clear Search
+              </button>
+            </div>
+          ) : categoryFilter !== 'all' && totalItemsCount > 0 ? (
+            <div className="max-w-md mx-auto space-y-4">
+              <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-blue-100 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center mx-auto border border-blue-200 dark:border-blue-800">
+                {categoryFilter === 'computer' ? (
+                  <Monitor size={28} />
+                ) : categoryFilter === 'music' ? (
+                  <Music size={28} />
+                ) : (
+                  <School size={28} />
+                )}
+              </div>
+              <div>
+                <h3 className="text-base sm:text-lg font-bold text-gray-900 dark:text-gray-100">
+                  No {categoryFilter === 'computer' ? 'Computer Lab' : categoryFilter === 'music' ? 'Music School' : 'General'} supplies yet
+                </h3>
+                <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 mt-1">
+                  There are no tracked supplies in this category right now.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+                {canManage && (
+                  <Link
+                    to={`/school/stock/add?category=${categoryFilter}`}
+                    className="btn-primary bg-blue-600 hover:bg-blue-700 text-white font-bold px-4 py-2 text-xs sm:text-sm rounded-xl inline-flex items-center gap-1.5 shadow-sm"
+                  >
+                    <Plus size={16} /> Add to this category
+                  </Link>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setCategoryFilter('all')}
+                  className="btn-secondary px-4 py-2 text-xs sm:text-sm font-semibold rounded-xl"
+                >
+                  View All Categories
+                </button>
+              </div>
+            </div>
+          ) : (
+            /* Main 0 items inventory empty state */
+            <div className="max-w-xl mx-auto space-y-4 sm:space-y-5">
+              <div className="relative inline-block">
+                <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-3xl bg-blue-100/90 dark:bg-blue-950/70 text-blue-700 dark:text-blue-300 flex items-center justify-center mx-auto border-2 border-blue-200/90 dark:border-blue-800 shadow-sm">
+                  <Boxes size={34} />
+                </div>
+                <div className="absolute -bottom-1 -right-1 w-7 h-7 rounded-xl bg-amber-400 text-amber-950 flex items-center justify-center shadow-xs border-2 border-white dark:border-gray-900 font-black text-xs">
+                  0
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <h3 className="text-lg sm:text-2xl font-black text-gray-900 dark:text-white tracking-tight">
+                  No School Supplies Tracked Yet
+                </h3>
+                <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 max-w-md mx-auto leading-relaxed">
+                  Keep classroom materials organized. Track computer lab cables, instruments, adapters, certificates, printing paper, and stationery in one place.
+                </p>
+              </div>
+
+              {canManage && (
+                <div className="pt-1">
+                  <Link
+                    to="/school/stock/add"
+                    className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-2xl bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white font-extrabold text-sm sm:text-base shadow-md hover:shadow-lg transition-all active:scale-[0.98]"
+                  >
+                    <Plus size={19} />
+                    <span>Add First School Item</span>
+                  </Link>
+                </div>
+              )}
+
+              {/* Starter Quick Suggestions */}
+              {canManage && (
+                <div className="mt-5 pt-5 border-t border-gray-100 dark:border-gray-800 text-left">
+                  <p className="text-xs font-bold uppercase tracking-wider text-gray-400 dark:text-gray-500 mb-3 text-center flex items-center justify-center gap-1.5">
+                    <Sparkles size={14} className="text-amber-500 shrink-0" />
+                    <span>Popular School Supplies to Quick-Add</span>
+                  </p>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2">
+                    {[
+                      { name: 'USB Optical Mouse', cat: 'computer' as const, icon: '💻', desc: 'Computer Lab' },
+                      { name: 'HDMI Display Cable', cat: 'computer' as const, icon: '🔌', desc: 'PC / Monitor' },
+                      { name: 'Guitar Strings (Set)', cat: 'music' as const, icon: '🎸', desc: 'Music School' },
+                      { name: 'Keyboard 12V Adapter', cat: 'music' as const, icon: '🎹', desc: 'Music School' },
+                      { name: 'A4 Printing Paper', cat: 'general' as const, icon: '📄', desc: 'Office & Exams' },
+                      { name: 'Whiteboard Markers', cat: 'general' as const, icon: '🖊️', desc: 'Classroom' },
+                    ].map((item) => (
+                      <Link
+                        key={item.name}
+                        to={`/school/stock/add?name=${encodeURIComponent(item.name)}&category=${item.cat}`}
+                        className="group flex items-center justify-between p-2.5 rounded-xl bg-gray-50/80 hover:bg-blue-50/90 dark:bg-gray-800/80 dark:hover:bg-blue-950/40 border border-gray-200/80 dark:border-gray-700/80 hover:border-blue-300 dark:hover:border-blue-700 transition-all text-left"
+                      >
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <span className="text-base shrink-0">{item.icon}</span>
+                          <div className="min-w-0">
+                            <p className="text-xs font-bold text-gray-800 dark:text-gray-200 group-hover:text-blue-700 dark:group-hover:text-blue-300 truncate">
+                              {item.name}
+                            </p>
+                            <p className="text-[10px] text-gray-400 dark:text-gray-500 font-medium truncate">
+                              {item.desc}
+                            </p>
+                          </div>
+                        </div>
+                        <Plus size={14} className="text-gray-400 group-hover:text-blue-600 shrink-0 ml-1.5 transition-transform group-hover:scale-125" />
+                      </Link>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-4.5">
           {filtered.map((item) => {
@@ -770,6 +905,16 @@ export function SchoolStockListPage() {
                         )}
                       </div>
                       <div>
+                        {(() => {
+                          const actionInfo = parseStockActionInfo(tx.notes, tx.quantity_added, tx.performerName || 'Staff')
+                          return (
+                            <p className="text-xs font-bold text-blue-700 dark:text-blue-400 flex items-center gap-1 mb-0.5">
+                              <User size={11} className="shrink-0" />
+                              <span className="font-semibold text-gray-500 dark:text-gray-400">{actionInfo.verb}:</span>
+                              <span className="font-black text-gray-900 dark:text-white">{actionInfo.performer}</span>
+                            </p>
+                          )
+                        })()}
                         <p className="font-bold text-gray-900 dark:text-white">
                           {tx.notes || (tx.quantity_added > 0 ? 'Restocked' : 'Used')}
                         </p>

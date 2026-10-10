@@ -1,14 +1,22 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
   GraduationCap,
   Scissors,
   Banknote,
+  Package,
+  User,
 } from "lucide-react";
 import {
   useSchoolHistory,
   useSalonHistory,
+  useStockTransactions,
+  useStudents,
+  useAllProfiles,
+  parseStockActionInfo,
+  getStudentActionInfo,
+  getPaymentPerformer,
 } from "../hooks/useData";
 import { LoadingScreen } from "../components/shared/Feedback";
 
@@ -19,7 +27,7 @@ const COURSE_EMOJI: Record<string, string> = {
   kirar: "🪕",
 };
 
-type Filter = "all" | "school" | "salon";
+type Filter = "all" | "school" | "salon" | "stock";
 
 export function OwnerDashboard() {
   const { t } = useTranslation();
@@ -29,34 +37,156 @@ export function OwnerDashboard() {
 
   const { data: schoolPayments = [], isLoading: l1 } = useSchoolHistory();
   const { data: salonEntries = [], isLoading: l2 } = useSalonHistory();
+  const { data: stockTransactions = [], isLoading: l3 } = useStockTransactions();
+  const { data: students = [] } = useStudents(["computer", "keyboard", "guitar", "kirar"]);
+  const { data: profiles = [] } = useAllProfiles();
 
-  if (l1 || l2) return <LoadingScreen />;
+  const profileNameMap = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const p of profiles) {
+      if (p.id && p.full_name) {
+        map.set(p.id, p.full_name);
+      }
+    }
+    return map;
+  }, [profiles]);
 
-  // Merge and sort by date desc, tag each with source
-  const merged = [
-    ...schoolPayments.slice(0, 20).map((p) => ({
-      id: p.id,
-      type: "school" as const,
-      name: p.students?.full_name ?? "—",
-      sub: p.payment_date,
-      amount: p.amount,
-      emoji: COURSE_EMOJI[p.students?.course ?? "computer"],
-      route: `/school/computer/students/${p.student_id}`,
-    })),
-    ...salonEntries.slice(0, 20).map((e) => ({
-      id: e.id,
-      type: "salon" as const,
-      name: e.employees?.full_name ?? "—",
-      sub: e.date,
-      amount: e.amount,
-      emoji: "✂️",
-      route: null,
-    })),
-  ].sort((a, b) => b.sub.localeCompare(a.sub));
+  // Map stock transactions into activity items
+  const stockItems = useMemo(() => {
+    return stockTransactions.slice(0, 40).map((st) => {
+      const rawItem = Array.isArray(st.stock_items) ? st.stock_items[0] : st.stock_items;
+      const rawName = rawItem?.name || st.itemName || t("stockItem", "Stock Item");
+      const isSchoolStock =
+        rawName.toLowerCase().includes("[school") || rawName.toLowerCase().includes("school");
+      const cleanName = rawName.replace(/^\[School:[^\]]+\]\s*/, "");
+      const itemUnit = rawItem?.unit || st.itemUnit || "pcs";
+      const performer =
+        (st.created_by ? profileNameMap.get(st.created_by) : null) ||
+        st.performerName ||
+        t("staff", "Staff");
+      const dateStr = st.created_at ? st.created_at.split("T")[0] : "";
+      const actionInfo = parseStockActionInfo(st.notes, st.quantity_added, performer);
 
-  const visible = merged
-    .filter((item) => filter === "all" || item.type === filter)
-    .slice(0, 8);
+      return {
+        id: st.id,
+        type: "stock" as const,
+        subType: isSchoolStock ? ("school" as const) : ("salon" as const),
+        name: cleanName,
+        actionVerb: actionInfo.verb,
+        actionKey: actionInfo.key,
+        performer: actionInfo.performer,
+        sub: dateStr,
+        rawTimestamp: st.created_at || dateStr,
+        amount: st.quantity_added,
+        unit: itemUnit,
+        emoji: "📦",
+        route: isSchoolStock ? "/school/stock" : "/salon/stock",
+      };
+    });
+  }, [stockTransactions, profileNameMap, t]);
+
+  // Merge and sort by exact timestamp desc, tag each with source
+  const merged = useMemo(() => {
+    // 1. Registered students
+    const studentItems = students.slice(0, 30).map((s) => {
+      const meta = getStudentActionInfo(s.id);
+      const regPerformer =
+        meta.registered_by ||
+        (s.updated_by ? profileNameMap.get(s.updated_by) : null) ||
+        t("staff", "Staff");
+      const regDate = s.enrolled_date || (s.created_at ? s.created_at.split("T")[0] : "");
+      return {
+        id: `reg-${s.id}`,
+        type: "school" as const,
+        subType: "school" as const,
+        name: `${s.full_name} (${s.course})`,
+        actionVerb: "Registered by",
+        actionKey: "registered_by" as const,
+        performer: regPerformer,
+        sub: regDate,
+        rawTimestamp: s.created_at || regDate,
+        amount: s.monthly_fee,
+        unit: undefined as string | undefined,
+        emoji: COURSE_EMOJI[s.course] || "🎓",
+        route: `/school/computer/students/${s.id}`,
+      };
+    });
+
+    // 2. School fee payments
+    const paymentItems = schoolPayments.slice(0, 40).map((p) => {
+      const recPerformer =
+        getPaymentPerformer(p.id) ||
+        (p.student_id ? profileNameMap.get(p.student_id) : null) ||
+        t("staff", "Staff");
+      return {
+        id: p.id,
+        type: "school" as const,
+        subType: "school" as const,
+        name: `${p.students?.full_name ?? "—"} (${t("fee", "Fee")} - ${p.month_paid_for})`,
+        actionVerb: "Recorded by",
+        actionKey: "recorded_by" as const,
+        performer: recPerformer,
+        sub: p.payment_date,
+        rawTimestamp: p.created_at || p.payment_date,
+        amount: p.amount,
+        unit: undefined as string | undefined,
+        emoji: COURSE_EMOJI[p.students?.course ?? "computer"] || "🎓",
+        route: `/school/computer/students/${p.student_id}`,
+      };
+    });
+
+    // 3. Salon service collections
+    const salonItems = salonEntries.slice(0, 40).map((e) => {
+      const performer = e.employees?.full_name ?? t("stylist", "Stylist");
+      return {
+        id: e.id,
+        type: "salon" as const,
+        subType: "salon" as const,
+        name: `${performer} · ${e.notes || t("dailyIncome", "Daily Income")}`,
+        actionVerb: "Collected by",
+        actionKey: "collected_by" as const,
+        performer,
+        sub: e.date,
+        rawTimestamp: e.created_at || e.date,
+        amount: e.amount,
+        unit: undefined as string | undefined,
+        emoji: "✂️",
+        route: "/salon/history",
+      };
+    });
+
+    const list = [
+      ...paymentItems,
+      ...studentItems,
+      ...salonItems,
+      ...stockItems,
+    ];
+
+    list.sort((a, b) => {
+      const timeA = a.rawTimestamp || a.sub;
+      const timeB = b.rawTimestamp || b.sub;
+      return timeB.localeCompare(timeA);
+    });
+    return list;
+  }, [students, schoolPayments, salonEntries, stockItems, profileNameMap, t]);
+
+  const [showAllLimit, setShowAllLimit] = useState(false);
+
+  const filteredItems = useMemo(() => {
+    return merged.filter((item) => {
+      if (filter === "all") return true;
+      if (filter === "stock") return item.type === "stock";
+      if (filter === "school")
+        return item.type === "school" || (item.type === "stock" && item.subType === "school");
+      if (filter === "salon")
+        return item.type === "salon" || (item.type === "stock" && item.subType === "salon");
+      return true;
+    });
+  }, [merged, filter]);
+
+  const visible = useMemo(() => {
+    return filteredItems.slice(0, showAllLimit ? 50 : 16);
+  }, [filteredItems, showAllLimit]);
 
   const FILTERS: {
     key: Filter;
@@ -88,7 +218,17 @@ export function OwnerDashboard() {
       active:
         "bg-pink-700 text-white border-2 border-pink-900 dark:bg-pink-600 dark:border-white shadow-md",
     },
+    {
+      key: "stock",
+      label: t("stock"),
+      color:
+        "bg-white text-gray-900 border-2 border-gray-400 hover:border-gray-700 dark:bg-gray-800 dark:text-gray-100 dark:border-gray-500",
+      active:
+        "bg-purple-800 text-white border-2 border-purple-950 dark:bg-purple-600 dark:border-white shadow-md",
+    },
   ];
+
+  if (l1 || l2 || l3) return <LoadingScreen />;
 
   return (
     <div className="space-y-6 max-w-5xl mx-auto pb-10">
@@ -143,7 +283,11 @@ export function OwnerDashboard() {
           <button
             onClick={() =>
               navigate(
-                filter === "salon" ? "/salon/history" : "/school/history"
+                filter === "salon"
+                  ? "/salon/history"
+                  : filter === "stock"
+                  ? "/salon/stock"
+                  : "/school/history"
               )
             }
             className="text-base text-teal-800 dark:text-teal-300 font-black min-h-[44px] flex items-center hover:text-teal-950 dark:hover:text-teal-100 transition-colors"
@@ -153,12 +297,12 @@ export function OwnerDashboard() {
         </div>
 
         {/* Filter buttons */}
-        <div className="flex gap-2.5 sm:gap-3">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3">
           {FILTERS.map((f) => (
             <button
               key={f.key}
               onClick={() => setFilter(f.key)}
-              className={`flex-1 py-2.5 px-3 min-h-[46px] rounded-xl text-sm sm:text-base font-black transition-all ${
+              className={`py-2.5 px-3 min-h-[46px] rounded-xl text-sm sm:text-base font-black transition-all text-center ${
                 filter === f.key ? f.active : f.color
               }`}
             >
@@ -182,6 +326,10 @@ export function OwnerDashboard() {
                 onClick={() => item.route && navigate(item.route)}
                 className={`card flex items-center gap-3.5 sm:gap-4 p-4 border-2 border-gray-300 dark:border-gray-700 hover:border-gray-500 dark:hover:border-gray-400 transition-all ${
                   item.route ? "cursor-pointer hover:shadow-md" : ""
+                } ${
+                  item.type === "stock"
+                    ? "bg-gradient-to-r from-purple-50/40 to-white dark:from-purple-950/20 dark:to-gray-800 border-purple-300 dark:border-purple-800"
+                    : ""
                 }`}
               >
                 {/* Large Distinct Icon */}
@@ -189,6 +337,8 @@ export function OwnerDashboard() {
                   className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 text-xl border-2 ${
                     item.type === "school"
                       ? "bg-blue-100 text-blue-900 border-blue-300 dark:bg-blue-900/60 dark:text-blue-200 dark:border-blue-700"
+                      : item.type === "stock"
+                      ? "bg-purple-100 text-purple-900 border-purple-300 dark:bg-purple-900/60 dark:text-purple-200 dark:border-purple-700"
                       : "bg-pink-100 text-pink-900 border-pink-300 dark:bg-pink-900/60 dark:text-pink-200 dark:border-pink-700"
                   }`}
                 >
@@ -200,11 +350,20 @@ export function OwnerDashboard() {
                   <p className="font-black text-gray-950 dark:text-white text-base sm:text-lg truncate">
                     {item.name}
                   </p>
-                  <div className="flex items-center gap-2 mt-0.5 flex-wrap">
+                  <div className="flex items-center gap-2 mt-1 flex-wrap">
+                    {/* Action By badge */}
+                    <span className="text-xs sm:text-sm px-2.5 py-0.5 rounded-lg font-bold bg-gray-100 dark:bg-gray-800 text-gray-900 dark:text-gray-100 border border-gray-300 dark:border-gray-600 flex items-center gap-1 shadow-2xs">
+                      <User size={12} className="text-gray-500 shrink-0" />
+                      <span className="text-gray-600 dark:text-gray-400 font-semibold">{item.actionVerb}:</span>
+                      <span className="font-black text-teal-800 dark:text-teal-300">{item.performer}</span>
+                    </span>
+
                     <span
                       className={`text-xs sm:text-sm px-2.5 py-0.5 rounded-lg font-black ${
                         item.type === "school"
                           ? "bg-blue-100 text-blue-900 dark:bg-blue-950 dark:text-blue-200 border border-blue-300 dark:border-blue-700"
+                          : item.type === "stock"
+                          ? "bg-purple-100 text-purple-900 dark:bg-purple-950 dark:text-purple-200 border border-purple-300 dark:border-purple-700"
                           : "bg-pink-100 text-pink-900 dark:bg-pink-950 dark:text-pink-200 border border-pink-300 dark:border-pink-700"
                       }`}
                     >
@@ -212,6 +371,11 @@ export function OwnerDashboard() {
                         <>
                           <GraduationCap size={14} className="inline mr-1" />
                           {t("school")}
+                        </>
+                      ) : item.type === "stock" ? (
+                        <>
+                          <Package size={14} className="inline mr-1" />
+                          {t("stock")}
                         </>
                       ) : (
                         <>
@@ -226,28 +390,53 @@ export function OwnerDashboard() {
                   </div>
                 </div>
 
-                {/* High Contrast Amount */}
-                <div className="flex items-center gap-1.5 shrink-0">
-                  <Banknote
-                    size={18}
-                    className={
-                      item.type === "school"
-                        ? "text-blue-700 dark:text-blue-400"
-                        : "text-pink-700 dark:text-pink-400"
-                    }
-                  />
-                  <p
-                    className={`font-black text-base sm:text-lg whitespace-nowrap ${
-                      item.type === "school"
-                        ? "text-blue-900 dark:text-blue-300"
-                        : "text-pink-900 dark:text-pink-300"
-                    }`}
-                  >
-                    ETB {item.amount.toLocaleString()}
-                  </p>
-                </div>
+                {/* High Contrast Amount or Quantity */}
+                {item.type === "stock" ? (
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <span
+                      className={`text-xs sm:text-sm font-black px-2.5 py-1.5 rounded-xl border flex items-center gap-1 whitespace-nowrap ${
+                        item.amount >= 0
+                          ? "bg-purple-100 dark:bg-purple-950 text-purple-900 dark:text-purple-200 border-purple-300 dark:border-purple-700"
+                          : "bg-amber-100 dark:bg-amber-950 text-amber-900 dark:text-amber-200 border-amber-300 dark:border-amber-700"
+                      }`}
+                    >
+                      {item.amount >= 0 ? `+${item.amount}` : `${item.amount}`} {item.unit || "pcs"}
+                    </span>
+                  </div>
+                ) : (
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <Banknote
+                      size={18}
+                      className={
+                        item.type === "school"
+                          ? "text-blue-700 dark:text-blue-400"
+                          : "text-pink-700 dark:text-pink-400"
+                      }
+                    />
+                    <p
+                      className={`font-black text-base sm:text-lg whitespace-nowrap ${
+                        item.type === "school"
+                          ? "text-blue-900 dark:text-blue-300"
+                          : "text-pink-900 dark:text-pink-300"
+                      }`}
+                    >
+                      ETB {item.amount.toLocaleString()}
+                    </p>
+                  </div>
+                )}
               </div>
             ))}
+          </div>
+        )}
+
+        {filteredItems.length > 16 && (
+          <div className="flex justify-center pt-2">
+            <button
+              onClick={() => setShowAllLimit((prev) => !prev)}
+              className="px-5 py-2.5 rounded-xl font-bold text-sm bg-gray-100 hover:bg-gray-200 dark:bg-gray-800 dark:hover:bg-gray-700 text-gray-800 dark:text-gray-200 transition-colors border border-gray-300 dark:border-gray-600 shadow-xs"
+            >
+              {showAllLimit ? `▲ ${t("showLess", "Show Less")}` : `▼ ${t("showMore", "Show More")} (${filteredItems.length - 16} more)`}
+            </button>
           </div>
         )}
       </section>

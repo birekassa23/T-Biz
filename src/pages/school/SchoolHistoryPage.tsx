@@ -1,5 +1,4 @@
 import { useMemo, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import {
   BarChart,
@@ -17,7 +16,6 @@ import {
   LabelList,
 } from 'recharts'
 import {
-  ArrowLeft,
   TrendingUp,
   TrendingDown,
   Minus,
@@ -34,10 +32,12 @@ import {
   GraduationCap,
   Layers,
   BarChart2,
+  User,
 } from 'lucide-react'
-import { useSchoolHistory, useStudents, useSchoolStock } from '../../hooks/useData'
+import { useSchoolHistory, useStudents, useSchoolStock, getPaymentPerformer } from '../../hooks/useData'
 import { useThemeStore } from '../../stores'
 import { LoadingScreen, ErrorMsg } from '../../components/shared/Feedback'
+import { BackButton } from '../../components/shared/BackButton'
 
 const COURSE_COLORS: Record<string, string> = {
   computer: '#3B82F6',
@@ -57,7 +57,6 @@ const SHORT_MONTH = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Se
 
 export function SchoolHistoryPage() {
   const { t } = useTranslation()
-  const navigate = useNavigate()
   const { theme } = useThemeStore()
   const isDark = theme === 'dark'
 
@@ -309,13 +308,11 @@ export function SchoolHistoryPage() {
       {/* ── Header ── */}
       <div className="flex items-center justify-between gap-3 pt-1">
         <div className="flex items-center gap-3">
-          <button
-            onClick={() => navigate('/school')}
-            aria-label={t('back')}
-            className="w-11 h-11 rounded-2xl flex items-center justify-center text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 border border-gray-200 dark:border-gray-700 transition-colors shrink-0"
-          >
-            <ArrowLeft size={22} />
-          </button>
+          <BackButton
+            ownerTarget="/school"
+            schoolEmployeeTarget="/employee-home"
+            fallback="/school"
+          />
           <div className="flex items-center gap-2.5">
             <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-blue-100 dark:bg-blue-900/60 text-blue-700 dark:text-blue-300 flex items-center justify-center border-2 border-blue-200 dark:border-blue-700 shrink-0">
               <BarChart2 size={22} />
@@ -1008,6 +1005,13 @@ export function SchoolHistoryPage() {
                         <CheckCircle2 size={16} className="text-emerald-600 dark:text-emerald-400" />
                       </div>
                       <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-1.5 flex-wrap mb-0.5">
+                          <span className="text-[11px] font-bold text-emerald-700 dark:text-emerald-400 flex items-center gap-1">
+                            <User size={11} className="shrink-0" />
+                            <span className="text-gray-500 dark:text-gray-400 font-semibold">Recorded by:</span>
+                            <span className="font-black text-emerald-950 dark:text-emerald-200">{getPaymentPerformer(p.id) || t('staff', 'Staff')}</span>
+                          </span>
+                        </div>
                         <p className="text-sm font-bold text-gray-900 dark:text-white truncate">
                           {p.students?.full_name ?? '—'}
                         </p>

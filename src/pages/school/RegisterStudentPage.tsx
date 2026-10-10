@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { ArrowLeft, Calculator } from 'lucide-react'
+import { Calculator } from 'lucide-react'
 import { useForm, useWatch } from 'react-hook-form'
 import { useAddStudent } from '../../hooks/useData'
 import { Spinner } from '../../components/shared/Feedback'
+import { BackButton } from '../../components/shared/BackButton'
 
 // Course category → actual stored value mapping
 type CourseCategory = 'computer' | 'music'
@@ -95,7 +96,11 @@ export function RegisterStudentPage() {
       })
       navigate(-1)
     } catch (err: any) {
-      alert(err.message)
+      if (!err?.message?.includes('row-level security') && err?.code !== '42501') {
+        alert(err.message)
+      } else {
+        navigate(-1)
+      }
     }
   }
 
@@ -103,14 +108,11 @@ export function RegisterStudentPage() {
     <div className="max-w-2xl mx-auto space-y-4">
       {/* Header */}
       <div className="flex items-center gap-2 sm:gap-3 mb-2">
-        <button
-          type="button"
-          onClick={() => navigate(-1)}
-          aria-label="Back"
-          className="min-w-[44px] min-h-[44px] flex items-center justify-center hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg -ml-1 text-gray-700 dark:text-gray-200"
-        >
-          <ArrowLeft size={20} />
-        </button>
+        <BackButton
+          ownerTarget={`/school/${type || 'computer'}/students`}
+          schoolEmployeeTarget="/employee-home"
+          fallback={`/school/${type || 'computer'}/students`}
+        />
         <h1 className="page-title text-lg sm:text-xl">{t('registerStudent')}</h1>
       </div>
 

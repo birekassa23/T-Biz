@@ -4,11 +4,11 @@ import {
   Users,
   Package,
   BarChart2,
-  ArrowLeft,
   PenLine,
   Scissors,
 } from "lucide-react";
 import { useAuthStore } from "../../stores";
+import { BackButton } from "../../components/shared/BackButton";
 
 export function SalonHubPage() {
   const { t } = useTranslation();
@@ -51,13 +51,12 @@ export function SalonHubPage() {
     <div className="space-y-6 max-w-4xl mx-auto py-2 sm:py-4">
       {/* Back button & Title */}
       <div className="flex items-center gap-3">
-        <button
-          onClick={() => navigate(isOwner ? "/dashboard" : "/employee-home")}
-          aria-label={t("back")}
+        <BackButton
+          ownerTarget="/dashboard"
+          salonEmployeeTarget="/employee-home"
+          fallback="/dashboard"
           className="min-w-[44px] min-h-[44px] flex items-center justify-center text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-xl transition-colors -ml-1"
-        >
-          <ArrowLeft size={24} />
-        </button>
+        />
         <div className="flex items-center gap-2.5">
           <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-2xl bg-pink-100 dark:bg-pink-900/60 text-pink-700 dark:text-pink-300 flex items-center justify-center shrink-0 border-2 border-pink-200 dark:border-pink-700">
             <Scissors size={26} />

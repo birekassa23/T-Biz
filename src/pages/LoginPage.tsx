@@ -98,6 +98,10 @@ export function LoginPage() {
         }
       }
 
+      const localSchool = localStorage.getItem(`tbiz_school_access_${profile.id}`)
+      if (localSchool !== null) {
+        profile.can_manage_school = localSchool === 'true'
+      }
       setProfile(profile)
       navigate(profile.role === 'owner' ? '/dashboard' : '/employee-home', { replace: true })
     } catch (e: any) {

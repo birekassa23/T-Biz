@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { ChevronLeft, ChevronRight, ChevronDown, ChevronUp } from 'lucide-react'
 import { useEmployees, useDailyIncome } from '../../hooks/useData'
 import { LoadingScreen } from '../../components/shared/Feedback'
+import { BackButton } from '../../components/shared/BackButton'
 import type { Employee, DailyIncome } from '../../types'
 
 function EmployeeRow({ employee, month }: { employee: Employee; month: { year: number; month: number } }) {
@@ -72,7 +73,14 @@ export function IncomeReportPage() {
 
   return (
     <div className="max-w-5xl mx-auto space-y-4 pb-16">
-      <h1 className="page-title truncate">{t('incomeReport')}</h1>
+      <div className="flex items-center gap-3">
+        <BackButton
+          ownerTarget="/salon"
+          salonEmployeeTarget="/employee-home"
+          fallback="/salon"
+        />
+        <h1 className="page-title truncate">{t('incomeReport')}</h1>
+      </div>
 
       {/* Month navigator */}
       <div className="card flex items-center justify-center gap-4 py-3">

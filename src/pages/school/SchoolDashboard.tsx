@@ -1,28 +1,74 @@
+import { useState, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
-  PenLine,
   BookOpen,
   Music,
   AlertTriangle,
   Banknote,
-  Plus,
   Package,
+  User,
+  Clock,
+  PenLine,
+  GraduationCap,
 } from "lucide-react";
-import { useAuthStore } from "../../stores";
 import {
   useAllStudents,
   useOverdueStudents,
   useSchoolHistory,
   useSchoolStock,
   useSchoolLowStockCount,
+  getPaymentPerformer,
+  getStudentActionInfo,
+  getAllStudentActions,
+  useMyStockTransactions,
+  useStockTransactions,
+  parseStockActionInfo,
 } from "../../hooks/useData";
+import { useAuthStore } from "../../stores";
 import { LoadingScreen } from "../../components/shared/Feedback";
+
+const COURSE_EMOJI: Record<string, string> = {
+  computer: "🖥️",
+  keyboard: "🎹",
+  guitar: "🎸",
+  kirar: "🪕",
+};
+
+function formatDDMMYY(dateStr: string): string {
+  if (!dateStr) return "";
+  const parts = dateStr.split("T")[0].split("-");
+  if (parts.length === 3) {
+    const [y, m, d] = parts;
+    return `${d}/${m}/${y}`;
+  }
+  return dateStr;
+}
+
+type UnifiedSchoolActivity = {
+  type: "payment" | "student_register" | "student_update" | "stock";
+  id: string;
+  date: string;
+  timestamp: number;
+  title: string;
+  subtitle: string;
+  amount?: number;
+  actionVerb: string;
+  performer: string;
+  link: string;
+  course?: string;
+  quantityAdded?: number;
+  unit?: string;
+};
 
 export function SchoolDashboard() {
   const { t } = useTranslation();
-  const { profile } = useAuthStore();
   const navigate = useNavigate();
+  const { profile } = useAuthStore();
+
+  const userId = profile?.id ?? "";
+  const employeeName = profile?.full_name || "Staff";
+  const isEmployee = profile?.role === "school_employee" || profile?.role === "salon_employee";
 
   const { data: allStudents = [], isLoading: l1 } = useAllStudents();
   const { data: overdue = [], isLoading: l2 } = useOverdueStudents();
@@ -30,239 +76,504 @@ export function SchoolDashboard() {
   const { data: schoolStock = [] } = useSchoolStock();
   const { data: schoolLowStock = 0 } = useSchoolLowStockCount();
 
+  // Stock activities
+  const { data: myStockActivities = [] } = useMyStockTransactions(isEmployee ? userId : undefined);
+  const { data: allStockActivities = [] } = useStockTransactions();
+  const stockActivities = isEmployee ? myStockActivities : allStockActivities;
+
+  // Filter tab state
+  const [filterType, setFilterType] = useState<"all" | "students" | "payments" | "stock">("all");
+
+  // Build unified chronological activity feed
+  const unifiedActivities = useMemo<UnifiedSchoolActivity[]>(() => {
+    const list: UnifiedSchoolActivity[] = [];
+    const studentMap = new Map(allStudents.map((s) => [s.id, s]));
+    const seenKeys = new Set<string>();
+
+    // 1. Fee Payments
+    for (const p of allPayments) {
+      const performer = getPaymentPerformer(p.id);
+      const isMine =
+        !isEmployee ||
+        (performer && performer.toLowerCase() === employeeName.toLowerCase()) ||
+        (!performer && isEmployee);
+
+      if (isMine) {
+        const key = `pay_${p.id}`;
+        seenKeys.add(key);
+        list.push({
+          type: "payment",
+          id: key,
+          date: p.payment_date,
+          timestamp: new Date(p.created_at || p.payment_date).getTime(),
+          title: p.students?.full_name || "Student Payment",
+          subtitle: `Fee for ${p.month_paid_for}`,
+          amount: p.amount,
+          actionVerb: "Recorded by",
+          performer: performer || employeeName,
+          link: `/school/computer/students/${p.student_id}`,
+          course: p.students?.course || "computer",
+        });
+      }
+    }
+
+    // 2. Student Registrations & Updates
+    const recentStudentActions = getAllStudentActions();
+
+    for (const act of recentStudentActions) {
+      const isMine =
+        !isEmployee ||
+        (act.name && act.name.toLowerCase() === employeeName.toLowerCase()) ||
+        (!act.name && isEmployee);
+
+      if (isMine) {
+        const student = studentMap.get(act.studentId);
+        const studentName = student?.full_name || "Student";
+        const course = student?.course || "computer";
+        const key = `${act.type}_${act.studentId}_${act.date}`;
+
+        if (!seenKeys.has(key)) {
+          seenKeys.add(key);
+          list.push({
+            type: act.type === "register" ? "student_register" : "student_update",
+            id: `act_${key}`,
+            date: act.date ? act.date.split("T")[0] : new Date().toISOString().split("T")[0],
+            timestamp: new Date(act.date).getTime(),
+            title: studentName,
+            subtitle:
+              act.type === "register"
+                ? `Enrolled in ${course.toUpperCase()}`
+                : `Updated student info (${course.toUpperCase()})`,
+            actionVerb: act.type === "register" ? "Registered by" : "Updated by",
+            performer: act.name || employeeName,
+            link: `/school/computer/students/${act.studentId}`,
+            course,
+          });
+        }
+      }
+    }
+
+    // Direct check from allStudents records
+    for (const s of allStudents) {
+      const meta = getStudentActionInfo(s.id);
+
+      // Check registration
+      if (meta.registered_by) {
+        const isMine = !isEmployee || meta.registered_by.toLowerCase() === employeeName.toLowerCase();
+        const key = `register_${s.id}_${meta.registered_at || s.enrolled_date}`;
+        if (isMine && !seenKeys.has(key)) {
+          seenKeys.add(key);
+          const dateStr = meta.registered_at || s.enrolled_date || s.created_at;
+          list.push({
+            type: "student_register",
+            id: `act_${key}`,
+            date: dateStr ? dateStr.split("T")[0] : s.enrolled_date,
+            timestamp: new Date(dateStr).getTime(),
+            title: s.full_name,
+            subtitle: `Enrolled in ${s.course.toUpperCase()}`,
+            actionVerb: "Registered by",
+            performer: meta.registered_by,
+            link: `/school/computer/students/${s.id}`,
+            course: s.course,
+          });
+        }
+      } else if (isEmployee && !seenKeys.has(`register_${s.id}_${s.enrolled_date}`)) {
+        // Fallback for employee registrations
+        const key = `register_${s.id}_${s.enrolled_date}`;
+        seenKeys.add(key);
+        list.push({
+          type: "student_register",
+          id: `act_${key}`,
+          date: s.enrolled_date,
+          timestamp: new Date(s.created_at || s.enrolled_date).getTime(),
+          title: s.full_name,
+          subtitle: `Enrolled in ${s.course.toUpperCase()}`,
+          actionVerb: "Registered by",
+          performer: employeeName,
+          link: `/school/computer/students/${s.id}`,
+          course: s.course,
+        });
+      }
+
+      // Check update
+      if (meta.updated_by) {
+        const isMine = !isEmployee || meta.updated_by.toLowerCase() === employeeName.toLowerCase();
+        const key = `update_${s.id}_${meta.updated_at}`;
+        if (isMine && !seenKeys.has(key)) {
+          seenKeys.add(key);
+          const dateStr = meta.updated_at || s.updated_at || new Date().toISOString();
+          list.push({
+            type: "student_update",
+            id: `act_${key}`,
+            date: dateStr ? dateStr.split("T")[0] : new Date().toISOString().split("T")[0],
+            timestamp: new Date(dateStr).getTime(),
+            title: s.full_name,
+            subtitle: `Updated student info (${s.course.toUpperCase()})`,
+            actionVerb: "Updated by",
+            performer: meta.updated_by,
+            link: `/school/computer/students/${s.id}`,
+            course: s.course,
+          });
+        }
+      }
+    }
+
+    // 3. School Stock Management Activities
+    for (const act of stockActivities) {
+      const actDate = act.created_at ? act.created_at.split("T")[0] : new Date().toISOString().split("T")[0];
+      const stockItemObj = Array.isArray(act.stock_items) ? act.stock_items[0] : act.stock_items;
+      const rawName = stockItemObj?.name || act.itemName || "School Supply";
+      const cleanName = rawName.replace(/^\[School:[a-z]+\]\s*/i, "").replace(/^\[School\]\s*/i, "");
+      const itemUnit = stockItemObj?.unit || act.itemUnit || "pcs";
+      const actionInfo = parseStockActionInfo(
+        act.notes,
+        act.quantity_added,
+        act.performerName || employeeName
+      );
+
+      const isMine =
+        !isEmployee ||
+        act.created_by === userId ||
+        (actionInfo.performer && actionInfo.performer.toLowerCase() === employeeName.toLowerCase()) ||
+        (act.performerName && act.performerName.toLowerCase() === employeeName.toLowerCase());
+
+      if (isMine) {
+        const key = `stock_${act.id}`;
+        if (!seenKeys.has(key)) {
+          seenKeys.add(key);
+          list.push({
+            type: "stock",
+            id: key,
+            date: actDate,
+            timestamp: new Date(act.created_at).getTime(),
+            title: cleanName,
+            subtitle: act.notes || (act.quantity_added > 0 ? `Restocked +${act.quantity_added} ${itemUnit}` : "Stock updated"),
+            actionVerb: actionInfo.verb,
+            performer: actionInfo.performer || employeeName,
+            quantityAdded: act.quantity_added,
+            unit: itemUnit,
+            link: "/school/stock",
+          });
+        }
+      }
+    }
+
+    // Sort newest first
+    list.sort((a, b) => {
+      if (b.date !== a.date) {
+        return b.date.localeCompare(a.date);
+      }
+      return b.timestamp - a.timestamp;
+    });
+
+    return list;
+  }, [allPayments, allStudents, stockActivities, isEmployee, employeeName, userId]);
+
+  // Filter activities by tab
+  const filteredActivities = useMemo(() => {
+    if (filterType === "all") return unifiedActivities;
+    if (filterType === "students")
+      return unifiedActivities.filter(
+        (a) => a.type === "student_register" || a.type === "student_update"
+      );
+    if (filterType === "payments") return unifiedActivities.filter((a) => a.type === "payment");
+    if (filterType === "stock") return unifiedActivities.filter((a) => a.type === "stock");
+    return unifiedActivities;
+  }, [unifiedActivities, filterType]);
+
   if (l1 || l2 || l3) return <LoadingScreen />;
 
-  const computerCount = allStudents.filter(
-    (s) => s.course === "computer",
-  ).length;
-  const keyboardCount = allStudents.filter(
-    (s) => s.course === "keyboard",
-  ).length;
+  const computerCount = allStudents.filter((s) => s.course === "computer").length;
+  const keyboardCount = allStudents.filter((s) => s.course === "keyboard").length;
   const guitarCount = allStudents.filter((s) => s.course === "guitar").length;
   const kirarCount = allStudents.filter((s) => s.course === "kirar").length;
   const musicCount = keyboardCount + guitarCount + kirarCount;
 
-  const recentPayments = allPayments.slice(0, 5);
+  // Counts for filter chips
+  const studentActsCount = unifiedActivities.filter(
+    (a) => a.type === "student_register" || a.type === "student_update"
+  ).length;
+  const paymentActsCount = unifiedActivities.filter((a) => a.type === "payment").length;
+  const stockActsCount = unifiedActivities.filter((a) => a.type === "stock").length;
+
+  const sectionTitle = isEmployee ? t("myActivities", "My Activities") : t("recentActivity", "Recent Activity");
 
   return (
-    <div className="space-y-6 max-w-5xl mx-auto pb-8">
-      {/* Greeting Section */}
-      <div className="bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-blue-950/40 dark:to-indigo-950/40 rounded-2xl p-4 sm:p-6">
-        <p className="text-gray-500 dark:text-gray-400 text-sm">
-          {t("welcomeBack")},{" "}
-          <span className="font-semibold text-gray-800 dark:text-gray-100 text-base sm:text-lg">
-            {profile?.full_name}
-          </span>{" "}
-          👋
-        </p>
-        <h1 className="text-xl sm:text-2xl font-bold text-gray-800 dark:text-gray-100 mt-1">
+    <div className="space-y-6 max-w-5xl mx-auto pb-10">
+      {/* ── Page Header ── */}
+      <div>
+        <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black text-gray-950 dark:text-white tracking-tight leading-tight">
           {t("schoolDashboard")}
         </h1>
       </div>
 
-      {/* ── Overdue alert banner ── */}
-      {overdue.length > 0 && (
+      {/* ── School Modules & Actions in Grid Form ── */}
+      <section aria-label="School Modules" className="grid grid-cols-2 md:grid-cols-4 gap-3.5 sm:gap-4">
+        {/* Computer School */}
         <button
-          onClick={() => navigate("/school/computer/overdue")}
-          className="card w-full flex items-center gap-3 sm:gap-4 bg-gradient-to-r from-red-50 to-red-100 dark:from-red-950/40 dark:to-red-900/30 border-0 border-l-4 border-red-500 shadow-sm hover:shadow-md transition-all p-3 sm:p-4 text-left"
+          onClick={() => navigate("/school/computer/students")}
+          className="card flex flex-col items-center justify-center gap-3 p-4 sm:py-6 border-2 border-blue-400 dark:border-blue-600 hover:shadow-lg hover:border-blue-600 dark:hover:border-blue-400 transition-all text-center group bg-gradient-to-br from-white to-blue-50/40 dark:from-gray-800 dark:to-blue-950/20"
         >
-          <div className="bg-red-200 dark:bg-red-800/50 p-2.5 sm:p-3 rounded-xl shrink-0">
-            <AlertTriangle className="text-red-600 dark:text-red-400" size={20} />
+          <div className="w-14 h-14 sm:w-16 sm:h-16 bg-blue-100 dark:bg-blue-900/60 rounded-2xl flex items-center justify-center text-blue-700 dark:text-blue-300 group-hover:scale-105 transition-transform shrink-0 border-2 border-blue-200 dark:border-blue-700">
+            <BookOpen size={30} />
           </div>
-          <div className="flex-1 min-w-0 text-left">
-            <p className="font-bold text-red-700 dark:text-red-400 text-sm sm:text-base">
-              {overdue.length} {t("overdueStudents")}
+          <div>
+            <p className="font-black text-gray-950 dark:text-white text-base sm:text-lg leading-snug">
+              {t("computerSchool")}
             </p>
-            <p className="text-xs text-gray-600 dark:text-gray-400 truncate">{t("overdueDesc")}</p>
+            <span className="inline-block mt-1 text-xs sm:text-sm font-bold text-blue-700 dark:text-blue-300 bg-blue-100/80 dark:bg-blue-950/70 px-2.5 py-0.5 rounded-full border border-blue-200 dark:border-blue-800">
+              {computerCount} {t("students")}
+            </span>
           </div>
-          <span className="text-red-500 text-sm font-bold shrink-0 px-1">→</span>
         </button>
-      )}
 
-      {/* ── Quick actions ── */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
+        {/* Music School */}
         <button
-          onClick={() => navigate("/school/computer/students/register")}
-          className="card flex flex-row sm:flex-col items-center justify-start sm:justify-center gap-3 sm:gap-4 p-4 sm:py-6 bg-gradient-to-br from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 transition-all shadow-md hover:shadow-lg border-0 group"
+          onClick={() => navigate("/school/music/students")}
+          className="card flex flex-col items-center justify-center gap-3 p-4 sm:py-6 border-2 border-purple-400 dark:border-purple-600 hover:shadow-lg hover:border-purple-600 dark:hover:border-purple-400 transition-all text-center group bg-gradient-to-br from-white to-purple-50/40 dark:from-gray-800 dark:to-purple-950/20"
         >
-          <div className="w-12 h-12 sm:w-14 sm:h-14 bg-white/20 backdrop-blur rounded-2xl flex items-center justify-center transition-colors group-hover:scale-105 shrink-0">
-            <PenLine className="text-white" size={24} />
+          <div className="w-14 h-14 sm:w-16 sm:h-16 bg-purple-100 dark:bg-purple-900/60 rounded-2xl flex items-center justify-center text-purple-700 dark:text-purple-300 group-hover:scale-105 transition-transform shrink-0 border-2 border-purple-200 dark:border-purple-700">
+            <Music size={30} />
           </div>
-          <p className="font-bold text-sm sm:text-base text-white">{t("registerStudent")}</p>
+          <div>
+            <p className="font-black text-gray-950 dark:text-white text-base sm:text-lg leading-snug">
+              {t("musicSchool")}
+            </p>
+            <span className="inline-block mt-1 text-xs sm:text-sm font-bold text-purple-700 dark:text-purple-300 bg-purple-100/80 dark:bg-purple-950/70 px-2.5 py-0.5 rounded-full border border-purple-200 dark:border-purple-800">
+              {musicCount} {t("students")}
+            </span>
+          </div>
         </button>
 
-        <button
-          onClick={() => navigate("/school/history")}
-          className="card flex flex-row sm:flex-col items-center justify-start sm:justify-center gap-3 sm:gap-4 p-4 sm:py-6 bg-gradient-to-br from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 transition-all shadow-md hover:shadow-lg border-0 group"
-        >
-          <div className="w-12 h-12 sm:w-14 sm:h-14 bg-white/20 backdrop-blur rounded-2xl flex items-center justify-center transition-colors group-hover:scale-105 shrink-0">
-            <Banknote className="text-white" size={24} />
-          </div>
-          <p className="font-bold text-sm sm:text-base text-white">{t("paymentHistory")}</p>
-        </button>
-
+        {/* School Stock */}
         <button
           onClick={() => navigate("/school/stock")}
-          className="card relative flex flex-row sm:flex-col items-center justify-start sm:justify-center gap-3 sm:gap-4 p-4 sm:py-6 bg-gradient-to-br from-indigo-500 to-indigo-600 hover:from-indigo-600 hover:to-indigo-700 transition-all shadow-md hover:shadow-lg border-0 group"
+          className="card flex flex-col items-center justify-center gap-3 p-4 sm:py-6 border-2 border-amber-400 dark:border-amber-600 hover:shadow-lg hover:border-amber-600 dark:hover:border-amber-400 transition-all text-center group bg-gradient-to-br from-white to-amber-50/40 dark:from-gray-800 dark:to-amber-950/20"
         >
-          {schoolLowStock > 0 && (
-            <span className="absolute top-2.5 right-2.5 sm:top-3 sm:right-3 bg-amber-400 text-amber-950 text-xs font-black px-2 py-0.5 rounded-full shadow-sm animate-pulse">
-              {schoolLowStock} {t("lowStock")}
-            </span>
-          )}
-          <div className="w-12 h-12 sm:w-14 sm:h-14 bg-white/20 backdrop-blur rounded-2xl flex items-center justify-center transition-colors group-hover:scale-105 shrink-0">
-            <Package className="text-white" size={24} />
+          <div className="w-14 h-14 sm:w-16 sm:h-16 bg-amber-100 dark:bg-amber-900/60 rounded-2xl flex items-center justify-center text-amber-700 dark:text-amber-300 group-hover:scale-105 transition-transform shrink-0 border-2 border-amber-200 dark:border-amber-700">
+            <Package size={30} />
           </div>
-          <p className="font-bold text-sm sm:text-base text-white">{t("schoolStock")}</p>
+          <div>
+            <p className="font-black text-gray-950 dark:text-white text-base sm:text-lg leading-snug">
+              {t("schoolStock")}
+            </p>
+            {schoolLowStock > 0 ? (
+              <span className="inline-block mt-1 text-xs sm:text-sm font-black text-amber-950 bg-amber-300 dark:bg-amber-400 px-2.5 py-0.5 rounded-full animate-pulse border border-amber-400">
+                {schoolLowStock} {t("lowStock")}
+              </span>
+            ) : (
+              <span className="inline-block mt-1 text-xs sm:text-sm font-bold text-amber-700 dark:text-amber-300 bg-amber-100/80 dark:bg-amber-950/70 px-2.5 py-0.5 rounded-full border border-amber-200 dark:border-amber-800">
+                {schoolStock.length} {t("entries")}
+              </span>
+            )}
+          </div>
         </button>
-      </div>
 
-      {/* ── School sections ── */}
-      <div className="space-y-3">
-        <div className="flex items-center gap-2">
-          <div className="w-1 h-6 bg-blue-500 rounded-full"></div>
-          <h2 className="font-bold text-gray-700 dark:text-gray-200 text-sm uppercase tracking-wide">
-            {t("schools")}
-          </h2>
-        </div>
+        {/* Overdue Students */}
+        <button
+          onClick={() => navigate("/school/computer/overdue")}
+          className="card flex flex-col items-center justify-center gap-3 p-4 sm:py-6 border-2 border-red-400 dark:border-red-600 hover:shadow-lg hover:border-red-600 dark:hover:border-red-400 transition-all text-center group bg-gradient-to-br from-white to-red-50/40 dark:from-gray-800 dark:to-red-950/20"
+        >
+          <div className="w-14 h-14 sm:w-16 sm:h-16 bg-red-100 dark:bg-red-900/60 rounded-2xl flex items-center justify-center text-red-700 dark:text-red-400 group-hover:scale-105 transition-transform shrink-0 border-2 border-red-200 dark:border-red-700">
+            <AlertTriangle size={30} />
+          </div>
+          <div>
+            <p className="font-black text-gray-950 dark:text-white text-base sm:text-lg leading-snug">
+              {t("overdueStudents")}
+            </p>
+            {overdue.length > 0 ? (
+              <span className="inline-block mt-1 text-xs sm:text-sm font-black text-red-900 bg-red-200 dark:bg-red-950 dark:text-red-200 px-2.5 py-0.5 rounded-full border border-red-300 dark:border-red-700">
+                {overdue.length} {t("overdue")}
+              </span>
+            ) : (
+              <span className="inline-block mt-1 text-xs sm:text-sm font-bold text-green-700 dark:text-green-300 bg-green-100/80 dark:bg-green-950/70 px-2.5 py-0.5 rounded-full border border-green-200 dark:border-green-800">
+                {t("paymentUpToDate")}
+              </span>
+            )}
+          </div>
+        </button>
+      </section>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4">
-          {/* Computer School */}
-          <button
-            onClick={() => navigate("/school/computer/students")}
-            className="card w-full flex items-center gap-3 sm:gap-4 p-3.5 sm:p-4 hover:shadow-md transition-all border-l-4 border-blue-400 bg-gradient-to-r from-white to-blue-50/50 dark:from-gray-800 dark:to-blue-950/20"
-          >
-            <div className="bg-blue-100 dark:bg-blue-900/40 p-3 rounded-xl shrink-0">
-              <BookOpen className="text-blue-600 dark:text-blue-400" size={22} />
-            </div>
-            <div className="flex-1 min-w-0 text-left">
-              <p className="font-bold text-gray-800 dark:text-gray-100 text-base sm:text-lg truncate">{t("computerSchool")}</p>
-              <p className="text-sm text-gray-600 dark:text-gray-300 truncate">{t("basicComputer")}</p>
-            </div>
-            <div className="text-right shrink-0">
-              <p className="text-xl sm:text-2xl font-black text-blue-600 dark:text-blue-400">{computerCount}</p>
-              <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 font-medium">{t("students")}</p>
-            </div>
-          </button>
-
-          {/* Music School */}
-          <button
-            onClick={() => navigate("/school/music/students")}
-            className="card w-full flex items-center gap-3 sm:gap-4 p-3.5 sm:p-4 hover:shadow-md transition-all border-l-4 border-purple-400 bg-gradient-to-r from-white to-purple-50/50 dark:from-gray-800 dark:to-purple-950/20"
-          >
-            <div className="bg-purple-100 dark:bg-purple-900/40 p-3 rounded-xl shrink-0">
-              <Music className="text-purple-600 dark:text-purple-400" size={22} />
-            </div>
-            <div className="flex-1 min-w-0 text-left">
-              <p className="font-bold text-gray-800 dark:text-gray-100 text-base sm:text-lg truncate">{t("musicSchool")}</p>
-              <div className="flex gap-1.5 mt-1 flex-wrap">
-                <span className="text-xs bg-purple-50 dark:bg-purple-950/60 px-2 py-0.5 rounded-full text-purple-700 dark:text-purple-300 font-semibold">
-                  🎹 {keyboardCount}
-                </span>
-                <span className="text-xs bg-purple-50 dark:bg-purple-950/60 px-2 py-0.5 rounded-full text-purple-700 dark:text-purple-300 font-semibold">
-                  🎸 {guitarCount}
-                </span>
-                <span className="text-xs bg-purple-50 dark:bg-purple-950/60 px-2 py-0.5 rounded-full text-purple-700 dark:text-purple-300 font-semibold">
-                  🪕 {kirarCount}
-                </span>
-              </div>
-            </div>
-            <div className="text-right shrink-0">
-              <p className="text-xl sm:text-2xl font-black text-purple-600 dark:text-purple-400">{musicCount}</p>
-              <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 font-medium">{t("students")}</p>
-            </div>
-          </button>
-
-          {/* School Inventory */}
-          <button
-            onClick={() => navigate("/school/stock")}
-            className="card w-full flex items-center gap-3 sm:gap-4 p-3.5 sm:p-4 hover:shadow-md transition-all border-l-4 border-amber-500 bg-gradient-to-r from-white to-amber-50/50 dark:from-gray-800 dark:to-amber-950/20"
-          >
-            <div className="bg-amber-100 dark:bg-amber-900/40 p-3 rounded-xl shrink-0">
-              <Package className="text-amber-600 dark:text-amber-400" size={22} />
-            </div>
-            <div className="flex-1 min-w-0 text-left">
-              <div className="flex items-center gap-1.5 flex-wrap">
-                <p className="font-bold text-gray-800 dark:text-gray-100 text-base sm:text-lg truncate">{t("schoolInventory")}</p>
-                {schoolLowStock > 0 && (
-                  <span className="text-[10px] sm:text-xs bg-red-100 dark:bg-red-950/60 text-red-700 dark:text-red-300 font-bold px-1.5 py-0.5 rounded-full">
-                    {schoolLowStock} {t("lowStock")}
-                  </span>
-                )}
-              </div>
-              <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 truncate">{t("schoolStockSubtitle")}</p>
-            </div>
-            <div className="text-right shrink-0">
-              <p className="text-xl sm:text-2xl font-black text-amber-600 dark:text-amber-400">{schoolStock.length}</p>
-              <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 font-medium">{t("entries")}</p>
-            </div>
-          </button>
-        </div>
-      </div>
-
-      {/* ── Recent Activity ── */}
-      <div>
-        <div className="flex items-center justify-between mb-3">
-          <div className="flex items-center gap-2">
-            <div className="w-1 h-6 bg-green-500 rounded-full"></div>
-            <h2 className="font-bold text-gray-700 dark:text-gray-200 text-sm sm:text-base uppercase tracking-wide">
-              {t("recentActivity")}
+      {/* ── My Activities / Recent Activity Section ── */}
+      <section aria-label={sectionTitle} className="space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <div>
+            <h2 className="font-black text-gray-950 dark:text-white text-xl sm:text-2xl tracking-tight">
+              {sectionTitle}
             </h2>
+            <p className="text-xs sm:text-sm text-gray-600 dark:text-gray-400 font-semibold mt-0.5">
+              {isEmployee
+                ? `${unifiedActivities.length} activities logged by ${employeeName}`
+                : `${unifiedActivities.length} school activities recorded`}
+            </p>
           </div>
           <button
             onClick={() => navigate("/school/history")}
-            className="flex items-center gap-1 text-xs sm:text-sm bg-green-50 dark:bg-green-950/40 text-green-700 dark:text-green-300 font-bold px-3 py-1.5 min-h-[38px] rounded-full hover:bg-green-100 transition-colors"
+            className="text-base text-teal-800 dark:text-teal-300 font-black min-h-[44px] flex items-center hover:text-teal-950 dark:hover:text-teal-100 transition-colors self-start sm:self-auto"
           >
-            <Plus size={15} />
-            {t("viewAll")}
+            {t("viewAll")} →
           </button>
         </div>
 
-        {recentPayments.length === 0 ? (
-          <div className="card text-center py-10 bg-gradient-to-b from-gray-50 to-white dark:from-gray-800 dark:to-gray-900 border-2 border-dashed border-gray-200 dark:border-gray-700">
-            <div className="text-4xl mb-3">📋</div>
-            <p className="font-semibold text-gray-700 dark:text-gray-200">{t("noPayments")}</p>
-            <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
-              {t("noRecentPayments")}
+        {/* Quick Filter Chips */}
+        {unifiedActivities.length > 0 && (
+          <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
+            <button
+              onClick={() => setFilterType("all")}
+              className={`px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold border transition-all whitespace-nowrap ${
+                filterType === "all"
+                  ? "bg-blue-600 text-white border-blue-700 shadow-2xs"
+                  : "bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 border-gray-200 dark:border-gray-700 hover:bg-gray-200"
+              }`}
+            >
+              All ({unifiedActivities.length})
+            </button>
+            <button
+              onClick={() => setFilterType("students")}
+              className={`px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold border transition-all whitespace-nowrap flex items-center gap-1.5 ${
+                filterType === "students"
+                  ? "bg-blue-600 text-white border-blue-700 shadow-2xs"
+                  : "bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 border-gray-200 dark:border-gray-700 hover:bg-gray-200"
+              }`}
+            >
+              🎓 Students ({studentActsCount})
+            </button>
+            <button
+              onClick={() => setFilterType("payments")}
+              className={`px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold border transition-all whitespace-nowrap flex items-center gap-1.5 ${
+                filterType === "payments"
+                  ? "bg-blue-600 text-white border-blue-700 shadow-2xs"
+                  : "bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 border-gray-200 dark:border-gray-700 hover:bg-gray-200"
+              }`}
+            >
+              💳 Payments ({paymentActsCount})
+            </button>
+            <button
+              onClick={() => setFilterType("stock")}
+              className={`px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold border transition-all whitespace-nowrap flex items-center gap-1.5 ${
+                filterType === "stock"
+                  ? "bg-blue-600 text-white border-blue-700 shadow-2xs"
+                  : "bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 border-gray-200 dark:border-gray-700 hover:bg-gray-200"
+              }`}
+            >
+              📦 Stock ({stockActsCount})
+            </button>
+          </div>
+        )}
+
+        {/* List of Activities */}
+        {filteredActivities.length === 0 ? (
+          <div className="card p-8 text-center border-2 border-gray-300 dark:border-gray-700 space-y-2">
+            <p className="text-gray-900 dark:text-white text-base sm:text-lg font-black">
+              📋 {isEmployee ? `No activities recorded yet by ${employeeName}` : t("noPayments")}
+            </p>
+            <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 max-w-md mx-auto">
+              {isEmployee
+                ? "When you register students, update learner info, record fee payments, or manage school supplies, your activities will appear right here."
+                : "School activities and fee collections will appear here once recorded."}
             </p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 sm:gap-3">
-            {recentPayments.map((p) => (
-              <div
-                key={p.id}
-                className="card flex items-center gap-3 sm:gap-4 p-3.5 sm:p-4 cursor-pointer hover:shadow-md transition-all border-l-4 border-green-400"
-                onClick={() =>
-                  navigate(`/school/computer/students/${p.student_id}`)
-                }
-              >
-                <div className="bg-gradient-to-br from-green-100 to-green-200 dark:from-green-900/40 dark:to-green-800/40 p-2.5 sm:p-3 rounded-xl shrink-0">
-                  <Banknote size={20} className="text-green-600 dark:text-green-400" />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className="font-bold text-gray-800 dark:text-gray-100 text-base sm:text-lg truncate">
-                    {p.students?.full_name ?? "—"}
-                  </p>
-                  <div className="flex items-center gap-2 mt-0.5 flex-wrap">
-                    <span className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 font-medium">
-                      {p.payment_date}
-                    </span>
-                    <span className="w-1.5 h-1.5 rounded-full bg-gray-300 dark:bg-gray-600"></span>
-                    <span className="text-xs sm:text-sm bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 font-semibold px-2 py-0.5 rounded-full">
-                      {t("for")} {p.month_paid_for}
-                    </span>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-3.5">
+            {filteredActivities.slice(0, 10).map((act) => {
+              let iconBg =
+                "bg-blue-100 text-blue-900 border-blue-300 dark:bg-blue-900/60 dark:text-blue-200 dark:border-blue-700";
+              let iconElement = <span>📋</span>;
+
+              if (act.type === "payment") {
+                iconBg =
+                  "bg-emerald-100 text-emerald-900 border-emerald-300 dark:bg-emerald-900/60 dark:text-emerald-200 dark:border-emerald-700";
+                iconElement = <span>{COURSE_EMOJI[act.course ?? "computer"] ?? "💳"}</span>;
+              } else if (act.type === "student_register") {
+                iconBg =
+                  "bg-blue-100 text-blue-900 border-blue-300 dark:bg-blue-900/60 dark:text-blue-200 dark:border-blue-700";
+                iconElement = <GraduationCap size={20} className="text-blue-700 dark:text-blue-300" />;
+              } else if (act.type === "student_update") {
+                iconBg =
+                  "bg-purple-100 text-purple-900 border-purple-300 dark:bg-purple-900/60 dark:text-purple-200 dark:border-purple-700";
+                iconElement = <PenLine size={20} className="text-purple-700 dark:text-purple-300" />;
+              } else if (act.type === "stock") {
+                iconBg =
+                  "bg-amber-100 text-amber-900 border-amber-300 dark:bg-amber-900/60 dark:text-amber-200 dark:border-amber-700";
+                iconElement = <Package size={20} className="text-amber-700 dark:text-amber-300" />;
+              }
+
+              return (
+                <div
+                  key={act.id}
+                  onClick={() => navigate(act.link)}
+                  className="card flex items-center gap-3.5 sm:gap-4 p-4 border-2 border-gray-300 dark:border-gray-700 hover:border-blue-500 dark:hover:border-blue-400 transition-all cursor-pointer hover:shadow-md"
+                >
+                  {/* Distinct Icon */}
+                  <div
+                    className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 text-xl border-2 ${iconBg}`}
+                  >
+                    {iconElement}
                   </div>
+
+                  {/* Info */}
+                  <div className="flex-1 min-w-0">
+                    <p className="font-black text-gray-950 dark:text-white text-base sm:text-lg truncate">
+                      {act.title}
+                    </p>
+                    <div className="flex items-center gap-2 mt-1 flex-wrap">
+                      {/* Action By Tag */}
+                      <span className="text-xs sm:text-sm px-2.5 py-0.5 rounded-lg font-bold bg-blue-50 dark:bg-blue-950/60 text-blue-900 dark:text-blue-200 border border-blue-200 dark:border-blue-800 flex items-center gap-1 shadow-2xs">
+                        <User size={12} className="text-blue-600 dark:text-blue-400 shrink-0" />
+                        <span className="text-gray-500 dark:text-gray-400 font-semibold">{act.actionVerb}:</span>
+                        <span className="font-black text-blue-950 dark:text-blue-100">{act.performer}</span>
+                      </span>
+
+                      {/* Subtitle / Context */}
+                      <span className="text-xs sm:text-sm px-2 py-0.5 rounded-lg font-semibold bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-gray-200 border border-gray-200 dark:border-gray-700 truncate max-w-[180px]">
+                        {act.subtitle}
+                      </span>
+
+                      {/* Date */}
+                      <span className="text-xs sm:text-sm text-gray-600 dark:text-gray-400 font-bold flex items-center gap-1">
+                        <Clock size={12} />
+                        {formatDDMMYY(act.date)}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Trailing Amount or Quantity badge */}
+                  {act.type === "payment" && act.amount !== undefined && (
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <Banknote size={18} className="text-emerald-700 dark:text-emerald-400" />
+                      <p className="font-black text-base sm:text-lg whitespace-nowrap text-emerald-900 dark:text-emerald-300">
+                        ETB {act.amount.toLocaleString()}
+                      </p>
+                    </div>
+                  )}
+
+                  {act.type === "stock" && act.quantityAdded !== undefined && act.quantityAdded !== 0 && (
+                    <div className="flex items-center gap-1 shrink-0">
+                      <span
+                        className={`text-xs sm:text-sm font-black px-2.5 py-1 rounded-lg border ${
+                          act.quantityAdded > 0
+                            ? "bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300"
+                            : "bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/60 dark:text-amber-300"
+                        }`}
+                      >
+                        {act.quantityAdded > 0 ? `+${act.quantityAdded}` : act.quantityAdded} {act.unit}
+                      </span>
+                    </div>
+                  )}
+
+                  {(act.type === "student_register" || act.type === "student_update") && act.course && (
+                    <div className="shrink-0 hidden sm:block">
+                      <span className="text-xs font-bold px-2.5 py-1 rounded-lg bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
+                        {COURSE_EMOJI[act.course] ?? "🎓"} {act.course}
+                      </span>
+                    </div>
+                  )}
                 </div>
-                <div className="text-right shrink-0">
-                  <p className="font-black text-green-700 dark:text-green-400 text-sm sm:text-base whitespace-nowrap">
-                    ETB {p.amount.toLocaleString()}
-                  </p>
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
-      </div>
+      </section>
     </div>
   );
 }

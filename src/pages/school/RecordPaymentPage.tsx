@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { ArrowLeft, ChevronLeft, ChevronRight } from 'lucide-react'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useStudent, useAddPayment } from '../../hooks/useData'
 import { Spinner, LoadingScreen } from '../../components/shared/Feedback'
+import { BackButton } from '../../components/shared/BackButton'
 
 export function RecordPaymentPage() {
   const { t } = useTranslation()
@@ -13,8 +14,9 @@ export function RecordPaymentPage() {
   const addPayment = useAddPayment()
 
   const now = new Date()
+  const localToday = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
   const [amount, setAmount] = useState('')
-  const [paymentDate, setPaymentDate] = useState(now.toISOString().split('T')[0])
+  const [paymentDate, setPaymentDate] = useState(localToday)
   const [monthYear, setMonthYear] = useState({ year: now.getFullYear(), month: now.getMonth() + 1 })
   const [notes, setNotes] = useState('')
 
@@ -46,14 +48,7 @@ export function RecordPaymentPage() {
   return (
     <div className="max-w-xl mx-auto space-y-4">
       <div className="flex items-center gap-2 sm:gap-3">
-        <button
-          type="button"
-          onClick={() => navigate(-1)}
-          aria-label="Back"
-          className="min-w-[44px] min-h-[44px] flex items-center justify-center hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg -ml-1 text-gray-700 dark:text-gray-200"
-        >
-          <ArrowLeft size={20} />
-        </button>
+        <BackButton />
         <h1 className="page-title text-lg sm:text-xl">{t('recordPayment')}</h1>
       </div>
 
