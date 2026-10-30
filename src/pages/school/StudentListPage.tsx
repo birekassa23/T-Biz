@@ -13,11 +13,11 @@ import {
   X,
   GraduationCap,
   Monitor,
-  Music,
-  Music2,
-  Radio,
+  Piano,
+  Guitar,
   type LucideIcon,
 } from 'lucide-react'
+import { KirarIcon } from '../../components/icons/CourseIcons'
 import { useStudents, useOverdueStudents } from '../../hooks/useData'
 import { LoadingScreen, ErrorMsg, EmptyState } from '../../components/shared/Feedback'
 import { BackButton } from '../../components/shared/BackButton'
@@ -28,7 +28,7 @@ const MUSIC_COURSES = ['keyboard', 'guitar', 'kirar']
 
 type StatusFilter = 'all' | 'active' | 'overdue' | 'inactive'
 
-const COURSE_CONFIG: Record<string, { label: string; icon: LucideIcon; badgeColor: string }> = {
+const COURSE_CONFIG: Record<string, { label: string; icon: LucideIcon | typeof KirarIcon; badgeColor: string }> = {
   computer: {
     label: 'Computer',
     icon: Monitor,
@@ -36,17 +36,17 @@ const COURSE_CONFIG: Record<string, { label: string; icon: LucideIcon; badgeColo
   },
   keyboard: {
     label: 'Keyboard',
-    icon: Music,
+    icon: Piano,
     badgeColor: 'bg-purple-100 text-purple-800 dark:bg-purple-950/70 dark:text-purple-300 border-purple-200 dark:border-purple-800',
   },
   guitar: {
     label: 'Guitar',
-    icon: Music2,
+    icon: Guitar,
     badgeColor: 'bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300 border-amber-200 dark:border-amber-800',
   },
   kirar: {
     label: 'Kirar',
-    icon: Radio,
+    icon: KirarIcon,
     badgeColor: 'bg-rose-100 text-rose-800 dark:bg-rose-950/70 dark:text-rose-300 border-rose-200 dark:border-rose-800',
   },
 }
@@ -288,7 +288,7 @@ export function StudentListPage() {
                 : 'bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 border-gray-200 dark:border-gray-700 hover:border-gray-400'
             }`}
           >
-            <Music size={14} className="shrink-0" />
+            <Piano size={14} className="shrink-0" />
             <span>Keyboard</span>
           </button>
 
@@ -300,7 +300,7 @@ export function StudentListPage() {
                 : 'bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 border-gray-200 dark:border-gray-700 hover:border-gray-400'
             }`}
           >
-            <Music2 size={14} className="shrink-0" />
+            <Guitar size={14} className="shrink-0" />
             <span>Guitar</span>
           </button>
 
@@ -312,7 +312,7 @@ export function StudentListPage() {
                 : 'bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 border-gray-200 dark:border-gray-700 hover:border-gray-400'
             }`}
           >
-            <Radio size={14} className="shrink-0" />
+            <KirarIcon size={14} className="shrink-0" />
             <span>Kirar</span>
           </button>
         </div>

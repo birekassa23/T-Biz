@@ -34,10 +34,10 @@ import {
   BarChart2,
   User,
   Monitor,
-  Music,
-  Music2,
-  Radio,
+  Piano,
+  Guitar,
 } from 'lucide-react'
+import { KirarIcon } from '../../components/icons/CourseIcons'
 import { useSchoolHistory, useStudents, useSchoolStock, getPaymentPerformer } from '../../hooks/useData'
 import { useThemeStore } from '../../stores'
 import { LoadingScreen, ErrorMsg } from '../../components/shared/Feedback'
@@ -52,9 +52,9 @@ const COURSE_COLORS: Record<string, string> = {
 
 function renderCourseIcon(course?: string) {
   if (course === 'computer') return <Monitor size={14} className="text-blue-500 shrink-0" />
-  if (course === 'keyboard') return <Music size={14} className="text-purple-500 shrink-0" />
-  if (course === 'guitar') return <Music2 size={14} className="text-amber-500 shrink-0" />
-  if (course === 'kirar') return <Radio size={14} className="text-emerald-500 shrink-0" />
+  if (course === 'keyboard') return <Piano size={14} className="text-purple-500 shrink-0" />
+  if (course === 'guitar') return <Guitar size={14} className="text-amber-500 shrink-0" />
+  if (course === 'kirar') return <KirarIcon size={14} className="text-emerald-500 shrink-0" />
   return <GraduationCap size={14} className="text-blue-500 shrink-0" />
 }
 
@@ -268,11 +268,12 @@ export function SchoolHistoryPage() {
 
   // ── Top students leaderboard ──────────────────────────────
   const topStudents = useMemo(() => {
-    const map = new Map<string, { name: string; course: string; total: number; count: number }>()
+    const map = new Map<string, { id: string; name: string; course: string; total: number; count: number }>()
     filteredPayments.forEach((p) => {
-      const id = p.student_id
+      const id = p.student_id || p.id
       if (!map.has(id)) {
         map.set(id, {
+          id,
           name: p.students?.full_name ?? '—',
           course: p.students?.course ?? 'general',
           total: 0,
@@ -454,9 +455,9 @@ export function SchoolHistoryPage() {
           [
             { key: 'all', label: t('allCourses') },
             { key: 'computer', label: 'Computer', icon: Monitor },
-            { key: 'keyboard', label: 'Keyboard', icon: Music },
-            { key: 'guitar', label: 'Guitar', icon: Music2 },
-            { key: 'kirar', label: 'Kirar', icon: Radio },
+            { key: 'keyboard', label: 'Keyboard', icon: Piano },
+            { key: 'guitar', label: 'Guitar', icon: Guitar },
+            { key: 'kirar', label: 'Kirar', icon: KirarIcon },
           ] as const
         ).map((c) => {
           const active = courseFilter === c.key
@@ -937,7 +938,7 @@ export function SchoolHistoryPage() {
                 <div className="space-y-2">
                   {topStudents.map((s, i) => (
                     <div
-                      key={s.name}
+                      key={`${s.id}-${s.name}-${i}`}
                       className="flex items-center gap-3 p-3 rounded-2xl bg-gray-50 dark:bg-gray-900/60 border border-gray-100 dark:border-gray-800 hover:shadow-xs transition-all"
                     >
                       <span

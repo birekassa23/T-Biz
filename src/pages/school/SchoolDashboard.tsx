@@ -3,7 +3,6 @@ import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
   BookOpen,
-  Music,
   AlertTriangle,
   Banknote,
   Package,
@@ -11,12 +10,14 @@ import {
   PenLine,
   GraduationCap,
   Monitor,
-  Music2,
-  Radio,
+  Piano,
+  Guitar,
   CreditCard,
   ClipboardList,
   Clock,
+  Music,
 } from "lucide-react";
+import { KirarIcon } from "../../components/icons/CourseIcons";
 import {
   useAllStudents,
   useOverdueStudents,
@@ -35,9 +36,9 @@ import { LoadingScreen } from "../../components/shared/Feedback";
 
 function renderCourseIcon(course?: string) {
   if (course === 'computer') return <Monitor size={14} className="text-blue-600 dark:text-blue-400 shrink-0" />;
-  if (course === 'keyboard') return <Music size={14} className="text-purple-600 dark:text-purple-400 shrink-0" />;
-  if (course === 'guitar') return <Music2 size={14} className="text-purple-600 dark:text-purple-400 shrink-0" />;
-  if (course === 'kirar') return <Radio size={14} className="text-purple-600 dark:text-purple-400 shrink-0" />;
+  if (course === 'keyboard') return <Piano size={14} className="text-purple-600 dark:text-purple-400 shrink-0" />;
+  if (course === 'guitar') return <Guitar size={14} className="text-purple-600 dark:text-purple-400 shrink-0" />;
+  if (course === 'kirar') return <KirarIcon size={14} className="text-purple-600 dark:text-purple-400 shrink-0" />;
   return <GraduationCap size={14} className="text-blue-600 dark:text-blue-400 shrink-0" />;
 }
 

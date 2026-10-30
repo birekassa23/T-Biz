@@ -1,7 +1,8 @@
 import { useState, useMemo } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { Banknote, CheckCircle, AlertTriangle, Pencil, X, Save, User, Monitor, Music, Music2, Radio, GraduationCap } from 'lucide-react'
+import { Banknote, CheckCircle, AlertTriangle, Pencil, X, Save, User, Monitor, Piano, Guitar, GraduationCap } from 'lucide-react'
+import { KirarIcon } from '../../components/icons/CourseIcons'
 import {
   useStudent,
   usePayments,
@@ -216,9 +217,9 @@ export function StudentDetailPage() {
                   </>
                 ) : (
                   <>
-                    {student.course === 'keyboard' && <Music size={14} className="text-purple-600 dark:text-purple-400 shrink-0" />}
-                    {student.course === 'guitar' && <Music2 size={14} className="text-purple-600 dark:text-purple-400 shrink-0" />}
-                    {student.course === 'kirar' && <Radio size={14} className="text-purple-600 dark:text-purple-400 shrink-0" />}
+                    {student.course === 'keyboard' && <Piano size={14} className="text-purple-600 dark:text-purple-400 shrink-0" />}
+                    {student.course === 'guitar' && <Guitar size={14} className="text-purple-600 dark:text-purple-400 shrink-0" />}
+                    {student.course === 'kirar' && <KirarIcon size={14} className="text-purple-600 dark:text-purple-400 shrink-0" />}
                     {!['keyboard', 'guitar', 'kirar'].includes(student.course) && <GraduationCap size={14} className="text-purple-600 dark:text-purple-400 shrink-0" />}
                     <span>
                       {t('musicSchool')} — {student.course === 'keyboard' ? t('keyboard') : student.course === 'guitar' ? t('guitar') : t('kirar')}

@@ -8,12 +8,12 @@ import {
   Package,
   User,
   Monitor,
-  Music,
-  Music2,
-  Radio,
+  Piano,
+  Guitar,
   CreditCard,
   ClipboardList,
 } from "lucide-react";
+import { KirarIcon } from "../components/icons/CourseIcons";
 import {
   useSchoolHistory,
   useSalonHistory,
@@ -30,9 +30,9 @@ function renderActivityIcon(subType: string, course?: string) {
   if (subType === "stock") return <Package size={20} />;
   if (subType === "salon") return <Scissors size={20} />;
   if (course === "computer") return <Monitor size={20} />;
-  if (course === "keyboard") return <Music size={20} />;
-  if (course === "guitar") return <Music2 size={20} />;
-  if (course === "kirar") return <Radio size={20} />;
+  if (course === "keyboard") return <Piano size={20} />;
+  if (course === "guitar") return <Guitar size={20} />;
+  if (course === "kirar") return <KirarIcon size={20} />;
   if (subType === "payment") return <CreditCard size={20} />;
   return <GraduationCap size={20} />;
 }

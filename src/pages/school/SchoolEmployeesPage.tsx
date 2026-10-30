@@ -13,12 +13,12 @@ import {
   X,
   School,
   Monitor,
-  Music,
-  Music2,
-  Radio,
+  Piano,
+  Guitar,
   GraduationCap,
   type LucideIcon,
 } from 'lucide-react'
+import { KirarIcon } from '../../components/icons/CourseIcons'
 import { useSchoolEmployees } from '../../hooks/useData'
 import { LoadingScreen, ErrorMsg, EmptyState } from '../../components/shared/Feedback'
 import { BackButton } from '../../components/shared/BackButton'
@@ -60,7 +60,7 @@ export function SchoolEmployeesPage() {
     return d.toLocaleDateString('en-US', { month: 'short', year: 'numeric' })
   }
 
-  const getSubjectBadge = (subject: string | null): { label: string; icon: LucideIcon; color: string } => {
+  const getSubjectBadge = (subject: string | null): { label: string; icon: LucideIcon | typeof KirarIcon; color: string } => {
     if (!subject) {
       return {
         label: 'School Staff',
@@ -79,21 +79,21 @@ export function SchoolEmployeesPage() {
     if (s.includes('keyboard')) {
       return {
         label: subject,
-        icon: Music,
+        icon: Piano,
         color: 'bg-purple-100 text-purple-800 dark:bg-purple-950/70 dark:text-purple-300 border-purple-200 dark:border-purple-800',
       }
     }
     if (s.includes('guitar')) {
       return {
         label: subject,
-        icon: Music2,
+        icon: Guitar,
         color: 'bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300 border-amber-200 dark:border-amber-800',
       }
     }
     if (s.includes('kirar')) {
       return {
         label: subject,
-        icon: Radio,
+        icon: KirarIcon,
         color: 'bg-rose-100 text-rose-800 dark:bg-rose-950/70 dark:text-rose-300 border-rose-200 dark:border-rose-800',
       }
     }

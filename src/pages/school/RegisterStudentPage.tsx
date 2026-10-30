@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { Calculator, Monitor, Music, Music2, Radio } from 'lucide-react'
+import { Calculator, Monitor, Piano, Guitar, Music } from 'lucide-react'
+import { KirarIcon } from '../../components/icons/CourseIcons'
 import { useForm, useWatch } from 'react-hook-form'
 import { useAddStudent } from '../../hooks/useData'
 import { Spinner } from '../../components/shared/Feedback'
@@ -196,9 +197,9 @@ export function RegisterStudentPage() {
                       : 'border-gray-200 dark:border-gray-700 text-gray-500 dark:text-gray-400 hover:border-gray-300'
                   }`}
                 >
-                  {ins === 'keyboard' && <Music size={18} className="text-purple-600 dark:text-purple-400 shrink-0" />}
-                  {ins === 'guitar' && <Music2 size={18} className="text-purple-600 dark:text-purple-400 shrink-0" />}
-                  {ins === 'kirar' && <Radio size={18} className="text-purple-600 dark:text-purple-400 shrink-0" />}
+                  {ins === 'keyboard' && <Piano size={18} className="text-purple-600 dark:text-purple-400 shrink-0" />}
+                  {ins === 'guitar' && <Guitar size={18} className="text-purple-600 dark:text-purple-400 shrink-0" />}
+                  {ins === 'kirar' && <KirarIcon size={18} className="text-purple-600 dark:text-purple-400 shrink-0" />}
                   <span className="capitalize truncate max-w-full">{t(ins)}</span>
                 </button>
               ))}

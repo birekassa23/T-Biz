@@ -8,6 +8,8 @@ import {
   Pencil,
   Search,
   Monitor,
+  Piano,
+  Guitar,
   Music,
   School,
   Package,
@@ -21,7 +23,6 @@ import {
   Sparkles,
   Mouse,
   Cable,
-  Music2,
   FileText,
   PenLine,
 } from 'lucide-react'
@@ -320,7 +321,7 @@ export function SchoolStockListPage() {
               <span className="inline-flex items-center gap-1.5">
                 <Monitor size={11} className="text-blue-500 inline" /> {computerCount}
                 <span>·</span>
-                <Music size={11} className="text-purple-500 inline" /> {musicCount}
+                <Piano size={11} className="text-purple-500 inline" /> {musicCount}
                 <span>·</span>
                 <School size={11} className="text-teal-500 inline" /> {generalCount}
               </span>
@@ -500,8 +501,8 @@ export function SchoolStockListPage() {
                     {[
                       { name: 'USB Optical Mouse', cat: 'computer' as const, icon: Mouse, desc: 'Computer Lab' },
                       { name: 'HDMI Display Cable', cat: 'computer' as const, icon: Cable, desc: 'PC / Monitor' },
-                      { name: 'Guitar Strings (Set)', cat: 'music' as const, icon: Music2, desc: 'Music School' },
-                      { name: 'Keyboard 12V Adapter', cat: 'music' as const, icon: Music, desc: 'Music School' },
+                      { name: 'Guitar Strings (Set)', cat: 'music' as const, icon: Guitar, desc: 'Music School' },
+                      { name: 'Keyboard 12V Adapter', cat: 'music' as const, icon: Piano, desc: 'Music School' },
                       { name: 'A4 Printing Paper', cat: 'general' as const, icon: FileText, desc: 'Office & Exams' },
                       { name: 'Whiteboard Markers', cat: 'general' as const, icon: PenLine, desc: 'Classroom' },
                     ].map((item) => {
