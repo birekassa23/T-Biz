@@ -133,7 +133,7 @@ export function RecordPaymentPage() {
         </div>
 
         {addPayment.error && (
-          <p className="text-red-600 dark:text-red-400 text-sm font-medium">{(addPayment.error as Error).message}</p>
+          <p role="alert" aria-live="assertive" className="text-red-600 dark:text-red-400 text-sm font-medium">{(addPayment.error as Error).message}</p>
         )}
 
         <div className="flex gap-3 pt-2">

@@ -12,14 +12,15 @@ import {
   ShieldCheck,
   CheckCircle2,
   Boxes,
-  ArrowRight,
   Package,
 } from 'lucide-react'
 import { useStock, useDeleteStock, useRestockItem } from '../../hooks/useData'
 import { useAuthStore } from '../../stores'
 import { supabase } from '../../lib/supabase'
-import { LoadingScreen, ErrorMsg, EmptyState, Spinner } from '../../components/shared/Feedback'
+import { LoadingScreen, ErrorMsg, EmptyState } from '../../components/shared/Feedback'
 import { BackButton } from '../../components/shared/BackButton'
+import { ConfirmDialog } from '../../components/shared/ConfirmDialog'
+import { RestockModal } from './components/RestockModal'
 import type { StockItem } from '../../types'
 
 export function StockListPage() {
@@ -57,32 +58,30 @@ export function StockListPage() {
 
   // Restock modal
   const [restockItem, setRestockItem] = useState<StockItem | null>(null)
-  const [restockAmount, setRestockAmount] = useState<number>(1)
-  const [restockNotes, setRestockNotes] = useState('')
+
+  // Delete confirmation state
+  const [deleteTarget, setDeleteTarget] = useState<{ id: string; name: string } | null>(null)
 
   const { data: items = [], isLoading, error, refetch } = useStock()
   const deleteStock = useDeleteStock()
   const restockMutation = useRestockItem()
 
-  const handleDelete = async (id: string, name: string) => {
-    if (!confirm(`${t('confirmDelete')} "${name}"?`)) return
-    await deleteStock.mutateAsync(id)
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget) return
+    try {
+      await deleteStock.mutateAsync(deleteTarget.id)
+    } finally {
+      setDeleteTarget(null)
+    }
   }
 
-  const handleOpenRestock = (item: StockItem) => {
-    setRestockItem(item)
-    setRestockAmount(1)
-    setRestockNotes('')
-  }
-
-  const handleSaveRestock = async (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!restockItem || restockAmount <= 0) return
+  const handleSaveRestock = async (quantityToAdd: number, notes?: string) => {
+    if (!restockItem) return
     try {
       await restockMutation.mutateAsync({
         itemId: restockItem.id,
-        quantityToAdd: restockAmount,
-        notes: restockNotes.trim() || undefined,
+        quantityToAdd,
+        notes,
       })
     } catch (err: unknown) {
       console.warn('Restock update notice:', err)
@@ -255,6 +254,7 @@ export function StockListPage() {
         />
         <input
           type="text"
+          aria-label={t('search')}
           placeholder={t('search')}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
@@ -386,7 +386,7 @@ export function StockListPage() {
                       {/* Restock Button */}
                       <button
                         type="button"
-                        onClick={() => handleOpenRestock(item)}
+                        onClick={() => setRestockItem(item)}
                         className="flex-1 flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-pink-50 hover:bg-pink-100 dark:bg-pink-950/50 dark:hover:bg-pink-900/60 text-pink-800 dark:text-pink-200 text-xs font-bold transition-all min-h-[40px] border border-pink-200 dark:border-pink-800/80 active:scale-[0.98]"
                         title={t('restockItem')}
                       >
@@ -407,7 +407,7 @@ export function StockListPage() {
 
                         <button
                           type="button"
-                          onClick={() => handleDelete(item.id, item.name)}
+                          onClick={() => setDeleteTarget({ id: item.id, name: item.name })}
                           className="p-2 min-w-[38px] min-h-[38px] flex items-center justify-center rounded-xl text-gray-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40 transition-colors"
                           title={t('delete')}
                           aria-label="Delete stock item"
@@ -429,125 +429,25 @@ export function StockListPage() {
       )}
 
       {/* ── Restock Modal ── */}
-      {restockItem && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-gray-800 rounded-3xl shadow-2xl w-full max-w-md p-5 sm:p-6 space-y-4 animate-in fade-in zoom-in-95 duration-150">
-            {/* Modal Header */}
-            <div className="flex items-center justify-between border-b border-gray-100 dark:border-gray-700 pb-3">
-              <div>
-                <h3 className="font-black text-gray-900 dark:text-white text-lg">
-                  {t('restockItem')}
-                </h3>
-                <p className="text-xs text-gray-500 dark:text-gray-400 truncate mt-0.5">
-                  {restockItem.name}
-                </p>
-              </div>
-              <button
-                onClick={() => setRestockItem(null)}
-                className="p-1.5 rounded-xl text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 min-w-[36px] min-h-[36px] flex items-center justify-center transition-colors"
-              >
-                <X size={20} />
-              </button>
-            </div>
+      <RestockModal
+        item={restockItem}
+        isPending={restockMutation.isPending}
+        onClose={() => setRestockItem(null)}
+        onSave={handleSaveRestock}
+      />
 
-            <form onSubmit={handleSaveRestock} className="space-y-4">
-              {/* Projected Balance Preview */}
-              <div className="bg-gray-50 dark:bg-gray-900/60 rounded-2xl p-3.5 border border-gray-100 dark:border-gray-800 flex items-center justify-between">
-                <div>
-                  <span className="text-xs text-gray-500 dark:text-gray-400 font-medium block">
-                    {t('currentStock')}
-                  </span>
-                  <span className="font-bold text-gray-900 dark:text-white text-base">
-                    {restockItem.quantity} {restockItem.unit}
-                  </span>
-                </div>
 
-                <ArrowRight size={18} className="text-gray-400" />
-
-                <div className="text-right">
-                  <span className="text-xs text-gray-500 dark:text-gray-400 font-medium block">
-                    Projected
-                  </span>
-                  <span className="font-black text-base text-pink-600 dark:text-pink-400">
-                    {restockItem.quantity + restockAmount} {restockItem.unit}
-                  </span>
-                </div>
-              </div>
-
-              {/* Quantity to Add & Presets */}
-              <div>
-                <label className="label">
-                  Quantity to Add ({restockItem.unit}) *
-                </label>
-                <input
-                  type="number"
-                  min={0.1}
-                  step={0.1}
-                  value={restockAmount}
-                  onChange={(e) => setRestockAmount(parseFloat(e.target.value) || 0)}
-                  className="input min-h-[46px] text-lg font-black"
-                  required
-                  autoFocus
-                />
-
-                {/* Quick Add Presets */}
-                <div className="flex items-center gap-1.5 mt-2">
-                  <span className="text-xs text-gray-400 font-medium mr-1">Quick:</span>
-                  {[1, 5, 10, 20].map((val) => (
-                    <button
-                      key={val}
-                      type="button"
-                      onClick={() => setRestockAmount(val)}
-                      className={`px-2.5 py-1 rounded-lg text-xs font-bold border transition-colors ${
-                        restockAmount === val
-                          ? 'bg-pink-600 text-white border-pink-600'
-                          : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 border-gray-200 dark:border-gray-600 hover:bg-gray-200'
-                      }`}
-                    >
-                      +{val}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Notes */}
-              <div>
-                <label className="label">
-                  {t('notes')}{' '}
-                  <span className="text-xs text-gray-500 dark:text-gray-400 font-normal">
-                    ({t('optional')})
-                  </span>
-                </label>
-                <input
-                  type="text"
-                  placeholder="e.g. Purchased new batch from supplier"
-                  value={restockNotes}
-                  onChange={(e) => setRestockNotes(e.target.value)}
-                  className="input min-h-[44px]"
-                />
-              </div>
-
-              {/* Buttons */}
-              <div className="flex gap-2.5 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setRestockItem(null)}
-                  className="btn-secondary flex-1 min-h-[46px] rounded-xl font-bold"
-                >
-                  {t('cancel')}
-                </button>
-                <button
-                  type="submit"
-                  disabled={restockMutation.isPending || restockAmount <= 0}
-                  className="btn-primary flex-1 min-h-[46px] rounded-xl font-bold bg-pink-600 hover:bg-pink-700 active:bg-pink-800 text-white"
-                >
-                  {restockMutation.isPending ? <Spinner className="w-5 h-5" /> : t('save')}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+      {/* ── Confirm Delete Dialog ── */}
+      <ConfirmDialog
+        isOpen={!!deleteTarget}
+        title={t('confirmDelete', 'Delete Stock Item')}
+        message={`${t('confirmDelete', 'Are you sure you want to delete')} "${deleteTarget?.name}"?`}
+        confirmLabel={t('delete', 'Delete')}
+        cancelLabel={t('cancel', 'Cancel')}
+        isLoading={deleteStock.isPending}
+        onConfirm={handleConfirmDelete}
+        onClose={() => setDeleteTarget(null)}
+      />
     </div>
   )
 }

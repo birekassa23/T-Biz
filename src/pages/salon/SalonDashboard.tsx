@@ -363,7 +363,16 @@ export function SalonDashboard() {
                   <div
                     key={`income-${act.id}`}
                     onClick={() => navigate(act.link)}
-                    className="card flex items-center gap-3.5 sm:gap-4 p-4 border-2 border-gray-300 dark:border-gray-700 hover:border-gray-500 dark:hover:border-gray-400 transition-all cursor-pointer hover:shadow-md"
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        navigate(act.link);
+                      }
+                    }}
+                    role="button"
+                    tabIndex={0}
+                    aria-label={`${act.title}, ${formatDDMMYY(act.date)}, ETB ${act.amount.toLocaleString()}`}
+                    className="card flex items-center gap-3.5 sm:gap-4 p-4 border-2 border-gray-300 dark:border-gray-700 hover:border-pink-500 dark:hover:border-pink-400 focus:outline-none focus:ring-2 focus:ring-pink-500 transition-all cursor-pointer hover:shadow-md"
                   >
                     {/* Distinct Icon */}
                     <div className="w-11 h-11 rounded-xl flex items-center justify-center shrink-0 text-xl border-2 bg-pink-100 text-pink-900 border-pink-300 dark:bg-pink-900/60 dark:text-pink-200 dark:border-pink-700">
@@ -393,7 +402,7 @@ export function SalonDashboard() {
                         size={18}
                         className="text-pink-700 dark:text-pink-400"
                       />
-                      <p className="font-black text-base sm:text-lg whitespace-nowrap text-pink-900 dark:text-pink-300">
+                      <p className="font-black text-base sm:text-lg whitespace-nowrap text-pink-900 dark:text-pink-300 font-mono tabular-nums">
                         ETB {act.amount.toLocaleString()}
                       </p>
                     </div>
@@ -406,7 +415,16 @@ export function SalonDashboard() {
                 <div
                   key={`stock-${act.id}`}
                   onClick={() => navigate(act.link)}
-                  className="card flex items-center gap-3.5 sm:gap-4 p-4 border-2 border-purple-300 dark:border-purple-800 hover:border-purple-500 dark:hover:border-purple-600 transition-all cursor-pointer hover:shadow-md bg-gradient-to-r from-purple-50/50 to-white dark:from-purple-950/20 dark:to-gray-800"
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      navigate(act.link);
+                    }
+                  }}
+                  role="button"
+                  tabIndex={0}
+                  aria-label={`${act.title}, ${act.notes || 'Stock activity'}`}
+                  className="card flex items-center gap-3.5 sm:gap-4 p-4 border-2 border-purple-300 dark:border-purple-800 hover:border-purple-500 dark:hover:border-purple-600 focus:outline-none focus:ring-2 focus:ring-purple-500 transition-all cursor-pointer hover:shadow-md bg-gradient-to-r from-purple-50/50 to-white dark:from-purple-950/20 dark:to-gray-800"
                 >
                   {/* Distinct Icon */}
                   <div className="w-11 h-11 rounded-xl flex items-center justify-center shrink-0 text-xl border-2 bg-purple-100 text-purple-900 border-purple-300 dark:bg-purple-900/60 dark:text-purple-200 dark:border-purple-700">

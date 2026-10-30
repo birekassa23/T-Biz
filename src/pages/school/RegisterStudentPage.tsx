@@ -117,7 +117,11 @@ export function RegisterStudentPage() {
 
       <form onSubmit={handleSubmit(onSubmit)} className="card space-y-4 p-4 sm:p-6">
         {submitError && (
-          <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 text-red-600 dark:text-red-400 text-sm font-medium">
+          <div
+            role="alert"
+            aria-live="assertive"
+            className="p-3 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 text-red-600 dark:text-red-400 text-sm font-medium"
+          >
             {submitError}
           </div>
         )}
@@ -266,7 +270,7 @@ export function RegisterStudentPage() {
 
         {/* Error */}
         {addStudent.error && (
-          <p className="text-red-500 text-sm">{(addStudent.error as Error).message}</p>
+          <p role="alert" aria-live="assertive" className="text-red-500 text-sm">{(addStudent.error as Error).message}</p>
         )}
 
         {/* Actions */}

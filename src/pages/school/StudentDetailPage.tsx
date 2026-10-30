@@ -173,7 +173,7 @@ export function StudentDetailPage() {
 
           {/* Error */}
           {updateStudent.error && (
-            <p className="text-red-500 text-sm">{(updateStudent.error as Error).message}</p>
+            <p role="alert" aria-live="assertive" className="text-red-500 text-sm">{(updateStudent.error as Error).message}</p>
           )}
 
           {/* Action buttons */}

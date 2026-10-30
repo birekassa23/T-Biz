@@ -111,7 +111,7 @@ export function SchoolEmployeeFormPage() {
 
         {/* Error */}
         {addEmployee.isError && (
-          <p className="text-red-500 text-sm text-center">
+          <p role="alert" aria-live="assertive" className="text-red-500 text-sm text-center">
             {(addEmployee.error as Error).message}
           </p>
         )}

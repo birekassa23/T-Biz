@@ -327,7 +327,16 @@ export function OwnerDashboard() {
               <div
                 key={item.type + item.id}
                 onClick={() => item.route && navigate(item.route)}
-                className={`card flex items-center gap-3.5 sm:gap-4 p-4 border-2 border-gray-300 dark:border-gray-700 hover:border-gray-500 dark:hover:border-gray-400 transition-all ${
+                onKeyDown={(e) => {
+                  if (item.route && (e.key === 'Enter' || e.key === ' ')) {
+                    e.preventDefault();
+                    navigate(item.route);
+                  }
+                }}
+                role={item.route ? "button" : undefined}
+                tabIndex={item.route ? 0 : undefined}
+                aria-label={item.route ? `${item.name}, ${item.actionVerb} ${item.performer}` : undefined}
+                className={`card flex items-center gap-3.5 sm:gap-4 p-4 border-2 border-gray-300 dark:border-gray-700 hover:border-gray-500 dark:hover:border-gray-400 focus:outline-none focus:ring-2 focus:ring-teal-500/50 transition-all ${
                   item.route ? "cursor-pointer hover:shadow-md" : ""
                 } ${
                   item.type === "stock"
@@ -417,7 +426,7 @@ export function OwnerDashboard() {
                       }
                     />
                     <p
-                      className={`font-black text-base sm:text-lg whitespace-nowrap ${
+                      className={`font-black text-base sm:text-lg whitespace-nowrap font-mono tabular-nums ${
                         item.type === "school"
                           ? "text-blue-900 dark:text-blue-300"
                           : "text-pink-900 dark:text-pink-300"

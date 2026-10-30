@@ -135,7 +135,11 @@ export function LoginPage() {
           className="bg-white dark:bg-gray-800 p-5 sm:p-8 rounded-2xl sm:rounded-3xl shadow-xl shadow-gray-200/60 dark:shadow-none border border-gray-200/90 dark:border-gray-700 space-y-4 sm:space-y-6 transition-colors"
         >
           {error && (
-            <div className="bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400 px-4 py-3 rounded-xl text-base font-semibold border border-red-200 dark:border-red-900/60">
+            <div
+              role="alert"
+              aria-live="assertive"
+              className="bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400 px-4 py-3 rounded-xl text-base font-semibold border border-red-200 dark:border-red-900/60"
+            >
               {error}
             </div>
           )}
@@ -150,6 +154,7 @@ export function LoginPage() {
               <input
                 {...register('username', { required: true })}
                 type="text"
+                aria-label={t('username')}
                 className="w-full min-h-[50px] bg-gray-50 dark:bg-gray-900/60 border border-gray-200 dark:border-gray-700 outline-none py-3.5 pl-12 pr-4 rounded-xl text-gray-900 dark:text-gray-100 placeholder:text-gray-400 dark:placeholder:text-gray-500 focus:bg-white dark:focus:bg-gray-900 focus:border-teal-600 dark:focus:border-teal-500 focus:ring-4 focus:ring-teal-500/10 dark:focus:ring-teal-500/30 transition-all text-base font-medium"
                 placeholder={t('username')}
                 autoCapitalize="none"
@@ -165,6 +170,7 @@ export function LoginPage() {
               <input
                 {...register('password', { required: true })}
                 type={showPw ? 'text' : 'password'}
+                aria-label={t('password')}
                 className="w-full min-h-[50px] bg-gray-50 dark:bg-gray-900/60 border border-gray-200 dark:border-gray-700 outline-none py-3.5 pl-12 pr-12 rounded-xl text-gray-900 dark:text-gray-100 placeholder:text-gray-400 dark:placeholder:text-gray-500 focus:bg-white dark:focus:bg-gray-900 focus:border-teal-600 dark:focus:border-teal-500 focus:ring-4 focus:ring-teal-500/10 dark:focus:ring-teal-500/30 transition-all text-base font-medium"
                 placeholder={t('password')}
               />

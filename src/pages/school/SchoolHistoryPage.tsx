@@ -983,6 +983,7 @@ export function SchoolHistoryPage() {
                 />
                 <input
                   type="text"
+                  aria-label="Filter by student name"
                   placeholder="Filter by student name..."
                   value={recentSearch}
                   onChange={(e) => setRecentSearch(e.target.value)}

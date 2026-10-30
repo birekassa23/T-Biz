@@ -18,10 +18,6 @@ import {
   CheckCircle2,
   Boxes,
   Layers,
-  ArrowRight,
-  TrendingDown,
-  TrendingUp,
-  User,
   Sparkles,
 } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
@@ -29,12 +25,13 @@ import {
   useSchoolStock,
   useDeleteSchoolStock,
   useAdjustSchoolStock,
-  useStockTransactions,
-  parseStockActionInfo,
 } from '../../hooks/useData'
 import { useAuthStore } from '../../stores'
-import { LoadingScreen, ErrorMsg, Spinner } from '../../components/shared/Feedback'
+import { LoadingScreen, ErrorMsg } from '../../components/shared/Feedback'
 import { BackButton } from '../../components/shared/BackButton'
+import { ConfirmDialog } from '../../components/shared/ConfirmDialog'
+import { AdjustStockModal } from './components/AdjustStockModal'
+import { StockHistoryModal } from './components/StockHistoryModal'
 import type { SchoolStockCategory, SchoolStockItem } from '../../types'
 
 export function SchoolStockListPage() {
@@ -77,8 +74,6 @@ export function SchoolStockListPage() {
   // Quick Adjustment Modal State
   const [adjustModalItem, setAdjustModalItem] = useState<SchoolStockItem | null>(null)
   const [adjustType, setAdjustType] = useState<'use' | 'restock'>('use')
-  const [adjustAmount, setAdjustAmount] = useState<number>(1)
-  const [adjustReason, setAdjustReason] = useState('')
 
   // History Log Modal State
   const [historyModalItem, setHistoryModalItem] = useState<SchoolStockItem | null>(null)
@@ -86,31 +81,34 @@ export function SchoolStockListPage() {
   const { data: items = [], isLoading, error, refetch } = useSchoolStock()
   const deleteStock = useDeleteSchoolStock()
   const adjustStock = useAdjustSchoolStock()
-  const { data: transactions = [], isLoading: txLoading } = useStockTransactions(
-    historyModalItem?.id
-  )
+
+  // Delete confirmation state
+  const [deleteTarget, setDeleteTarget] = useState<{ id: string; name: string } | null>(null)
 
   const handleDelete = async (id: string, name: string) => {
-    if (!confirm(`${t('confirmDelete')} "${name}"?`)) return
-    await deleteStock.mutateAsync(id)
+    setDeleteTarget({ id, name })
+  }
+
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget) return
+    try {
+      await deleteStock.mutateAsync(deleteTarget.id)
+    } finally {
+      setDeleteTarget(null)
+    }
   }
 
   const handleOpenAdjust = (item: SchoolStockItem, type: 'use' | 'restock') => {
     setAdjustModalItem(item)
     setAdjustType(type)
-    setAdjustAmount(1)
-    setAdjustReason('')
   }
 
-  const handleSaveAdjust = async (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!adjustModalItem || adjustAmount <= 0) return
-
-    const changeAmount = adjustType === 'restock' ? adjustAmount : -adjustAmount
+  const handleSaveAdjust = async (changeAmount: number, reason: string) => {
+    if (!adjustModalItem) return
     await adjustStock.mutateAsync({
       itemId: adjustModalItem.id,
       changeAmount,
-      reason: adjustReason.trim(),
+      reason,
     })
     setAdjustModalItem(null)
   }
@@ -361,6 +359,7 @@ export function SchoolStockListPage() {
           />
           <input
             type="text"
+            aria-label={t('search')}
             placeholder={t('search')}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
@@ -677,283 +676,32 @@ export function SchoolStockListPage() {
       )}
 
       {/* ── Modal: Stock Adjustment (Use or Restock) ── */}
-      {adjustModalItem && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-gray-800 rounded-3xl shadow-2xl w-full max-w-md p-5 sm:p-6 space-y-4 animate-in fade-in zoom-in-95 duration-150">
-            {/* Header */}
-            <div className="flex items-center justify-between border-b border-gray-100 dark:border-gray-700 pb-3">
-              <div>
-                <h3 className="font-black text-gray-900 dark:text-white text-lg">
-                  {adjustType === 'restock' ? t('restockItem') : t('useItem')}
-                </h3>
-                <p className="text-xs text-gray-500 dark:text-gray-400 truncate mt-0.5">
-                  {adjustModalItem.displayName}
-                </p>
-              </div>
-              <button
-                onClick={() => setAdjustModalItem(null)}
-                className="p-1.5 rounded-xl text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 min-w-[36px] min-h-[36px] flex items-center justify-center transition-colors"
-              >
-                <X size={20} />
-              </button>
-            </div>
-
-            {/* Type Switcher Tabs (Restock vs Use) */}
-            <div className="grid grid-cols-2 gap-2 bg-gray-100 dark:bg-gray-900/60 p-1 rounded-2xl">
-              <button
-                type="button"
-                onClick={() => {
-                  setAdjustType('use')
-                  setAdjustAmount(1)
-                }}
-                className={`py-2 px-3 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition-all ${
-                  adjustType === 'use'
-                    ? 'bg-white dark:bg-gray-800 text-rose-600 dark:text-rose-400 shadow-xs'
-                    : 'text-gray-600 dark:text-gray-400 hover:text-gray-900'
-                }`}
-              >
-                <MinusCircle size={15} />
-                <span>{t('useItem')}</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setAdjustType('restock')
-                  setAdjustAmount(1)
-                }}
-                className={`py-2 px-3 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition-all ${
-                  adjustType === 'restock'
-                    ? 'bg-blue-600 text-white shadow-xs'
-                    : 'text-gray-600 dark:text-gray-400 hover:text-gray-900'
-                }`}
-              >
-                <PlusCircle size={15} />
-                <span>{t('restockItem')}</span>
-              </button>
-            </div>
-
-            <form onSubmit={handleSaveAdjust} className="space-y-4">
-              {/* Current -> Projected Balance Preview */}
-              <div className="bg-gray-50 dark:bg-gray-900/60 rounded-2xl p-3.5 border border-gray-100 dark:border-gray-800 flex items-center justify-between">
-                <div>
-                  <span className="text-xs text-gray-500 dark:text-gray-400 font-medium block">
-                    {t('currentStock')}
-                  </span>
-                  <span className="font-bold text-gray-900 dark:text-white text-base">
-                    {adjustModalItem.quantity} {adjustModalItem.unit}
-                  </span>
-                </div>
-
-                <ArrowRight size={18} className="text-gray-400" />
-
-                <div className="text-right">
-                  <span className="text-xs text-gray-500 dark:text-gray-400 font-medium block">
-                    Projected
-                  </span>
-                  <span
-                    className={`font-black text-base ${
-                      adjustType === 'restock'
-                        ? 'text-blue-600 dark:text-blue-400'
-                        : adjustModalItem.quantity - adjustAmount < adjustModalItem.low_stock_threshold
-                        ? 'text-orange-600 dark:text-orange-400'
-                        : 'text-gray-900 dark:text-white'
-                    }`}
-                  >
-                    {adjustType === 'restock'
-                      ? adjustModalItem.quantity + adjustAmount
-                      : Math.max(0, adjustModalItem.quantity - adjustAmount)}{' '}
-                    {adjustModalItem.unit}
-                  </span>
-                </div>
-              </div>
-
-              {/* Amount input & Quick Stepper Pills */}
-              <div>
-                <label className="label">
-                  {adjustType === 'restock' ? 'Quantity to Add' : 'Quantity Used'} ({adjustModalItem.unit}) *
-                </label>
-                <div className="flex gap-2 items-center">
-                  <input
-                    type="number"
-                    min={0.1}
-                    step={0.1}
-                    max={adjustType === 'use' ? adjustModalItem.quantity : undefined}
-                    value={adjustAmount}
-                    onChange={(e) => setAdjustAmount(parseFloat(e.target.value) || 0)}
-                    className="input min-h-[46px] text-lg font-black"
-                    required
-                    autoFocus
-                  />
-                </div>
-
-                {/* Quick Add Presets */}
-                <div className="flex items-center gap-1.5 mt-2">
-                  <span className="text-xs text-gray-400 font-medium mr-1">Quick:</span>
-                  {[1, 5, 10, 20].map((val) => (
-                    <button
-                      key={val}
-                      type="button"
-                      onClick={() => setAdjustAmount(val)}
-                      className={`px-2.5 py-1 rounded-lg text-xs font-bold border transition-colors ${
-                        adjustAmount === val
-                          ? 'bg-blue-600 text-white border-blue-600'
-                          : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 border-gray-200 dark:border-gray-600 hover:bg-gray-200'
-                      }`}
-                    >
-                      +{val}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Reason / Notes */}
-              <div>
-                <label className="label">
-                  {t('notes')} / Reason{' '}
-                  <span className="text-xs text-gray-500 dark:text-gray-400 font-normal">
-                    ({t('optional')})
-                  </span>
-                </label>
-                <input
-                  type="text"
-                  placeholder={t('reasonPlaceholder')}
-                  value={adjustReason}
-                  onChange={(e) => setAdjustReason(e.target.value)}
-                  className="input min-h-[44px]"
-                />
-              </div>
-
-              {/* Action Buttons */}
-              <div className="flex gap-2.5 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setAdjustModalItem(null)}
-                  className="btn-secondary flex-1 min-h-[46px] rounded-xl font-bold"
-                >
-                  {t('cancel')}
-                </button>
-                <button
-                  type="submit"
-                  disabled={adjustStock.isPending || adjustAmount <= 0}
-                  className={`flex-1 min-h-[46px] text-white font-bold rounded-xl flex items-center justify-center gap-2 transition-all shadow-xs ${
-                    adjustType === 'restock'
-                      ? 'bg-blue-600 hover:bg-blue-700'
-                      : 'bg-rose-600 hover:bg-rose-700'
-                  }`}
-                >
-                  {adjustStock.isPending ? <Spinner className="w-5 h-5" /> : t('save')}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+      <AdjustStockModal
+        item={adjustModalItem}
+        initialType={adjustType}
+        isPending={adjustStock.isPending}
+        onClose={() => setAdjustModalItem(null)}
+        onSave={handleSaveAdjust}
+      />
 
       {/* ── Modal: Stock Log History ── */}
-      {historyModalItem && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-gray-800 rounded-3xl shadow-2xl w-full max-w-lg p-5 sm:p-6 space-y-4 max-h-[85vh] flex flex-col animate-in fade-in zoom-in-95 duration-150">
-            <div className="flex items-center justify-between border-b border-gray-100 dark:border-gray-700 pb-3 shrink-0">
-              <div>
-                <h3 className="font-black text-gray-900 dark:text-white text-lg flex items-center gap-2">
-                  <History size={20} className="text-blue-600 dark:text-blue-400" />
-                  <span>Activity History</span>
-                </h3>
-                <p className="text-xs text-gray-500 dark:text-gray-400 truncate mt-0.5">
-                  {historyModalItem.displayName}
-                </p>
-              </div>
-              <button
-                onClick={() => setHistoryModalItem(null)}
-                className="p-1.5 rounded-xl text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 min-w-[36px] min-h-[36px] flex items-center justify-center transition-colors"
-              >
-                <X size={20} />
-              </button>
-            </div>
+      <StockHistoryModal
+        item={historyModalItem}
+        onClose={() => setHistoryModalItem(null)}
+      />
 
-            <div className="flex-1 overflow-y-auto space-y-2 py-1">
-              {txLoading ? (
-                <div className="py-8 text-center">
-                  <Spinner className="w-6 h-6 mx-auto text-blue-600 dark:text-blue-400" />
-                </div>
-              ) : transactions.length === 0 ? (
-                <div className="text-center py-10 space-y-2">
-                  <History size={32} className="mx-auto text-gray-300 dark:text-gray-600" />
-                  <p className="text-gray-500 dark:text-gray-400 text-sm font-semibold">
-                    No activity recorded for this item yet.
-                  </p>
-                </div>
-              ) : (
-                transactions.map((tx) => (
-                  <div
-                    key={tx.id}
-                    className="flex items-center justify-between p-3.5 rounded-2xl bg-gray-50 dark:bg-gray-900/60 border border-gray-100 dark:border-gray-800 text-sm"
-                  >
-                    <div className="flex items-center gap-3">
-                      <div
-                        className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
-                          tx.quantity_added > 0
-                            ? 'bg-blue-100 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300'
-                            : 'bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300'
-                        }`}
-                      >
-                        {tx.quantity_added > 0 ? (
-                          <TrendingUp size={18} />
-                        ) : (
-                          <TrendingDown size={18} />
-                        )}
-                      </div>
-                      <div>
-                        {(() => {
-                          const actionInfo = parseStockActionInfo(tx.notes, tx.quantity_added, tx.performerName || 'Staff')
-                          return (
-                            <p className="text-xs font-bold text-blue-700 dark:text-blue-400 flex items-center gap-1 mb-0.5">
-                              <User size={11} className="shrink-0" />
-                              <span className="font-semibold text-gray-500 dark:text-gray-400">{actionInfo.verb}:</span>
-                              <span className="font-black text-gray-900 dark:text-white">{actionInfo.performer}</span>
-                            </p>
-                          )
-                        })()}
-                        <p className="font-bold text-gray-900 dark:text-white">
-                          {tx.notes || (tx.quantity_added > 0 ? 'Restocked' : 'Used')}
-                        </p>
-                        <p className="text-xs text-gray-500 dark:text-gray-400 font-medium">
-                          {new Date(tx.created_at).toLocaleDateString()} ·{' '}
-                          {new Date(tx.created_at).toLocaleTimeString([], {
-                            hour: '2-digit',
-                            minute: '2-digit',
-                          })}
-                        </p>
-                      </div>
-                    </div>
-                    <span
-                      className={`font-black text-sm px-2.5 py-1 rounded-lg ${
-                        tx.quantity_added > 0
-                          ? 'bg-teal-50 dark:bg-teal-950/50 text-teal-700 dark:text-teal-300'
-                          : 'bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300'
-                      }`}
-                    >
-                      {tx.quantity_added > 0 ? `+${tx.quantity_added}` : tx.quantity_added}{' '}
-                      {historyModalItem.unit}
-                    </span>
-                  </div>
-                ))
-              )}
-            </div>
 
-            <div className="pt-2 border-t border-gray-100 dark:border-gray-700 shrink-0">
-              <button
-                type="button"
-                onClick={() => setHistoryModalItem(null)}
-                className="btn-secondary w-full min-h-[44px] rounded-xl font-bold"
-              >
-                Close
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      {/* ── Confirm Delete Dialog ── */}
+      <ConfirmDialog
+        isOpen={!!deleteTarget}
+        title={t('confirmDelete', 'Delete Stock Item')}
+        message={`${t('confirmDelete', 'Are you sure you want to delete')} "${deleteTarget?.name}"?`}
+        confirmLabel={t('delete', 'Delete')}
+        cancelLabel={t('cancel', 'Cancel')}
+        isLoading={deleteStock.isPending}
+        onConfirm={handleConfirmDelete}
+        onClose={() => setDeleteTarget(null)}
+      />
     </div>
   )
 }

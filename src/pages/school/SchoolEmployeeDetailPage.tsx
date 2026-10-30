@@ -4,6 +4,7 @@ import { Pencil, X, Check, UserX, UserCheck } from 'lucide-react'
 import { useSchoolEmployee, useUpdateSchoolEmployee } from '../../hooks/useData'
 import { LoadingScreen, ErrorMsg, Spinner } from '../../components/shared/Feedback'
 import { BackButton } from '../../components/shared/BackButton'
+import { ConfirmDialog } from '../../components/shared/ConfirmDialog'
 
 const SUBJECTS = ['Computer', 'Keyboard', 'Guitar', 'Kirar', 'All Subjects']
 
@@ -14,6 +15,7 @@ export function SchoolEmployeeDetailPage() {
 
   const [editing, setEditing] = useState(false)
   const [form, setForm] = useState({ full_name: '', phone: '', subject: '', notes: '' })
+  const [confirmActiveOpen, setConfirmActiveOpen] = useState(false)
 
   if (isLoading) return <LoadingScreen />
   if (error || !emp) return <ErrorMsg message="Employee not found" onRetry={refetch} />
@@ -39,10 +41,12 @@ export function SchoolEmployeeDetailPage() {
     setEditing(false)
   }
 
-  const toggleActive = async () => {
-    const action = emp.is_active ? 'Deactivate' : 'Activate'
-    if (!window.confirm(`${action} ${emp.full_name}?`)) return
-    await update.mutateAsync({ id: id!, is_active: !emp.is_active })
+  const handleConfirmToggleActive = async () => {
+    try {
+      await update.mutateAsync({ id: id!, is_active: !emp.is_active })
+    } finally {
+      setConfirmActiveOpen(false)
+    }
   }
 
   return (
@@ -184,7 +188,7 @@ export function SchoolEmployeeDetailPage() {
 
       {/* Deactivate / Activate button */}
       <button
-        onClick={toggleActive}
+        onClick={() => setConfirmActiveOpen(true)}
         disabled={update.isPending}
         className={`w-full min-h-[48px] flex items-center justify-center gap-2 py-3 rounded-xl font-semibold text-sm sm:text-base transition-colors disabled:opacity-50 border ${
           emp.is_active
@@ -197,6 +201,20 @@ export function SchoolEmployeeDetailPage() {
           : <><UserCheck size={18} /> <span>Activate {emp.full_name}</span></>
         }
       </button>
+
+      {/* Confirmation Dialog */}
+      <ConfirmDialog
+        isOpen={confirmActiveOpen}
+        title={`${emp.is_active ? 'Deactivate' : 'Activate'} Employee`}
+        message={`Are you sure you want to ${emp.is_active ? 'deactivate' : 'activate'} ${emp.full_name}? ${
+          emp.is_active ? 'They will no longer be able to log in or record student activities.' : 'They will regain access to manage student activities.'
+        }`}
+        confirmLabel={emp.is_active ? 'Deactivate' : 'Activate'}
+        variant={emp.is_active ? 'danger' : 'primary'}
+        isLoading={update.isPending}
+        onConfirm={handleConfirmToggleActive}
+        onClose={() => setConfirmActiveOpen(false)}
+      />
     </div>
   )
 }

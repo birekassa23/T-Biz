@@ -203,6 +203,7 @@ export function SchoolEmployeesPage() {
         />
         <input
           type="text"
+          aria-label={t('search')}
           placeholder="Search by name, phone, or subject..."
           value={search}
           onChange={(e) => setSearch(e.target.value)}

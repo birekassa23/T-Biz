@@ -316,6 +316,7 @@ export function StudentListPage() {
         />
         <input
           type="text"
+          aria-label={t('search')}
           placeholder="Search by student name, phone, or course..."
           value={search}
           onChange={(e) => setSearch(e.target.value)}

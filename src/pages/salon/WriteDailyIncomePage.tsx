@@ -476,14 +476,18 @@ export function WriteDailyIncomePage() {
 
         {/* Feedback Messages */}
         {success && (
-          <div className="bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200 rounded-xl px-4 py-3 text-sm font-bold flex items-center gap-2 animate-in fade-in">
+          <div
+            role="status"
+            aria-live="polite"
+            className="bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200 rounded-xl px-4 py-3 text-sm font-bold flex items-center gap-2 animate-in fade-in"
+          >
             <span>✅</span>
             <span>{t('savedSuccess')}</span>
           </div>
         )}
 
         {recordIncome.error && (
-          <p className="text-red-600 dark:text-red-400 text-sm font-semibold">
+          <p role="alert" aria-live="assertive" className="text-red-600 dark:text-red-400 text-sm font-semibold">
             {(recordIncome.error as Error).message}
           </p>
         )}

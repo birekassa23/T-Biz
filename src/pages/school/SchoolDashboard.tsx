@@ -502,7 +502,16 @@ export function SchoolDashboard() {
                 <div
                   key={act.id}
                   onClick={() => navigate(act.link)}
-                  className="card flex items-center gap-3.5 sm:gap-4 p-4 border-2 border-gray-300 dark:border-gray-700 hover:border-blue-500 dark:hover:border-blue-400 transition-all cursor-pointer hover:shadow-md"
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      navigate(act.link);
+                    }
+                  }}
+                  role="button"
+                  tabIndex={0}
+                  aria-label={`${act.title}, ${act.subtitle}`}
+                  className="card flex items-center gap-3.5 sm:gap-4 p-4 border-2 border-gray-300 dark:border-gray-700 hover:border-blue-500 dark:hover:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all cursor-pointer hover:shadow-md"
                 >
                   {/* Distinct Icon */}
                   <div
@@ -541,7 +550,7 @@ export function SchoolDashboard() {
                   {act.type === "payment" && act.amount !== undefined && (
                     <div className="flex items-center gap-1.5 shrink-0">
                       <Banknote size={18} className="text-emerald-700 dark:text-emerald-400" />
-                      <p className="font-black text-base sm:text-lg whitespace-nowrap text-emerald-900 dark:text-emerald-300">
+                      <p className="font-black text-base sm:text-lg whitespace-nowrap text-emerald-900 dark:text-emerald-300 font-mono tabular-nums">
                         ETB {act.amount.toLocaleString()}
                       </p>
                     </div>

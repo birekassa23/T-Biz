@@ -187,6 +187,7 @@ export function EmployeeListPage() {
         />
         <input
           type="text"
+          aria-label={t('search')}
           placeholder="Search by name or phone..."
           value={search}
           onChange={(e) => setSearch(e.target.value)}
