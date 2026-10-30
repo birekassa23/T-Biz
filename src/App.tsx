@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, lazy, Suspense } from 'react'
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { supabase } from './lib/supabase'
@@ -8,33 +8,33 @@ import { Navbar } from './components/shared/Navbar'
 import { LoadingScreen } from './components/shared/Feedback'
 import type { Profile } from './types'
 
-// Pages
-import { LoginPage } from './pages/LoginPage'
-import { OwnerDashboard } from './pages/OwnerDashboard'
-import { SettingsPage } from './pages/SettingsPage'
+// Lazy-loaded route pages for optimized chunking
+const LoginPage = lazy(() => import('./pages/LoginPage').then((m) => ({ default: m.LoginPage })))
+const OwnerDashboard = lazy(() => import('./pages/OwnerDashboard').then((m) => ({ default: m.OwnerDashboard })))
+const SettingsPage = lazy(() => import('./pages/SettingsPage').then((m) => ({ default: m.SettingsPage })))
+const EmployeeHome = lazy(() => import('./pages/EmployeeHome').then((m) => ({ default: m.EmployeeHome })))
+const StudentListPage = lazy(() => import('./pages/school/StudentListPage').then((m) => ({ default: m.StudentListPage })))
+const RegisterStudentPage = lazy(() => import('./pages/school/RegisterStudentPage').then((m) => ({ default: m.RegisterStudentPage })))
+const StudentDetailPage = lazy(() => import('./pages/school/StudentDetailPage').then((m) => ({ default: m.StudentDetailPage })))
+const OverdueStudentsPage = lazy(() => import('./pages/school/OverdueStudentsPage').then((m) => ({ default: m.OverdueStudentsPage })))
+const RecordPaymentPage = lazy(() => import('./pages/school/RecordPaymentPage').then((m) => ({ default: m.RecordPaymentPage })))
+const SchoolHistoryPage = lazy(() => import('./pages/school/SchoolHistoryPage').then((m) => ({ default: m.SchoolHistoryPage })))
+const SchoolEmployeesPage = lazy(() => import('./pages/school/SchoolEmployeesPage').then((m) => ({ default: m.SchoolEmployeesPage })))
+const SchoolEmployeeFormPage = lazy(() => import('./pages/school/SchoolEmployeeFormPage').then((m) => ({ default: m.SchoolEmployeeFormPage })))
+const SchoolEmployeeDetailPage = lazy(() => import('./pages/school/SchoolEmployeeDetailPage').then((m) => ({ default: m.SchoolEmployeeDetailPage })))
+const SchoolStockListPage = lazy(() => import('./pages/school/SchoolStockListPage').then((m) => ({ default: m.SchoolStockListPage })))
+const SchoolStockFormPage = lazy(() => import('./pages/school/SchoolStockFormPage').then((m) => ({ default: m.SchoolStockFormPage })))
+const EmployeeListPage = lazy(() => import('./pages/salon/EmployeeListPage').then((m) => ({ default: m.EmployeeListPage })))
+const EmployeeFormPage = lazy(() => import('./pages/salon/EmployeeFormPage').then((m) => ({ default: m.EmployeeFormPage })))
+const EmployeeDetailPage = lazy(() => import('./pages/salon/EmployeeDetailPage').then((m) => ({ default: m.EmployeeDetailPage })))
+const IncomeReportPage = lazy(() => import('./pages/salon/IncomeReportPage').then((m) => ({ default: m.IncomeReportPage })))
+const WriteDailyIncomePage = lazy(() => import('./pages/salon/WriteDailyIncomePage').then((m) => ({ default: m.WriteDailyIncomePage })))
+const StockListPage = lazy(() => import('./pages/salon/StockListPage').then((m) => ({ default: m.StockListPage })))
+const StockFormPage = lazy(() => import('./pages/salon/StockFormPage').then((m) => ({ default: m.StockFormPage })))
+const SalonHistoryPage = lazy(() => import('./pages/salon/SalonHistoryPage').then((m) => ({ default: m.SalonHistoryPage })))
+const SchoolHubPage = lazy(() => import('./pages/school/SchoolHubPage').then((m) => ({ default: m.SchoolHubPage })))
+const SalonHubPage = lazy(() => import('./pages/salon/SalonHubPage').then((m) => ({ default: m.SalonHubPage })))
 
-import { EmployeeHome } from './pages/EmployeeHome'
-import { StudentListPage } from './pages/school/StudentListPage'
-import { RegisterStudentPage } from './pages/school/RegisterStudentPage'
-import { StudentDetailPage } from './pages/school/StudentDetailPage'
-import { OverdueStudentsPage } from './pages/school/OverdueStudentsPage'
-import { RecordPaymentPage } from './pages/school/RecordPaymentPage'
-import { SchoolHistoryPage } from './pages/school/SchoolHistoryPage'
-import { SchoolEmployeesPage } from './pages/school/SchoolEmployeesPage'
-import { SchoolEmployeeFormPage } from './pages/school/SchoolEmployeeFormPage'
-import { SchoolEmployeeDetailPage } from './pages/school/SchoolEmployeeDetailPage'
-import { SchoolStockListPage } from './pages/school/SchoolStockListPage'
-import { SchoolStockFormPage } from './pages/school/SchoolStockFormPage'
-import { EmployeeListPage } from './pages/salon/EmployeeListPage'
-import { EmployeeFormPage } from './pages/salon/EmployeeFormPage'
-import { EmployeeDetailPage } from './pages/salon/EmployeeDetailPage'
-import { IncomeReportPage } from './pages/salon/IncomeReportPage'
-import { WriteDailyIncomePage } from './pages/salon/WriteDailyIncomePage'
-import { StockListPage } from './pages/salon/StockListPage'
-import { StockFormPage } from './pages/salon/StockFormPage'
-import { SalonHistoryPage } from './pages/salon/SalonHistoryPage'
-import { SchoolHubPage } from './pages/school/SchoolHubPage'
-import { SalonHubPage } from './pages/salon/SalonHubPage'
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: 1, staleTime: 30_000 } },
@@ -180,7 +180,8 @@ function App() {
     <BrowserRouter>
       <AppLayout />
       <PageContainer>
-        <Routes>
+        <Suspense fallback={<LoadingScreen />}>
+          <Routes>
           {/* Login — redirect if already logged in */}
           <Route path="/login" element={
             profile
@@ -297,7 +298,9 @@ function App() {
             <Navigate to={homeFor(profile)} replace />
           } />
         </Routes>
+        </Suspense>
       </PageContainer>
+
     </BrowserRouter>
   )
 }

@@ -91,9 +91,11 @@ export function OwnerDashboard() {
     const studentItems = students.slice(0, 30).map((s) => {
       const meta = getStudentActionInfo(s.id);
       const regPerformer =
+        (s.created_by ? profileNameMap.get(s.created_by) : null) ||
         meta.registered_by ||
         (s.updated_by ? profileNameMap.get(s.updated_by) : null) ||
         t("staff", "Staff");
+
       const regDate = s.enrolled_date || (s.created_at ? s.created_at.split("T")[0] : "");
       return {
         id: `reg-${s.id}`,
@@ -115,9 +117,10 @@ export function OwnerDashboard() {
     // 2. School fee payments
     const paymentItems = schoolPayments.slice(0, 40).map((p) => {
       const recPerformer =
+        (p.created_by ? profileNameMap.get(p.created_by) : null) ||
         getPaymentPerformer(p.id) ||
-        (p.student_id ? profileNameMap.get(p.student_id) : null) ||
         t("staff", "Staff");
+
       return {
         id: p.id,
         type: "school" as const,

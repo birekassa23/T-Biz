@@ -179,12 +179,23 @@ export function useOverdueStudents() {
   return useQuery({
     queryKey: ['students', 'overdue'],
     queryFn: async () => {
-      // Get all active students
-      const { data: students, error } = await supabase
-        .from('students')
-        .select('*')
-        .eq('is_active', true)
-      if (error) throw error
+      // 1. Try querying the optimized database view first
+      try {
+        const { data: viewData, error: viewError } = await supabase
+          .from('overdue_students')
+          .select('*')
+        if (!viewError && Array.isArray(viewData)) {
+          return viewData as Student[]
+        }
+      } catch {}
+
+      // 2. High-performance fallback: batch query students and payments in parallel (O(1) network requests)
+      const [{ data: students, error: studentError }, { data: payments }] = await Promise.all([
+        supabase.from('students').select('*').eq('is_active', true),
+        supabase.from('payments').select('student_id, payment_date').order('payment_date', { ascending: false }),
+      ])
+
+      if (studentError) throw studentError
       if (students && students.length > 0) {
         checkAndCacheStudentColumns(students[0])
       }
@@ -192,20 +203,19 @@ export function useOverdueStudents() {
       const thirtyDaysAgo = new Date()
       thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30)
 
-      // For each student, check last payment
+      // Map latest payment date per student in memory
+      const latestPaymentMap = new Map<string, Date>()
+      if (payments) {
+        for (const p of payments) {
+          if (!latestPaymentMap.has(p.student_id)) {
+            latestPaymentMap.set(p.student_id, new Date(p.payment_date))
+          }
+        }
+      }
+
       const overdue: Student[] = []
-      for (const student of students as Student[]) {
-        const { data: payments } = await supabase
-          .from('payments')
-          .select('payment_date')
-          .eq('student_id', student.id)
-          .order('payment_date', { ascending: false })
-          .limit(1)
-
-        const lastDate = payments?.[0]?.payment_date
-          ? new Date(payments[0].payment_date)
-          : new Date(student.enrolled_date)
-
+      for (const student of (students || []) as Student[]) {
+        const lastDate = latestPaymentMap.get(student.id) || new Date(student.enrolled_date)
         if (lastDate < thirtyDaysAgo) {
           overdue.push(student)
         }
@@ -214,6 +224,7 @@ export function useOverdueStudents() {
     },
   })
 }
+
 
 // ─── ACTION BY AUDIT HELPERS ──────────────────────────────
 export interface StudentActionMeta {
@@ -341,14 +352,15 @@ export function useAddStudent() {
       if (data.phone) insertPayload.phone = data.phone
       if (data.notes) insertPayload.notes = data.notes
 
-      // Only include duration_months if not known to be missing from schema
+      // Include duration_months if specified
       if (serverHasStudentDurationMonthsColumn !== false && data.duration_months !== undefined) {
         insertPayload.duration_months = Number(data.duration_months)
       }
 
-      // Only include updated_by if database column is confirmed to exist
-      if (serverHasStudentUpdatedByColumn === true && profile?.id) {
+      // Attach user audit tracking
+      if (profile?.id) {
         insertPayload.updated_by = profile.id
+        insertPayload.created_by = profile.id
       }
 
       let inserted: Student | null = null
@@ -361,15 +373,12 @@ export function useAddStudent() {
           .single()
 
         if (error) {
-          if (error.code === '42501' || error.message?.includes('row-level security') || error.message?.includes('violates')) {
-            console.warn('Student registered locally due to RLS permissions:', error.message)
-          } else if (error.code === 'PGRST204' && insertPayload.duration_months !== undefined) {
+          if (error.code === 'PGRST204') {
+            // Column missing in remote schema, strip optional columns and retry
             serverHasStudentDurationMonthsColumn = false
-            try {
-              localStorage.setItem('tbiz_has_student_duration_col', 'false')
-            } catch {}
             delete insertPayload.duration_months
             delete insertPayload.updated_by
+            delete insertPayload.created_by
 
             const { data: resRetry, error: errRetry } = await supabase
               .from('students')
@@ -377,40 +386,26 @@ export function useAddStudent() {
               .select()
               .single()
 
-            if (errRetry) {
-              if (errRetry.code === '42501' || errRetry.message?.includes('row-level security') || errRetry.message?.includes('violates')) {
-                console.warn('Student registered locally due to RLS permissions:', errRetry.message)
-              } else {
-                const { error: minErr } = await supabase.from('students').insert(insertPayload)
-                if (minErr && !minErr.message?.includes('row-level security') && minErr.code !== '42501') throw minErr
-              }
-              inserted = { ...insertPayload, duration_months: Number(data.duration_months) || 1 } as Student
-            } else {
-              inserted = resRetry as Student
-            }
+            if (errRetry) throw errRetry
+            inserted = resRetry as Student
           } else {
-            const { error: minErr } = await supabase.from('students').insert(insertPayload)
-            if (minErr && !minErr.message?.includes('row-level security') && minErr.code !== '42501') throw minErr
-            inserted = { ...insertPayload, duration_months: Number(data.duration_months) || 1 } as Student
+            throw error
           }
         } else {
           inserted = res as Student
         }
       } catch (err: any) {
-        if (err?.code === '42501' || err?.message?.includes('row-level security') || err?.message?.includes('violates')) {
-          console.warn('Student registered locally due to RLS permissions:', err?.message)
-        } else if (err?.code === 'PGRST204' && insertPayload.duration_months !== undefined) {
-          serverHasStudentDurationMonthsColumn = false
-          try {
-            localStorage.setItem('tbiz_has_student_duration_col', 'false')
-          } catch {}
+        if (err?.code === 'PGRST204') {
           delete insertPayload.duration_months
           delete insertPayload.updated_by
-          try {
-            const { error: minErr } = await supabase.from('students').insert(insertPayload)
-            if (minErr && !minErr.message?.includes('row-level security') && minErr.code !== '42501') throw minErr
-          } catch {}
-          inserted = { ...insertPayload, duration_months: Number(data.duration_months) || 1 } as Student
+          delete insertPayload.created_by
+          const { data: resRetry, error: errRetry } = await supabase
+            .from('students')
+            .insert(insertPayload)
+            .select()
+            .single()
+          if (errRetry) throw errRetry
+          inserted = resRetry as Student
         } else {
           throw err
         }
@@ -424,7 +419,9 @@ export function useAddStudent() {
         created_at: new Date().toISOString(),
         updated_at: new Date().toISOString(),
         updated_by: profile?.id || null,
+        created_by: profile?.id || null,
       } as Student)
+
 
       // Always save locally so the student is immediately available across student lists & details
       saveLocalStudent(finalStudent)
@@ -591,20 +588,33 @@ export function useAddPayment() {
       const performerName = profile?.full_name || 'Staff'
       let insertedId = data.id || crypto.randomUUID()
       let serverInserted: Payment | null = null
+      const insertPayload: any = {
+        ...data,
+        id: insertedId,
+      }
+      if (profile?.id) {
+        insertPayload.created_by = profile.id
+      }
+
 
       try {
         const { data: inserted, error } = await supabase
           .from('payments')
-          .insert({
-            ...data,
-            id: insertedId,
-          })
+          .insert(insertPayload)
           .select()
           .single()
 
         if (error) {
-          if (error.code === '42501' || error.message?.includes('row-level security') || error.message?.includes('violates')) {
-            console.warn('Payment saved locally due to RLS permissions:', error.message)
+          if (error.code === 'PGRST204' && insertPayload.created_by) {
+            delete insertPayload.created_by
+            const { data: retryInserted, error: retryErr } = await supabase
+              .from('payments')
+              .insert(insertPayload)
+              .select()
+              .single()
+            if (retryErr) throw retryErr
+            serverInserted = retryInserted
+            insertedId = retryInserted.id
           } else {
             throw error
           }
@@ -613,8 +623,16 @@ export function useAddPayment() {
           insertedId = inserted.id
         }
       } catch (err: any) {
-        if (err?.code === '42501' || err?.message?.includes('row-level security') || err?.message?.includes('violates')) {
-          console.warn('Payment saved locally due to RLS permissions:', err?.message)
+        if (err?.code === 'PGRST204' && insertPayload.created_by) {
+          delete insertPayload.created_by
+          const { data: retryInserted, error: retryErr } = await supabase
+            .from('payments')
+            .insert(insertPayload)
+            .select()
+            .single()
+          if (retryErr) throw retryErr
+          serverInserted = retryInserted
+          insertedId = retryInserted.id
         } else {
           throw err
         }

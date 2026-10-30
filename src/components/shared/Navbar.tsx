@@ -9,7 +9,7 @@ import { supabase } from '../../lib/supabase'
 import { useAuthStore, useLocaleStore, useThemeStore } from '../../stores'
 
 export function Navbar() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const { profile, setProfile } = useAuthStore()
   const { locale, setLocale } = useLocaleStore()
   const { theme, toggleTheme } = useThemeStore()
@@ -20,8 +20,9 @@ export function Navbar() {
   const toggleLocale = () => {
     const next = locale === 'en' ? 'am' : 'en'
     setLocale(next)
-    import('../../lib/i18n').then((m) => m.default.changeLanguage(next))
+    i18n.changeLanguage(next)
   }
+
 
   const handleLogout = async () => {
     await supabase.auth.signOut()

@@ -77,12 +77,15 @@ export function RegisterStudentPage() {
     setValue('monthly_fee', DEFAULT_FEES[ins])
   }
 
+  const [submitError, setSubmitError] = useState<string | null>(null)
+
   // Live total fee = monthly_fee × duration_months
   const watchedFee      = useWatch({ control, name: 'monthly_fee' })
   const watchedDuration = useWatch({ control, name: 'duration_months' })
   const totalFee = (Number(watchedFee) || 0) * (Number(watchedDuration) || 1)
 
   const onSubmit = async (values: FormValues) => {
+    setSubmitError(null)
     try {
       await addStudent.mutateAsync({
         full_name:       values.full_name.trim(),
@@ -96,11 +99,7 @@ export function RegisterStudentPage() {
       })
       navigate(-1)
     } catch (err: any) {
-      if (!err?.message?.includes('row-level security') && err?.code !== '42501') {
-        alert(err.message)
-      } else {
-        navigate(-1)
-      }
+      setSubmitError(err?.message || 'Failed to register student. Please check database permissions.')
     }
   }
 
@@ -117,6 +116,12 @@ export function RegisterStudentPage() {
       </div>
 
       <form onSubmit={handleSubmit(onSubmit)} className="card space-y-4 p-4 sm:p-6">
+        {submitError && (
+          <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 text-red-600 dark:text-red-400 text-sm font-medium">
+            {submitError}
+          </div>
+        )}
+
 
         {/* Full Name */}
         <div>

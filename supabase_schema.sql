@@ -18,7 +18,8 @@ create table if not exists public.profiles (
   id                uuid primary key references auth.users(id) on delete cascade,
   full_name         text not null,
   role              text not null check (role in ('owner', 'salon_employee', 'school_employee')),
-  employee_id       uuid,                -- FK to employees (set after employee is created)
+  employee_id       uuid,                -- FK to employees (salon)
+  school_employee_id uuid,               -- FK to school_employees (school)
   can_manage_stock  boolean not null default false,
   can_manage_school boolean not null default false,
   created_at        timestamptz default now()
@@ -29,6 +30,9 @@ alter table public.profiles
   add column if not exists can_manage_stock boolean not null default false;
 alter table public.profiles
   add column if not exists can_manage_school boolean not null default false;
+alter table public.profiles
+  add column if not exists school_employee_id uuid;
+
 
 -- Fix role constraint for existing databases (upgrading from v1)
 alter table public.profiles
@@ -70,6 +74,7 @@ create table if not exists public.students (
   notes           text,
   updated_at      timestamptz,
   updated_by      uuid references auth.users(id) on delete set null,
+  created_by      uuid references auth.users(id) on delete set null,
   created_at      timestamptz default now()
 );
 
@@ -77,6 +82,7 @@ create table if not exists public.students (
 alter table public.students add column if not exists duration_months integer not null default 1;
 alter table public.students add column if not exists updated_at      timestamptz;
 alter table public.students add column if not exists updated_by      uuid references auth.users(id) on delete set null;
+alter table public.students add column if not exists created_by      uuid references auth.users(id) on delete set null;
 
 -- Auto-set updated_at on every row update (DB handles it — no client code needed)
 create or replace function public.set_updated_at()
@@ -103,8 +109,11 @@ create table if not exists public.payments (
   payment_date    date not null default current_date,
   month_paid_for  text not null,   -- format: 'YYYY-MM'
   notes           text,
+  created_by      uuid references auth.users(id) on delete set null,
   created_at      timestamptz default now()
 );
+
+alter table public.payments add column if not exists created_by uuid references auth.users(id) on delete set null;
 
 create index if not exists idx_payments_student_id   on public.payments(student_id);
 create index if not exists idx_payments_payment_date on public.payments(payment_date desc);
@@ -127,6 +136,15 @@ alter table public.profiles
   foreign key (employee_id) references public.employees(id)
   on delete set null
   deferrable initially deferred;
+
+alter table public.profiles
+  drop constraint if exists fk_profiles_school_employee;
+alter table public.profiles
+  add constraint fk_profiles_school_employee
+  foreign key (school_employee_id) references public.school_employees(id)
+  on delete set null
+  deferrable initially deferred;
+
 
 -- ── 5b. SCHOOL EMPLOYEES ─────────────────────────────────
 create table if not exists public.school_employees (

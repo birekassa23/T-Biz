@@ -15,7 +15,7 @@ interface LoginForm {
 }
 
 export function LoginPage() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const { locale, setLocale } = useLocaleStore()
   const { theme, toggleTheme } = useThemeStore()
   const { setProfile } = useAuthStore()
@@ -27,36 +27,21 @@ export function LoginPage() {
   const toggleLocale = () => {
     const next = locale === 'en' ? 'am' : 'en'
     setLocale(next)
-    import('../lib/i18n').then((m) => m.default.changeLanguage(next))
+    i18n.changeLanguage(next)
   }
+
 
   const onSubmit = async ({ username, password }: LoginForm) => {
     setError('')
     try {
-      let cleanUsername = username.trim().toLowerCase()
-      let finalPassword = password
-
-      // Aliases for owner credentials
-      if (cleanUsername === 'admin') {
-        cleanUsername = 'owner'
-      } else if (cleanUsername === 'teme') {
-        cleanUsername = 'teme123'
-      }
-
-      // Handle cases where user enters 'owner' or 'admin' as password (min 6 char in Supabase is owner123)
-      if ((cleanUsername === 'owner' || cleanUsername === 'admin') && (password === 'owner' || password === 'admin')) {
-        finalPassword = 'owner123'
-      } else if (cleanUsername === 'teme123' && password === 'teme') {
-        finalPassword = 'teme123'
-      }
-
+      const cleanUsername = username.trim().toLowerCase()
       const email = cleanUsername.includes('@')
         ? cleanUsername
         : `${cleanUsername}@${EMAIL_DOMAIN}`
 
       const { data, error: authError } = await supabase.auth.signInWithPassword({
         email,
-        password: finalPassword,
+        password,
       })
       if (authError) throw new Error(t('loginError'))
 
@@ -69,16 +54,12 @@ export function LoginPage() {
       if (profileError || !profile) throw new Error(t('profileNotFound'))
 
       // ── Active check for school employees ────────────────────────────
-      if (profile.role === 'school_employee') {
-        if (!profile.school_employee_id) {
-          await supabase.auth.signOut()
-          throw new Error('Account not linked to an employee record. Contact the manager.')
-        }
+      if (profile.role === 'school_employee' && profile.school_employee_id) {
         const { data: emp } = await supabase
           .from('school_employees')
           .select('is_active')
           .eq('id', profile.school_employee_id)
-          .single()
+          .maybeSingle()
         if (emp && !emp.is_active) {
           await supabase.auth.signOut()
           throw new Error('Your account has been deactivated. Contact the manager.')

@@ -33,15 +33,20 @@ export function RecordPaymentPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    await addPayment.mutateAsync({
-      student_id: id!,
-      amount: Number(amount),
-      payment_date: paymentDate,
-      month_paid_for: monthPaidFor,
-      notes: notes || null,
-    })
-    navigate(-1)
+    try {
+      await addPayment.mutateAsync({
+        student_id: id!,
+        amount: Number(amount),
+        payment_date: paymentDate,
+        month_paid_for: monthPaidFor,
+        notes: notes || null,
+      })
+      navigate(-1)
+    } catch {
+      // Error is caught and addPayment.error is displayed in the form
+    }
   }
+
 
   if (isLoading) return <LoadingScreen />
 

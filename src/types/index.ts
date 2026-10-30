@@ -22,6 +22,7 @@ export interface Student {
   notes: string | null
   updated_at: string | null
   updated_by: string | null
+  created_by?: string | null
   created_at: string
 }
 
@@ -32,6 +33,7 @@ export interface Payment {
   payment_date: string
   month_paid_for: string
   notes: string | null
+  created_by?: string | null
   created_at: string
 }
 

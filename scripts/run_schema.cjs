@@ -1,14 +1,20 @@
 // run_schema.cjs — Runs full T-Biz schema via Supabase Management API
-const PAT = 'sbp_5ee58d4980daf048886812d343bd97e035407add';
-const PROJECT_REF = 'jkjpsxldcwftssydfkra';
-const SERVICE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpranBzeGxkY3dmdHNzeWRma3JhIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc4NzY0OTE2MSwiZXhwIjoyMTAzMjI1MTYxfQ.YxVmzaC-nH5xW5sqkBUA5neGDUfRJHhYgCvUDnK8774';
+const PAT         = process.env.SUPABASE_PAT || process.env.PAT;
+const PROJECT_REF = process.env.SUPABASE_PROJECT_REF || 'jkjpsxldcwftssydfkra';
+const SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SERVICE_KEY;
 const { createClient } = require('@supabase/supabase-js');
+
+if (!SERVICE_KEY && !PAT) {
+  console.error('❌ Missing SUPABASE_SERVICE_ROLE_KEY or SUPABASE_PAT environment variable.');
+  process.exit(1);
+}
 
 const supabase = createClient(
   `https://${PROJECT_REF}.supabase.co`,
-  SERVICE_KEY,
+  SERVICE_KEY || '',
   { auth: { persistSession: false } }
 );
+
 
 async function sql(query, label) {
   const r = await fetch(

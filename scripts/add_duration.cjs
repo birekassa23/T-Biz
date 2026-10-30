@@ -1,6 +1,12 @@
 // add_duration.cjs — Adds duration_months to students table
-const PAT         = 'sbp_5ee58d4980daf048886812d343bd97e035407add';
-const PROJECT_REF = 'jkjpsxldcwftssydfkra';
+const PAT         = process.env.SUPABASE_PAT || process.env.PAT;
+const PROJECT_REF = process.env.SUPABASE_PROJECT_REF || 'jkjpsxldcwftssydfkra';
+
+if (!PAT) {
+  console.error('❌ Missing SUPABASE_PAT environment variable.');
+  process.exit(1);
+}
+
 
 async function sql(query, label) {
   const r = await fetch(

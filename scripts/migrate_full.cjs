@@ -3,14 +3,20 @@
 
 const { createClient } = require('@supabase/supabase-js');
 
-const SERVICE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpranBzeGxkY3dmdHNzeWRma3JhIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc4NzY0OTE2MSwiZXhwIjoyMTAzMjI1MTYxfQ.YxVmzaC-nH5xW5sqkBUA5neGDUfRJHhYgCvUDnK8774';
-const PROJECT_REF = 'jkjpsxldcwftssydfkra';
+const SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SERVICE_KEY;
+const PROJECT_REF = process.env.SUPABASE_PROJECT_REF || 'jkjpsxldcwftssydfkra';
+
+if (!SERVICE_KEY) {
+  console.error('❌ Missing SUPABASE_SERVICE_ROLE_KEY environment variable.');
+  process.exit(1);
+}
 
 const supabase = createClient(
   `https://${PROJECT_REF}.supabase.co`,
   SERVICE_KEY,
   { auth: { persistSession: false } }
 );
+
 
 // Run SQL via Supabase's internal API (used by Studio)
 async function runSQL(sql, label = '') {
@@ -27,7 +33,8 @@ async function runSQL(sql, label = '') {
       body: JSON.stringify({ sql }),
     }
   );
-  const body = await r.text();
+  const _body = await r.text();
+
   if (r.ok) {
     console.log(`✅ ${label}`);
   } else {

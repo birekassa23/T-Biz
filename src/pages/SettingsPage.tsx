@@ -18,7 +18,7 @@ import {
 import { BackButton } from "../components/shared/BackButton";
 
 export function SettingsPage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { profile } = useAuthStore();
   const { textSize, highContrast, setTextSize, toggleHighContrast } =
     useAccessibilityStore();
@@ -27,8 +27,9 @@ export function SettingsPage() {
 
   const handleToggleLocale = (newLocale: "en" | "am") => {
     setLocale(newLocale);
-    import("../lib/i18n").then((m) => m.default.changeLanguage(newLocale));
+    i18n.changeLanguage(newLocale);
   };
+
 
   return (
     <div className="space-y-6 max-w-3xl mx-auto pb-12">
