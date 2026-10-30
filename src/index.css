@@ -21,7 +21,7 @@
   }
 
   html {
-    font-size: 17.5px;
+    font-size: 16px;
     -webkit-text-size-adjust: 100%;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
@@ -29,15 +29,15 @@
   }
 
   html.text-scale-normal {
-    font-size: 17.5px;
+    font-size: 16px;
   }
 
   html.text-scale-large {
-    font-size: 20px;
+    font-size: 18.5px;
   }
 
   html.text-scale-extra-large {
-    font-size: 22.5px;
+    font-size: 21px;
   }
 
 
@@ -183,6 +183,88 @@
   .owner-high-contrast button {
     border-width: 2px !important;
   }
+}
+
+/* ── Text Weight & Font Scaling Control ────────────────── */
+/* Default State: All text is normal (weight 400), not bold */
+html:not(.app-bold-text) body,
+html:not(.app-bold-text) p,
+html:not(.app-bold-text) span:not(.force-bold),
+html:not(.app-bold-text) div,
+html:not(.app-bold-text) a,
+html:not(.app-bold-text) label,
+html:not(.app-bold-text) input,
+html:not(.app-bold-text) select,
+html:not(.app-bold-text) textarea,
+html:not(.app-bold-text) td,
+html:not(.app-bold-text) th,
+html:not(.app-bold-text) li,
+html:not(.app-bold-text) button:not(.force-bold),
+html:not(.app-bold-text) .font-black,
+html:not(.app-bold-text) .font-extrabold,
+html:not(.app-bold-text) .font-bold,
+html:not(.app-bold-text) .font-semibold,
+html:not(.app-bold-text) .font-medium {
+  font-weight: 400 !important;
+}
+
+/* Clear typographic hierarchy for headings and action buttons in normal mode */
+html:not(.app-bold-text) h1,
+html:not(.app-bold-text) h2,
+html:not(.app-bold-text) h3,
+html:not(.app-bold-text) h4,
+html:not(.app-bold-text) .page-title,
+html:not(.app-bold-text) .section-title {
+  font-weight: 600 !important;
+}
+
+html:not(.app-bold-text) .btn-primary,
+html:not(.app-bold-text) .btn-secondary,
+html:not(.app-bold-text) .btn-danger,
+html:not(.app-bold-text) .btn-action,
+html:not(.app-bold-text) .btn-action-secondary,
+html:not(.app-bold-text) .badge-active,
+html:not(.app-bold-text) .badge-inactive,
+html:not(.app-bold-text) .badge-overdue,
+html:not(.app-bold-text) .badge-low-stock {
+  font-weight: 500 !important;
+}
+
+/* Bold Mode: When user enables Bold in Settings */
+html.app-bold-text,
+html.app-bold-text body,
+html.app-bold-text p,
+html.app-bold-text span,
+html.app-bold-text div,
+html.app-bold-text a,
+html.app-bold-text label,
+html.app-bold-text input,
+html.app-bold-text select,
+html.app-bold-text textarea,
+html.app-bold-text td,
+html.app-bold-text th,
+html.app-bold-text li,
+html.app-bold-text button,
+html.app-bold-text .font-normal,
+html.app-bold-text .font-medium,
+html.app-bold-text .font-semibold,
+html.app-bold-text .font-bold {
+  font-weight: 700 !important;
+}
+
+html.app-bold-text h1,
+html.app-bold-text h2,
+html.app-bold-text h3,
+html.app-bold-text h4,
+html.app-bold-text .font-extrabold,
+html.app-bold-text .font-black,
+html.app-bold-text .page-title,
+html.app-bold-text .section-title {
+  font-weight: 900 !important;
+}
+
+.force-bold {
+  font-weight: 700 !important;
 }
 
 

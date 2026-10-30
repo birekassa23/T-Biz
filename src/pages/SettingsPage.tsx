@@ -7,6 +7,7 @@ import {
   Globe,
   User,
   Check,
+  Bold,
 } from "lucide-react";
 import {
   useAuthStore,
@@ -20,10 +21,17 @@ import { BackButton } from "../components/shared/BackButton";
 export function SettingsPage() {
   const { t, i18n } = useTranslation();
   const { profile } = useAuthStore();
-  const { textSize, highContrast, setTextSize, toggleHighContrast } =
-    useAccessibilityStore();
+  const {
+    textSize,
+    highContrast,
+    boldText,
+    setTextSize,
+    toggleHighContrast,
+    setBoldText,
+  } = useAccessibilityStore();
   const { theme, toggleTheme } = useThemeStore();
   const { locale, setLocale } = useLocaleStore();
+
 
   const handleToggleLocale = (newLocale: "en" | "am") => {
     setLocale(newLocale);
@@ -99,11 +107,54 @@ export function SettingsPage() {
           </div>
         </div>
 
+        {/* Font Weight Control [ Normal ] [ Bold ] */}
+        <div className="space-y-2 pt-1">
+          <div className="flex items-center justify-between max-w-sm">
+            <p className="text-xs font-black uppercase tracking-wider text-gray-500 dark:text-gray-400">
+              {t("fontWeight")}
+            </p>
+            <span className="text-xs font-semibold text-gray-500 dark:text-gray-400">
+              {boldText ? t("boldWeight") : t("normalWeight")}
+            </span>
+          </div>
+          <div className="bg-gray-100 dark:bg-gray-900/90 p-1.5 rounded-2xl border-2 border-gray-300 dark:border-gray-700 grid grid-cols-2 gap-1.5 max-w-sm">
+            <button
+              type="button"
+              onClick={() => setBoldText(false)}
+              aria-pressed={!boldText}
+              className={`min-h-[48px] rounded-xl font-normal text-sm sm:text-base transition-all flex items-center justify-center gap-2 ${
+                !boldText
+                  ? "bg-teal-600 text-white shadow-sm dark:bg-teal-500 dark:text-gray-950 scale-100"
+                  : "text-gray-800 dark:text-gray-200 hover:bg-gray-200 dark:hover:bg-gray-800"
+              }`}
+            >
+              <span>{t("normalWeight")}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setBoldText(true)}
+              aria-pressed={boldText}
+              className={`min-h-[48px] rounded-xl force-bold text-sm sm:text-base transition-all flex items-center justify-center gap-2 ${
+                boldText
+                  ? "bg-teal-600 text-white shadow-sm dark:bg-teal-500 dark:text-gray-950 scale-100"
+                  : "text-gray-800 dark:text-gray-200 hover:bg-gray-200 dark:hover:bg-gray-800"
+              }`}
+            >
+              <Bold size={16} />
+              <span className="force-bold">{t("boldWeight")}</span>
+            </button>
+          </div>
+          <p className="text-xs text-gray-500 dark:text-gray-400 pt-0.5">
+            {t("boldTextDesc")}
+          </p>
+        </div>
+
         {/* High Contrast Toggle Button */}
         <div className="space-y-2 pt-1">
           <p className="text-xs font-black uppercase tracking-wider text-gray-500 dark:text-gray-400">
             {t("highContrast")}
           </p>
+
           <button
             onClick={toggleHighContrast}
             aria-pressed={highContrast}

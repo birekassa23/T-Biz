@@ -54,20 +54,27 @@ export type TextSize = 'normal' | 'large' | 'extra-large'
 interface AccessibilityState {
   textSize: TextSize
   highContrast: boolean
+  boldText: boolean
   setTextSize: (size: TextSize) => void
+  setBoldText: (boldText: boolean) => void
   toggleHighContrast: () => void
+  toggleBoldText: () => void
 }
 
 export const useAccessibilityStore = create<AccessibilityState>()(
   persist(
     (set, get) => ({
-      textSize: 'large', // Default to large text for the owner
+      textSize: 'normal', // Default to normal text size
       highContrast: false,
+      boldText: false, // Default to normal (NOT bold)
       setTextSize: (textSize) => set({ textSize }),
+      setBoldText: (boldText) => set({ boldText }),
       toggleHighContrast: () => set({ highContrast: !get().highContrast }),
+      toggleBoldText: () => set({ boldText: !get().boldText }),
     }),
     { name: 'tbiz-accessibility' }
   )
 )
+
 
 

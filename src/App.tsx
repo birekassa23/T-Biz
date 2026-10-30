@@ -99,7 +99,7 @@ function ProtectedRoute({
 function App() {
   const { profile, setProfile } = useAuthStore()
   const { theme } = useThemeStore()
-  const { textSize, highContrast } = useAccessibilityStore()
+  const { textSize, highContrast, boldText } = useAccessibilityStore()
   const [loading, setLoading] = useState(true)
 
   // Sync theme → <html class="dark">
@@ -112,7 +112,7 @@ function App() {
     }
   }, [theme])
 
-  // Sync text size & high contrast → <html class="text-scale-* owner-high-contrast">
+  // Sync text size, high contrast & bold text mode → <html class="text-scale-* owner-high-contrast app-bold-text">
   useEffect(() => {
     const root = document.documentElement
     root.classList.remove('text-scale-normal', 'text-scale-large', 'text-scale-extra-large')
@@ -129,7 +129,14 @@ function App() {
     } else {
       root.classList.remove('owner-high-contrast')
     }
-  }, [textSize, highContrast])
+
+    if (boldText) {
+      root.classList.add('app-bold-text')
+    } else {
+      root.classList.remove('app-bold-text')
+    }
+  }, [textSize, highContrast, boldText])
+
 
 
   useEffect(() => {
