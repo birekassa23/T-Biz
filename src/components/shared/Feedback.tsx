@@ -1,4 +1,5 @@
-import { Loader2 } from 'lucide-react'
+import type { ReactNode } from 'react'
+import { Loader2, AlertTriangle, Inbox } from 'lucide-react'
 
 export function Spinner({ className = '' }: { className?: string }) {
   return <Loader2 className={`animate-spin ${className}`} />
@@ -28,7 +29,12 @@ export function ErrorMsg({ message, onRetry }: { message: string; onRetry?: () =
       aria-live="assertive"
       className="flex flex-col items-center justify-center py-16 px-4 text-center"
     >
-      <div className="text-5xl mb-4" aria-hidden="true">⚠️</div>
+      <div
+        className="w-16 h-16 rounded-2xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800 flex items-center justify-center mb-4 text-amber-600 dark:text-amber-400 shrink-0"
+        aria-hidden="true"
+      >
+        <AlertTriangle size={32} />
+      </div>
       <p className="text-base sm:text-lg text-gray-700 dark:text-gray-300 font-medium mb-4 max-w-md">{message}</p>
       {onRetry && (
         <button onClick={onRetry} className="btn-secondary px-6 min-h-[44px] text-base">
@@ -39,14 +45,25 @@ export function ErrorMsg({ message, onRetry }: { message: string; onRetry?: () =
   )
 }
 
-export function EmptyState({ title, subtitle, icon = '📭' }: {
-  title: string; subtitle?: string; icon?: string
+export function EmptyState({
+  title,
+  subtitle,
+  icon,
+}: {
+  title: string
+  subtitle?: string
+  icon?: ReactNode
 }) {
   return (
-    <div className="flex flex-col items-center justify-center py-16 text-center">
-      <div className="text-5xl mb-4" aria-hidden="true">{icon}</div>
+    <div className="flex flex-col items-center justify-center py-16 px-4 text-center">
+      <div
+        className="w-16 h-16 rounded-2xl bg-gray-100 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 flex items-center justify-center mb-4 text-gray-400 dark:text-gray-500 shrink-0"
+        aria-hidden="true"
+      >
+        {icon ?? <Inbox size={32} />}
+      </div>
       <p className="text-base sm:text-lg text-gray-800 dark:text-gray-200 font-bold">{title}</p>
-      {subtitle && <p className="text-gray-500 dark:text-gray-400 text-sm sm:text-base mt-1.5 font-medium">{subtitle}</p>}
+      {subtitle && <p className="text-gray-500 dark:text-gray-400 text-sm sm:text-base mt-1.5 font-medium max-w-sm">{subtitle}</p>}
     </div>
   )
 }

@@ -33,6 +33,10 @@ import {
   Layers,
   BarChart2,
   User,
+  Monitor,
+  Music,
+  Music2,
+  Radio,
 } from 'lucide-react'
 import { useSchoolHistory, useStudents, useSchoolStock, getPaymentPerformer } from '../../hooks/useData'
 import { useThemeStore } from '../../stores'
@@ -46,11 +50,12 @@ const COURSE_COLORS: Record<string, string> = {
   kirar: '#10B981',
 }
 
-const COURSE_EMOJI: Record<string, string> = {
-  computer: '🖥️',
-  keyboard: '🎹',
-  guitar: '🎸',
-  kirar: '🪕',
+function renderCourseIcon(course?: string) {
+  if (course === 'computer') return <Monitor size={14} className="text-blue-500 shrink-0" />
+  if (course === 'keyboard') return <Music size={14} className="text-purple-500 shrink-0" />
+  if (course === 'guitar') return <Music2 size={14} className="text-amber-500 shrink-0" />
+  if (course === 'kirar') return <Radio size={14} className="text-emerald-500 shrink-0" />
+  return <GraduationCap size={14} className="text-blue-500 shrink-0" />
 }
 
 const SHORT_MONTH = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
@@ -195,9 +200,9 @@ export function SchoolHistoryPage() {
   // ── 2. Stock in Graph Data ────────────────────────────────
   const stockCategoryData = useMemo(() => {
     const cats = [
-      { key: 'computer', label: 'Computer School', emoji: '🖥️', color: '#3B82F6' },
-      { key: 'music', label: 'Music School', emoji: '🎵', color: '#8B5CF6' },
-      { key: 'general', label: 'General / Office', emoji: '🏫', color: '#0D9488' },
+      { key: 'computer', label: 'Computer School', color: '#3B82F6' },
+      { key: 'music', label: 'Music School', color: '#8B5CF6' },
+      { key: 'general', label: 'General / Office', color: '#0D9488' },
     ]
     return cats.map((c) => {
       const items = stockItems.filter((i) => i.category === c.key)
@@ -206,7 +211,7 @@ export function SchoolHistoryPage() {
       const lowStockCount = items.filter((i) => i.quantity <= i.low_stock_threshold).length
       return {
         category: c.label,
-        shortLabel: `${c.emoji} ${c.label.split(' ')[0]}`,
+        shortLabel: c.label.split(' ')[0],
         units: totalUnits,
         items: itemCount,
         lowStock: lowStockCount,
@@ -415,23 +420,25 @@ export function SchoolHistoryPage() {
       {/* ── Report Section Navigation Tabs ── */}
       <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar border-b border-gray-100 dark:border-gray-800">
         {[
-          { key: 'all', label: '📊 All Analytics' },
-          { key: 'students', label: '🎓 Students per Month' },
-          { key: 'stock', label: '📦 School Stock Graph' },
-          { key: 'financial', label: '💰 Revenue & Finance' },
+          { key: 'all', label: 'All Analytics', icon: BarChart2 },
+          { key: 'students', label: 'Students per Month', icon: GraduationCap },
+          { key: 'stock', label: 'School Stock Graph', icon: Package },
+          { key: 'financial', label: 'Revenue & Finance', icon: Banknote },
         ].map((tab) => {
           const active = activeTab === tab.key
+          const TabIcon = tab.icon
           return (
             <button
               key={tab.key}
               onClick={() => setActiveTab(tab.key as any)}
-              className={`px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition-all border shrink-0 ${
+              className={`px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition-all border shrink-0 flex items-center gap-1.5 ${
                 active
                   ? 'bg-blue-600 text-white border-blue-600 shadow-xs'
                   : 'bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 border-gray-200 dark:border-gray-700'
               }`}
             >
-              {tab.label}
+              <TabIcon size={14} className="shrink-0" />
+              <span>{tab.label}</span>
             </button>
           )
         })}
@@ -446,24 +453,26 @@ export function SchoolHistoryPage() {
         {(
           [
             { key: 'all', label: t('allCourses') },
-            { key: 'computer', label: '🖥️ Computer' },
-            { key: 'keyboard', label: '🎹 Keyboard' },
-            { key: 'guitar', label: '🎸 Guitar' },
-            { key: 'kirar', label: '🪕 Kirar' },
+            { key: 'computer', label: 'Computer', icon: Monitor },
+            { key: 'keyboard', label: 'Keyboard', icon: Music },
+            { key: 'guitar', label: 'Guitar', icon: Music2 },
+            { key: 'kirar', label: 'Kirar', icon: Radio },
           ] as const
         ).map((c) => {
           const active = courseFilter === c.key
+          const CourseIcon = 'icon' in c ? c.icon : null
           return (
             <button
               key={c.key}
               onClick={() => setCourseFilter(c.key)}
-              className={`px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition-all border shrink-0 ${
+              className={`px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition-all border shrink-0 flex items-center gap-1.5 ${
                 active
                   ? 'bg-purple-700 text-white border-purple-700 shadow-xs'
                   : 'bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 border-gray-200 dark:border-gray-700'
               }`}
             >
-              {c.label}
+              {CourseIcon && <CourseIcon size={13} className="shrink-0" />}
+              <span>{c.label}</span>
             </button>
           )
         })}
@@ -826,7 +835,9 @@ export function SchoolHistoryPage() {
             <div className="card space-y-4 p-4 sm:p-6 rounded-3xl">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <span className="text-xl">🎓</span>
+                  <div className="w-8 h-8 rounded-xl bg-blue-100 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center">
+                    <GraduationCap size={18} />
+                  </div>
                   <p className="font-bold text-gray-900 dark:text-white text-base sm:text-lg">
                     {t('incomeByCourse')}
                   </p>
@@ -873,7 +884,7 @@ export function SchoolHistoryPage() {
                       >
                         <div className="flex items-center justify-between text-xs sm:text-sm font-bold mb-1.5">
                           <span className="flex items-center gap-1.5 text-gray-800 dark:text-gray-200">
-                            <span>{COURSE_EMOJI[c.name] ?? '📚'}</span>
+                            {renderCourseIcon(c.name)}
                             <span className="capitalize">{c.name}</span>
                           </span>
                           <div className="flex items-center gap-2">
@@ -930,24 +941,27 @@ export function SchoolHistoryPage() {
                       className="flex items-center gap-3 p-3 rounded-2xl bg-gray-50 dark:bg-gray-900/60 border border-gray-100 dark:border-gray-800 hover:shadow-xs transition-all"
                     >
                       <span
-                        className={`w-8 h-8 rounded-xl flex items-center justify-center text-sm font-black shrink-0 ${
+                        className={`w-7 h-7 rounded-xl flex items-center justify-center font-black text-xs shrink-0 ${
                           i === 0
-                            ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300'
+                            ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300 border border-amber-300 dark:border-amber-700'
                             : i === 1
-                            ? 'bg-slate-200 text-slate-800 dark:bg-slate-800 dark:text-slate-200'
+                            ? 'bg-slate-200 text-slate-800 dark:bg-slate-800 dark:text-slate-200 border border-slate-300 dark:border-slate-700'
                             : i === 2
-                            ? 'bg-orange-100 text-orange-800 dark:bg-orange-950/70 dark:text-orange-300'
+                            ? 'bg-orange-100 text-orange-800 dark:bg-orange-950/70 dark:text-orange-300 border border-orange-300 dark:border-orange-700'
                             : 'bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-400'
                         }`}
                       >
-                        {i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : i + 1}
+                        #{i + 1}
                       </span>
                       <div className="flex-1 min-w-0">
                         <p className="font-bold text-gray-900 dark:text-white text-sm truncate">
                           {s.name}
                         </p>
-                        <div className="flex items-center gap-2 text-xs text-gray-500 dark:text-gray-400 font-medium">
-                          <span>{COURSE_EMOJI[s.course] ?? '🎓'} {s.course}</span>
+                        <div className="flex items-center gap-1.5 text-xs text-gray-500 dark:text-gray-400 font-medium">
+                          <span className="flex items-center gap-1">
+                            {renderCourseIcon(s.course)}
+                            <span className="capitalize">{s.course}</span>
+                          </span>
                           <span>·</span>
                           <span>{s.count} {t('payments')}</span>
                         </div>

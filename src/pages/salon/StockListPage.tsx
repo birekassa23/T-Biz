@@ -235,13 +235,18 @@ export function StockListPage() {
             {lowStockCount}
           </p>
           <p className="text-[11px] font-semibold mt-0.5 text-orange-700 dark:text-orange-400 flex items-center gap-1">
-            {onlyLowStock
-              ? 'Showing low only ✓'
-              : outOfStockCount > 0
-              ? `${outOfStockCount} out of stock · Tap to filter`
-              : lowStockCount > 0
-              ? 'Tap to filter'
-              : 'All sufficient'}
+            {onlyLowStock ? (
+              <span className="inline-flex items-center gap-1">
+                <CheckCircle2 size={12} className="stroke-[2.5]" />
+                Showing low only
+              </span>
+            ) : outOfStockCount > 0 ? (
+              `${outOfStockCount} out of stock · Tap to filter`
+            ) : lowStockCount > 0 ? (
+              'Tap to filter'
+            ) : (
+              'All sufficient'
+            )}
           </p>
         </button>
       </div>
@@ -275,7 +280,7 @@ export function StockListPage() {
       {filtered.length === 0 ? (
         <EmptyState
           title={search ? `No items matching "${search}"` : t('noData')}
-          icon="📦"
+          icon={<Package size={32} className="text-purple-600 dark:text-purple-400" />}
           subtitle={canManage ? 'Tap "+ Add Stock Item" to register products.' : undefined}
         />
       ) : (

@@ -209,12 +209,14 @@ export function EmployeeListPage() {
         employees.length === 0 ? (
           <EmptyState
             title="No salon employees registered"
-            icon="💅"
+            icon={<Users size={32} className="text-pink-600 dark:text-pink-400" />}
             subtitle='Tap "+ Add Employee" to register the first salon team member.'
           />
         ) : (
           <div className="text-center py-12 card border-2 border-dashed border-gray-200 dark:border-gray-800 rounded-3xl">
-            <p className="text-3xl mb-2">🔍</p>
+            <div className="w-12 h-12 rounded-2xl bg-gray-100 dark:bg-gray-800 flex items-center justify-center mx-auto mb-3 text-gray-400">
+              <Search size={24} />
+            </div>
             <p className="text-gray-800 dark:text-gray-200 font-bold text-base">
               No employees match your search
             </p>

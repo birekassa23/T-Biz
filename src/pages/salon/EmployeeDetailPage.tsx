@@ -14,6 +14,7 @@ import {
   Check,
   PenLine,
   User,
+  AlertTriangle,
 } from 'lucide-react'
 import {
   useEmployee,
@@ -343,7 +344,7 @@ export function EmployeeDetailPage() {
         ) : (
           <div className="bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/60 rounded-xl p-3.5 space-y-3">
             <div className="flex items-start gap-2.5">
-              <span className="text-amber-600 dark:text-amber-400 text-lg shrink-0">⚠️</span>
+              <AlertTriangle size={18} className="text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
               <div className="space-y-1 text-xs sm:text-sm">
                 <p className="font-semibold text-amber-800 dark:text-amber-300">
                   {t('noLinkedAccount')}

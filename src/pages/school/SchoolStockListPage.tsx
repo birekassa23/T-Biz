@@ -19,6 +19,11 @@ import {
   Boxes,
   Layers,
   Sparkles,
+  Mouse,
+  Cable,
+  Music2,
+  FileText,
+  PenLine,
 } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 import {
@@ -280,13 +285,18 @@ export function SchoolStockListPage() {
             {lowStockCount}
           </p>
           <p className="text-[11px] font-semibold mt-0.5 text-orange-700 dark:text-orange-400 flex items-center gap-1 truncate">
-            {onlyLowStock
-              ? 'Showing low only ✓'
-              : outOfStockCount > 0
-              ? `${outOfStockCount} out of stock`
-              : lowStockCount > 0
-              ? 'Tap to filter'
-              : 'All sufficient'}
+            {onlyLowStock ? (
+              <span className="inline-flex items-center gap-1">
+                <CheckCircle2 size={12} className="stroke-[2.5]" />
+                Showing low only
+              </span>
+            ) : outOfStockCount > 0 ? (
+              `${outOfStockCount} out of stock`
+            ) : lowStockCount > 0 ? (
+              'Tap to filter'
+            ) : (
+              'All sufficient'
+            )}
           </p>
         </button>
 
@@ -304,9 +314,17 @@ export function SchoolStockListPage() {
             {totalItemsCount === 0 ? 0 : activeCategoriesCount}
           </p>
           <p className="text-[11px] text-gray-500 dark:text-gray-400 font-medium mt-0.5 truncate">
-            {totalItemsCount === 0
-              ? 'Computer · Music · General'
-              : `💻 ${computerCount} · 🎵 ${musicCount} · 🏫 ${generalCount}`}
+            {totalItemsCount === 0 ? (
+              'Computer · Music · General'
+            ) : (
+              <span className="inline-flex items-center gap-1.5">
+                <Monitor size={11} className="text-blue-500 inline" /> {computerCount}
+                <span>·</span>
+                <Music size={11} className="text-purple-500 inline" /> {musicCount}
+                <span>·</span>
+                <School size={11} className="text-teal-500 inline" /> {generalCount}
+              </span>
+            )}
           </p>
         </div>
       </div>
@@ -480,32 +498,37 @@ export function SchoolStockListPage() {
                   </p>
                   <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2">
                     {[
-                      { name: 'USB Optical Mouse', cat: 'computer' as const, icon: '💻', desc: 'Computer Lab' },
-                      { name: 'HDMI Display Cable', cat: 'computer' as const, icon: '🔌', desc: 'PC / Monitor' },
-                      { name: 'Guitar Strings (Set)', cat: 'music' as const, icon: '🎸', desc: 'Music School' },
-                      { name: 'Keyboard 12V Adapter', cat: 'music' as const, icon: '🎹', desc: 'Music School' },
-                      { name: 'A4 Printing Paper', cat: 'general' as const, icon: '📄', desc: 'Office & Exams' },
-                      { name: 'Whiteboard Markers', cat: 'general' as const, icon: '🖊️', desc: 'Classroom' },
-                    ].map((item) => (
-                      <Link
-                        key={item.name}
-                        to={`/school/stock/add?name=${encodeURIComponent(item.name)}&category=${item.cat}`}
-                        className="group flex items-center justify-between p-2.5 rounded-xl bg-gray-50/80 hover:bg-blue-50/90 dark:bg-gray-800/80 dark:hover:bg-blue-950/40 border border-gray-200/80 dark:border-gray-700/80 hover:border-blue-300 dark:hover:border-blue-700 transition-all text-left"
-                      >
-                        <div className="flex items-center gap-2.5 min-w-0">
-                          <span className="text-base shrink-0">{item.icon}</span>
-                          <div className="min-w-0">
-                            <p className="text-xs font-bold text-gray-800 dark:text-gray-200 group-hover:text-blue-700 dark:group-hover:text-blue-300 truncate">
-                              {item.name}
-                            </p>
-                            <p className="text-[10px] text-gray-400 dark:text-gray-500 font-medium truncate">
-                              {item.desc}
-                            </p>
+                      { name: 'USB Optical Mouse', cat: 'computer' as const, icon: Mouse, desc: 'Computer Lab' },
+                      { name: 'HDMI Display Cable', cat: 'computer' as const, icon: Cable, desc: 'PC / Monitor' },
+                      { name: 'Guitar Strings (Set)', cat: 'music' as const, icon: Music2, desc: 'Music School' },
+                      { name: 'Keyboard 12V Adapter', cat: 'music' as const, icon: Music, desc: 'Music School' },
+                      { name: 'A4 Printing Paper', cat: 'general' as const, icon: FileText, desc: 'Office & Exams' },
+                      { name: 'Whiteboard Markers', cat: 'general' as const, icon: PenLine, desc: 'Classroom' },
+                    ].map((item) => {
+                      const ItemIcon = item.icon
+                      return (
+                        <Link
+                          key={item.name}
+                          to={`/school/stock/add?name=${encodeURIComponent(item.name)}&category=${item.cat}`}
+                          className="group flex items-center justify-between p-2.5 rounded-xl bg-gray-50/80 hover:bg-blue-50/90 dark:bg-gray-800/80 dark:hover:bg-blue-950/40 border border-gray-200/80 dark:border-gray-700/80 hover:border-blue-300 dark:hover:border-blue-700 transition-all text-left"
+                        >
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <div className="w-7 h-7 rounded-lg bg-blue-100 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
+                              <ItemIcon size={14} />
+                            </div>
+                            <div className="min-w-0">
+                              <p className="text-xs font-bold text-gray-800 dark:text-gray-200 group-hover:text-blue-700 dark:group-hover:text-blue-300 truncate">
+                                {item.name}
+                              </p>
+                              <p className="text-[10px] text-gray-400 dark:text-gray-500 font-medium truncate">
+                                {item.desc}
+                              </p>
+                            </div>
                           </div>
-                        </div>
-                        <Plus size={14} className="text-gray-400 group-hover:text-blue-600 shrink-0 ml-1.5 transition-transform group-hover:scale-125" />
-                      </Link>
-                    ))}
+                          <Plus size={14} className="text-gray-400 group-hover:text-blue-600 shrink-0 ml-1.5 transition-transform group-hover:scale-125" />
+                        </Link>
+                      )
+                    })}
                   </div>
                 </div>
               )}

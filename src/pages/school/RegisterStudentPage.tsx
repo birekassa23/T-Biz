@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { Calculator } from 'lucide-react'
+import { Calculator, Monitor, Music, Music2, Radio } from 'lucide-react'
 import { useForm, useWatch } from 'react-hook-form'
 import { useAddStudent } from '../../hooks/useData'
 import { Spinner } from '../../components/shared/Feedback'
@@ -162,7 +162,8 @@ export function RegisterStudentPage() {
                   : 'border-gray-200 dark:border-gray-700 text-gray-500 dark:text-gray-400 hover:border-gray-300'
               }`}
             >
-              <span>🖥️</span> <span>{t('basicComputer')}</span>
+              <Monitor size={18} className="text-blue-600 dark:text-blue-400 shrink-0" />
+              <span>{t('basicComputer')}</span>
             </button>
             <button
               type="button"
@@ -173,7 +174,8 @@ export function RegisterStudentPage() {
                   : 'border-gray-200 dark:border-gray-700 text-gray-500 dark:text-gray-400 hover:border-gray-300'
               }`}
             >
-              <span>🎵</span> <span>{t('musicSchool')}</span>
+              <Music size={18} className="text-purple-600 dark:text-purple-400 shrink-0" />
+              <span>{t('musicSchool')}</span>
             </button>
           </div>
         </div>
@@ -188,13 +190,15 @@ export function RegisterStudentPage() {
                   key={ins}
                   type="button"
                   onClick={() => handleInstrumentChange(ins)}
-                  className={`min-h-[58px] py-2 px-1.5 rounded-xl border-2 font-semibold text-xs transition-all flex flex-col items-center justify-center gap-1 ${
+                  className={`min-h-[58px] py-2 px-1.5 rounded-xl border-2 font-semibold text-xs transition-all flex flex-col items-center justify-center gap-1.5 ${
                     instrument === ins
                       ? 'border-purple-500 bg-purple-50 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300'
                       : 'border-gray-200 dark:border-gray-700 text-gray-500 dark:text-gray-400 hover:border-gray-300'
                   }`}
                 >
-                  <span className="text-base">{ins === 'keyboard' ? '🎹' : ins === 'guitar' ? '🎸' : '🪕'}</span>
+                  {ins === 'keyboard' && <Music size={18} className="text-purple-600 dark:text-purple-400 shrink-0" />}
+                  {ins === 'guitar' && <Music2 size={18} className="text-purple-600 dark:text-purple-400 shrink-0" />}
+                  {ins === 'kirar' && <Radio size={18} className="text-purple-600 dark:text-purple-400 shrink-0" />}
                   <span className="capitalize truncate max-w-full">{t(ins)}</span>
                 </button>
               ))}

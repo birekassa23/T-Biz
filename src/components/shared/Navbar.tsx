@@ -3,7 +3,7 @@ import { Link, useNavigate, useLocation } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import {
   Menu, X, LogOut, Home, Users, GraduationCap, Package,
-  BarChart2, PenLine, BookOpen, Music, Sun, Moon, Settings, Scissors
+  BarChart2, PenLine, BookOpen, Music, Sun, Moon, Settings, Scissors, Crown
 } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 import { useAuthStore, useLocaleStore, useThemeStore } from '../../stores'
@@ -230,7 +230,7 @@ export function Navbar() {
             {profile?.full_name && (
               <span className="text-sm sm:text-base font-black text-gray-900 dark:text-gray-100 truncate max-w-[140px] sm:max-w-[220px] flex items-center gap-1.5 mt-2.5 leading-tight tracking-tight">
                 <span className="truncate">{profile.full_name}</span>
-                {role === 'owner' && <span className="text-sm shrink-0">👑</span>}
+                {role === 'owner' && <Crown size={15} className="text-amber-500 fill-amber-500/20 shrink-0" />}
                 {role === 'school_employee' && (
                   <GraduationCap size={16} className="text-blue-600 dark:text-blue-400 shrink-0" />
                 )}
@@ -285,7 +285,7 @@ export function Navbar() {
                     ? 'bg-blue-100 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300'
                     : 'bg-pink-100 dark:bg-pink-950/60 text-pink-700 dark:text-pink-300'
                 }`}>
-                  {role === 'owner' && <span className="text-lg">👑</span>}
+                  {role === 'owner' && <Crown size={20} className="text-amber-600 dark:text-amber-400" />}
                   {role === 'school_employee' && <GraduationCap size={20} />}
                   {role === 'salon_employee' && <Scissors size={20} />}
                 </div>

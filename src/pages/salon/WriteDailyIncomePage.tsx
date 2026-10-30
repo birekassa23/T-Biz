@@ -12,6 +12,12 @@ import {
   ChevronDown,
   Clock,
   Scissors,
+  Palette,
+  Heart,
+  Smile,
+  Lightbulb,
+  CheckCircle2,
+  FileText,
 } from 'lucide-react'
 import { useAuthStore } from '../../stores'
 import {
@@ -115,12 +121,12 @@ export function WriteDailyIncomePage() {
   }
 
   const SERVICE_PRESETS = [
-    { label: t('haircut'), icon: '✂️' },
-    { label: t('hairStyle'), icon: '💇' },
-    { label: t('braids'), icon: '✨' },
-    { label: t('hairColor'), icon: '🎨' },
-    { label: t('nails'), icon: '💅' },
-    { label: t('makeupFacial'), icon: '💄' },
+    { label: t('haircut'), icon: Scissors },
+    { label: t('hairStyle'), icon: Sparkles },
+    { label: t('braids'), icon: Heart },
+    { label: t('hairColor'), icon: Palette },
+    { label: t('nails'), icon: Sparkles },
+    { label: t('makeupFacial'), icon: Smile },
   ]
 
   const handleServiceTagClick = (tag: string) => {
@@ -368,17 +374,20 @@ export function WriteDailyIncomePage() {
 
           {/* Service quick chips */}
           <div className="flex items-center gap-1.5 flex-wrap">
-            {SERVICE_PRESETS.map((s, idx) => (
-              <button
-                key={idx}
-                type="button"
-                onClick={() => handleServiceTagClick(s.label)}
-                className="text-xs font-medium px-2.5 py-1 rounded-full bg-gray-100 hover:bg-gray-200 dark:bg-gray-700/80 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-200 transition-colors flex items-center gap-1 border border-gray-200/60 dark:border-gray-600"
-              >
-                <span>{s.icon}</span>
-                <span>{s.label}</span>
-              </button>
-            ))}
+            {SERVICE_PRESETS.map((s, idx) => {
+              const Icon = s.icon
+              return (
+                <button
+                  key={idx}
+                  type="button"
+                  onClick={() => handleServiceTagClick(s.label)}
+                  className="text-xs font-medium px-2.5 py-1 rounded-full bg-gray-100 hover:bg-gray-200 dark:bg-gray-700/80 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-200 transition-colors flex items-center gap-1 border border-gray-200/60 dark:border-gray-600"
+                >
+                  <Icon size={12} className="text-pink-600 dark:text-pink-400" />
+                  <span>{s.label}</span>
+                </button>
+              )
+            })}
           </div>
 
           <textarea
@@ -468,8 +477,9 @@ export function WriteDailyIncomePage() {
           ))}
 
           {materials.length > 0 && (
-            <p className="text-xs text-purple-700 dark:text-purple-300 font-medium">
-              💡 Stock quantities will be automatically deducted upon saving.
+            <p className="text-xs text-purple-700 dark:text-purple-300 font-medium flex items-center gap-1.5">
+              <Lightbulb size={14} className="text-purple-600 dark:text-purple-400 shrink-0" />
+              <span>Stock quantities will be automatically deducted upon saving.</span>
             </p>
           )}
         </div>
@@ -481,7 +491,7 @@ export function WriteDailyIncomePage() {
             aria-live="polite"
             className="bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200 rounded-xl px-4 py-3 text-sm font-bold flex items-center gap-2 animate-in fade-in"
           >
-            <span>✅</span>
+            <CheckCircle2 size={16} className="text-emerald-600 dark:text-emerald-400 shrink-0" />
             <span>{t('savedSuccess')}</span>
           </div>
         )}
@@ -530,7 +540,7 @@ export function WriteDailyIncomePage() {
         ) : income.length === 0 ? (
           <EmptyState
             title={t('noIncomeYet')}
-            icon="📝"
+            icon={<FileText size={32} className="text-pink-600 dark:text-pink-400" />}
             subtitle="Recorded entries for this employee will appear here immediately."
           />
         ) : (

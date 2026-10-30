@@ -1,7 +1,7 @@
 import { useState, useMemo } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { Banknote, CheckCircle, AlertTriangle, Pencil, X, Save, User } from 'lucide-react'
+import { Banknote, CheckCircle, AlertTriangle, Pencil, X, Save, User, Monitor, Music, Music2, Radio, GraduationCap } from 'lucide-react'
 import {
   useStudent,
   usePayments,
@@ -208,16 +208,24 @@ export function StudentDetailPage() {
             </div>
             <div className="flex-1 min-w-0">
               <p className="font-bold text-base sm:text-lg text-gray-800 dark:text-gray-100 truncate">{student.full_name}</p>
-              <p className="text-gray-500 dark:text-gray-400 text-xs sm:text-sm capitalize truncate">
-                {student.course === 'computer'
-                  ? `🖥️ ${t('basicComputer')}`
-                  : `🎵 ${t('musicSchool')} — ${
-                      student.course === 'keyboard' ? `🎹 ${t('keyboard')}` :
-                      student.course === 'guitar'   ? `🎸 ${t('guitar')}` :
-                      `🪕 ${t('kirar')}`
-                    }`
-                }
-              </p>
+              <div className="flex items-center gap-1.5 text-gray-500 dark:text-gray-400 text-xs sm:text-sm capitalize truncate mt-0.5">
+                {student.course === 'computer' ? (
+                  <>
+                    <Monitor size={14} className="text-blue-600 dark:text-blue-400 shrink-0" />
+                    <span>{t('basicComputer')}</span>
+                  </>
+                ) : (
+                  <>
+                    {student.course === 'keyboard' && <Music size={14} className="text-purple-600 dark:text-purple-400 shrink-0" />}
+                    {student.course === 'guitar' && <Music2 size={14} className="text-purple-600 dark:text-purple-400 shrink-0" />}
+                    {student.course === 'kirar' && <Radio size={14} className="text-purple-600 dark:text-purple-400 shrink-0" />}
+                    {!['keyboard', 'guitar', 'kirar'].includes(student.course) && <GraduationCap size={14} className="text-purple-600 dark:text-purple-400 shrink-0" />}
+                    <span>
+                      {t('musicSchool')} — {student.course === 'keyboard' ? t('keyboard') : student.course === 'guitar' ? t('guitar') : t('kirar')}
+                    </span>
+                  </>
+                )}
+              </div>
             </div>
             <div className="shrink-0">
               <span className={student.is_active ? 'badge-active' : 'badge-inactive'}>

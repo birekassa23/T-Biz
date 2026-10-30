@@ -7,6 +7,7 @@ import {
   FileSpreadsheet,
   X,
   User,
+  Check,
 } from 'lucide-react'
 import { useStockUsageByIncome, type IncomeWithEmployee } from '../../../hooks/useData'
 import { useAuthStore } from '../../../stores'
@@ -165,8 +166,9 @@ export function IncomeDetailModal({ entry, onClose }: IncomeDetailModalProps) {
                       <span className="text-xs font-black text-purple-700 dark:text-purple-300 px-2 py-0.5 rounded-md bg-purple-50 dark:bg-purple-950/60 border border-purple-200 dark:border-purple-800">
                         {mat.quantity_used} {mat.stock_items?.unit ?? 'units'}
                       </span>
-                      <span className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 hidden sm:inline">
-                        Deducted ✓
+                      <span className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 hidden sm:inline-flex items-center gap-1">
+                        <Check size={12} className="stroke-[2.5]" />
+                        Deducted
                       </span>
                     </div>
                   </div>

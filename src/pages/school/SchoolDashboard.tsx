@@ -8,9 +8,14 @@ import {
   Banknote,
   Package,
   User,
-  Clock,
   PenLine,
   GraduationCap,
+  Monitor,
+  Music2,
+  Radio,
+  CreditCard,
+  ClipboardList,
+  Clock,
 } from "lucide-react";
 import {
   useAllStudents,
@@ -28,12 +33,13 @@ import {
 import { useAuthStore } from "../../stores";
 import { LoadingScreen } from "../../components/shared/Feedback";
 
-const COURSE_EMOJI: Record<string, string> = {
-  computer: "🖥️",
-  keyboard: "🎹",
-  guitar: "🎸",
-  kirar: "🪕",
-};
+function renderCourseIcon(course?: string) {
+  if (course === 'computer') return <Monitor size={14} className="text-blue-600 dark:text-blue-400 shrink-0" />;
+  if (course === 'keyboard') return <Music size={14} className="text-purple-600 dark:text-purple-400 shrink-0" />;
+  if (course === 'guitar') return <Music2 size={14} className="text-purple-600 dark:text-purple-400 shrink-0" />;
+  if (course === 'kirar') return <Radio size={14} className="text-purple-600 dark:text-purple-400 shrink-0" />;
+  return <GraduationCap size={14} className="text-blue-600 dark:text-blue-400 shrink-0" />;
+}
 
 function formatDDMMYY(dateStr: string): string {
   if (!dateStr) return "";
@@ -436,7 +442,8 @@ export function SchoolDashboard() {
                   : "bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 border-gray-200 dark:border-gray-700 hover:bg-gray-200"
               }`}
             >
-              🎓 Students ({studentActsCount})
+              <GraduationCap size={14} />
+              <span>Students ({studentActsCount})</span>
             </button>
             <button
               onClick={() => setFilterType("payments")}
@@ -446,7 +453,8 @@ export function SchoolDashboard() {
                   : "bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 border-gray-200 dark:border-gray-700 hover:bg-gray-200"
               }`}
             >
-              💳 Payments ({paymentActsCount})
+              <CreditCard size={14} />
+              <span>Payments ({paymentActsCount})</span>
             </button>
             <button
               onClick={() => setFilterType("stock")}
@@ -456,7 +464,8 @@ export function SchoolDashboard() {
                   : "bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 border-gray-200 dark:border-gray-700 hover:bg-gray-200"
               }`}
             >
-              📦 Stock ({stockActsCount})
+              <Package size={14} />
+              <span>Stock ({stockActsCount})</span>
             </button>
           </div>
         )}
@@ -464,8 +473,9 @@ export function SchoolDashboard() {
         {/* List of Activities */}
         {filteredActivities.length === 0 ? (
           <div className="card p-8 text-center border-2 border-gray-300 dark:border-gray-700 space-y-2">
-            <p className="text-gray-900 dark:text-white text-base sm:text-lg font-black">
-              📋 {isEmployee ? `No activities recorded yet by ${employeeName}` : t("noPayments")}
+            <p className="text-gray-900 dark:text-white text-base sm:text-lg font-black flex items-center justify-center gap-2">
+              <ClipboardList size={22} className="text-gray-400" />
+              <span>{isEmployee ? `No activities recorded yet by ${employeeName}` : t("noPayments")}</span>
             </p>
             <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 max-w-md mx-auto">
               {isEmployee
@@ -478,12 +488,12 @@ export function SchoolDashboard() {
             {filteredActivities.slice(0, 10).map((act) => {
               let iconBg =
                 "bg-blue-100 text-blue-900 border-blue-300 dark:bg-blue-900/60 dark:text-blue-200 dark:border-blue-700";
-              let iconElement = <span>📋</span>;
+              let iconElement = <ClipboardList size={20} className="text-blue-700 dark:text-blue-300" />;
 
               if (act.type === "payment") {
                 iconBg =
                   "bg-emerald-100 text-emerald-900 border-emerald-300 dark:bg-emerald-900/60 dark:text-emerald-200 dark:border-emerald-700";
-                iconElement = <span>{COURSE_EMOJI[act.course ?? "computer"] ?? "💳"}</span>;
+                iconElement = <CreditCard size={20} className="text-emerald-700 dark:text-emerald-300" />;
               } else if (act.type === "student_register") {
                 iconBg =
                   "bg-blue-100 text-blue-900 border-blue-300 dark:bg-blue-900/60 dark:text-blue-200 dark:border-blue-700";
@@ -572,8 +582,9 @@ export function SchoolDashboard() {
 
                   {(act.type === "student_register" || act.type === "student_update") && act.course && (
                     <div className="shrink-0 hidden sm:block">
-                      <span className="text-xs font-bold px-2.5 py-1 rounded-lg bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
-                        {COURSE_EMOJI[act.course] ?? "🎓"} {act.course}
+                      <span className="text-xs font-bold px-2.5 py-1 rounded-lg bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800 inline-flex items-center gap-1.5 capitalize">
+                        {renderCourseIcon(act.course)}
+                        <span>{act.course}</span>
                       </span>
                     </div>
                   )}

@@ -1,6 +1,6 @@
 import { useParams, Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { Banknote, AlertTriangle } from 'lucide-react'
+import { Banknote, AlertTriangle, CheckCircle2 } from 'lucide-react'
 import { useOverdueStudents } from '../../hooks/useData'
 import { LoadingScreen, ErrorMsg, EmptyState } from '../../components/shared/Feedback'
 import { BackButton } from '../../components/shared/BackButton'
@@ -30,7 +30,7 @@ export function OverdueStudentsPage() {
       </div>
 
       {students.length === 0
-        ? <EmptyState title="All students are up to date! ✅" icon="🎉" />
+        ? <EmptyState title="All students are up to date!" icon={<CheckCircle2 size={32} className="text-emerald-500" />} />
         : (
           <div className="space-y-3">
             {students.map((s) => {

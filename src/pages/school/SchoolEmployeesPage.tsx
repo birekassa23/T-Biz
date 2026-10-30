@@ -11,6 +11,13 @@ import {
   UserCheck,
   UserX,
   X,
+  School,
+  Monitor,
+  Music,
+  Music2,
+  Radio,
+  GraduationCap,
+  type LucideIcon,
 } from 'lucide-react'
 import { useSchoolEmployees } from '../../hooks/useData'
 import { LoadingScreen, ErrorMsg, EmptyState } from '../../components/shared/Feedback'
@@ -53,11 +60,11 @@ export function SchoolEmployeesPage() {
     return d.toLocaleDateString('en-US', { month: 'short', year: 'numeric' })
   }
 
-  const getSubjectBadge = (subject: string | null) => {
+  const getSubjectBadge = (subject: string | null): { label: string; icon: LucideIcon; color: string } => {
     if (!subject) {
       return {
         label: 'School Staff',
-        icon: '🏫',
+        icon: School,
         color: 'bg-blue-100 text-blue-800 dark:bg-blue-950/70 dark:text-blue-300 border-blue-200 dark:border-blue-800',
       }
     }
@@ -65,34 +72,34 @@ export function SchoolEmployeesPage() {
     if (s.includes('computer')) {
       return {
         label: subject,
-        icon: '🖥️',
+        icon: Monitor,
         color: 'bg-sky-100 text-sky-800 dark:bg-sky-950/70 dark:text-sky-300 border-sky-200 dark:border-sky-800',
       }
     }
     if (s.includes('keyboard')) {
       return {
         label: subject,
-        icon: '🎹',
+        icon: Music,
         color: 'bg-purple-100 text-purple-800 dark:bg-purple-950/70 dark:text-purple-300 border-purple-200 dark:border-purple-800',
       }
     }
     if (s.includes('guitar')) {
       return {
         label: subject,
-        icon: '🎸',
+        icon: Music2,
         color: 'bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300 border-amber-200 dark:border-amber-800',
       }
     }
     if (s.includes('kirar')) {
       return {
         label: subject,
-        icon: '🪕',
+        icon: Radio,
         color: 'bg-rose-100 text-rose-800 dark:bg-rose-950/70 dark:text-rose-300 border-rose-200 dark:border-rose-800',
       }
     }
     return {
       label: subject,
-      icon: '🎓',
+      icon: GraduationCap,
       color: 'bg-blue-100 text-blue-800 dark:bg-blue-950/70 dark:text-blue-300 border-blue-200 dark:border-blue-800',
     }
   }
@@ -225,12 +232,14 @@ export function SchoolEmployeesPage() {
         employees.length === 0 ? (
           <EmptyState
             title="No school employees registered"
-            icon="🏫"
+            icon={<School size={32} className="text-blue-500" />}
             subtitle='Tap "+ Add Employee" to add the first school staff member.'
           />
         ) : (
           <div className="text-center py-12 card border-2 border-dashed border-gray-200 dark:border-gray-800 rounded-3xl">
-            <p className="text-3xl mb-2">🔍</p>
+            <div className="w-12 h-12 rounded-2xl bg-gray-100 dark:bg-gray-800 flex items-center justify-center mx-auto mb-3 text-gray-400">
+              <Search size={22} />
+            </div>
             <p className="text-gray-800 dark:text-gray-200 font-bold text-base">
               No employees match your search
             </p>
@@ -294,9 +303,9 @@ export function SchoolEmployeesPage() {
                     {/* Subject Pill */}
                     <div className="flex items-center gap-1.5 flex-wrap">
                       <span
-                        className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold border ${badge.color}`}
+                        className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold border ${badge.color}`}
                       >
-                        <span>{badge.icon}</span>
+                        <badge.icon size={12} className="shrink-0" />
                         <span>{badge.label}</span>
                       </span>
                     </div>

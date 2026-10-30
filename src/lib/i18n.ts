@@ -450,7 +450,7 @@ const resources = {
       paymentUpToDate: 'ክፍያ ወቅታዊ ነው',
       daysOverdue: 'ቀናት ዘግይቷል',
       lastPayment: 'የመጨረሻ ክፍያ',
-      allUpToDate: 'ሁሉም ተማሪዎች ወቅቱን ጠብቀው ከፍለዋል! ✅',
+      allUpToDate: 'ሁሉም ተማሪዎች ወቅቱን ጠብቀው ከፍለዋል!',
 
       // School — History / Report
       schoolHistory: 'የትምህርት ቤት ክፍያ ታሪክ',
@@ -585,10 +585,10 @@ const resources = {
       noData: 'ምንም ውሂብ አልተገኘም',
       loading: 'በመጫን ላይ...',
       errorOccurred: 'ስህተት ተፈጥሯል',
-      savedSuccess: 'በተሳካ ሁኔታ ተቀምጧል! ✅',
-      addedSuccess: 'በተሳካ ሁኔታ ታክሏል! ✅',
-      updatedSuccess: 'በተሳካ ሁኔታ ተዘምኗል! ✅',
-      deletedSuccess: 'በተሳካ ሁኔታ ተሰርዟል! ✅',
+      savedSuccess: 'በተሳካ ሁኔታ ተቀምጧል!',
+      addedSuccess: 'በተሳካ ሁኔታ ታክሏል!',
+      updatedSuccess: 'በተሳካ ሁኔታ ተዘምኗል!',
+      deletedSuccess: 'በተሳካ ሁኔታ ተሰርዟል!',
       tryAgain: 'እንደገና ሞክር',
 
       // Text Size / Accessibility

@@ -7,6 +7,12 @@ import {
   Banknote,
   Package,
   User,
+  Monitor,
+  Music,
+  Music2,
+  Radio,
+  CreditCard,
+  ClipboardList,
 } from "lucide-react";
 import {
   useSchoolHistory,
@@ -20,12 +26,16 @@ import {
 } from "../hooks/useData";
 import { LoadingScreen } from "../components/shared/Feedback";
 
-const COURSE_EMOJI: Record<string, string> = {
-  computer: "🖥️",
-  keyboard: "🎹",
-  guitar: "🎸",
-  kirar: "🪕",
-};
+function renderActivityIcon(subType: string, course?: string) {
+  if (subType === "stock") return <Package size={20} />;
+  if (subType === "salon") return <Scissors size={20} />;
+  if (course === "computer") return <Monitor size={20} />;
+  if (course === "keyboard") return <Music size={20} />;
+  if (course === "guitar") return <Music2 size={20} />;
+  if (course === "kirar") return <Radio size={20} />;
+  if (subType === "payment") return <CreditCard size={20} />;
+  return <GraduationCap size={20} />;
+}
 
 type Filter = "all" | "school" | "salon" | "stock";
 
@@ -79,7 +89,7 @@ export function OwnerDashboard() {
         rawTimestamp: st.created_at || dateStr,
         amount: st.quantity_added,
         unit: itemUnit,
-        emoji: "📦",
+        course: undefined as string | undefined,
         route: isSchoolStock ? "/school/stock" : "/salon/stock",
       };
     });
@@ -100,7 +110,7 @@ export function OwnerDashboard() {
       return {
         id: `reg-${s.id}`,
         type: "school" as const,
-        subType: "school" as const,
+        subType: "student" as const,
         name: `${s.full_name} (${s.course})`,
         actionVerb: "Registered by",
         actionKey: "registered_by" as const,
@@ -109,7 +119,7 @@ export function OwnerDashboard() {
         rawTimestamp: s.created_at || regDate,
         amount: s.monthly_fee,
         unit: undefined as string | undefined,
-        emoji: COURSE_EMOJI[s.course] || "🎓",
+        course: s.course,
         route: `/school/computer/students/${s.id}`,
       };
     });
@@ -124,7 +134,7 @@ export function OwnerDashboard() {
       return {
         id: p.id,
         type: "school" as const,
-        subType: "school" as const,
+        subType: "payment" as const,
         name: `${p.students?.full_name ?? "—"} (${t("fee", "Fee")} - ${p.month_paid_for})`,
         actionVerb: "Recorded by",
         actionKey: "recorded_by" as const,
@@ -133,7 +143,7 @@ export function OwnerDashboard() {
         rawTimestamp: p.created_at || p.payment_date,
         amount: p.amount,
         unit: undefined as string | undefined,
-        emoji: COURSE_EMOJI[p.students?.course ?? "computer"] || "🎓",
+        course: p.students?.course,
         route: `/school/computer/students/${p.student_id}`,
       };
     });
@@ -153,7 +163,7 @@ export function OwnerDashboard() {
         rawTimestamp: e.created_at || e.date,
         amount: e.amount,
         unit: undefined as string | undefined,
-        emoji: "✂️",
+        course: undefined as string | undefined,
         route: "/salon/history",
       };
     });
@@ -317,8 +327,9 @@ export function OwnerDashboard() {
         {/* Activity items list */}
         {visible.length === 0 ? (
           <div className="card p-8 text-center border-2 border-gray-300 dark:border-gray-700">
-            <p className="text-gray-700 dark:text-gray-300 text-base font-bold">
-              📋 {t("noData")}
+            <p className="text-gray-700 dark:text-gray-300 text-base font-bold flex items-center justify-center gap-2">
+              <ClipboardList size={20} className="text-gray-400" />
+              <span>{t("noData")}</span>
             </p>
           </div>
         ) : (
@@ -346,15 +357,15 @@ export function OwnerDashboard() {
               >
                 {/* Large Distinct Icon */}
                 <div
-                  className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 text-xl border-2 ${
+                  className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 border-2 ${
                     item.type === "school"
-                      ? "bg-blue-100 text-blue-900 border-blue-300 dark:bg-blue-900/60 dark:text-blue-200 dark:border-blue-700"
+                      ? "bg-blue-100 text-blue-700 border-blue-300 dark:bg-blue-900/60 dark:text-blue-300 dark:border-blue-700"
                       : item.type === "stock"
-                      ? "bg-purple-100 text-purple-900 border-purple-300 dark:bg-purple-900/60 dark:text-purple-200 dark:border-purple-700"
-                      : "bg-pink-100 text-pink-900 border-pink-300 dark:bg-pink-900/60 dark:text-pink-200 dark:border-pink-700"
+                      ? "bg-purple-100 text-purple-700 border-purple-300 dark:bg-purple-900/60 dark:text-purple-300 dark:border-purple-700"
+                      : "bg-pink-100 text-pink-700 border-pink-300 dark:bg-pink-900/60 dark:text-pink-300 dark:border-pink-700"
                   }`}
                 >
-                  {item.emoji}
+                  {renderActivityIcon(item.subType, item.course)}
                 </div>
 
                 {/* Info */}

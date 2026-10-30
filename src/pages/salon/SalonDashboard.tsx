@@ -13,6 +13,9 @@ import {
   X,
   RotateCcw,
   User,
+  Scissors,
+  Crown,
+  ClipboardList,
 } from "lucide-react";
 import { useAuthStore } from "../../stores";
 import {
@@ -230,8 +233,9 @@ export function SalonDashboard() {
                 {lowStock} {t("lowStock")}
               </span>
             ) : profile?.can_manage_stock ? (
-              <span className="inline-block mt-1 text-xs sm:text-sm font-bold text-purple-700 dark:text-purple-300 bg-purple-100/80 dark:bg-purple-950/70 px-2.5 py-0.5 rounded-full border border-purple-200 dark:border-purple-800">
-                👑 {t("stockManager")}
+              <span className="inline-flex items-center gap-1 mt-1 text-xs sm:text-sm font-bold text-purple-700 dark:text-purple-300 bg-purple-100/80 dark:bg-purple-950/70 px-2.5 py-0.5 rounded-full border border-purple-200 dark:border-purple-800">
+                <Crown size={13} className="shrink-0 text-purple-600 dark:text-purple-400" />
+                <span>{t("stockManager")}</span>
               </span>
             ) : (
               <span className="inline-block mt-1 text-xs sm:text-sm font-bold text-purple-700 dark:text-purple-300 bg-purple-100/80 dark:bg-purple-950/70 px-2.5 py-0.5 rounded-full border border-purple-200 dark:border-purple-800">
@@ -254,8 +258,9 @@ export function SalonDashboard() {
               <p className="font-black text-gray-950 dark:text-white text-base sm:text-lg leading-snug">
                 {t("yabokSchool")}
               </p>
-              <span className="inline-block mt-1 text-xs sm:text-sm font-bold text-blue-700 dark:text-blue-300 bg-blue-100/80 dark:bg-blue-950/70 px-2.5 py-0.5 rounded-full border border-blue-200 dark:border-blue-800">
-                🎓 {t("schoolManager")}
+              <span className="inline-flex items-center gap-1 mt-1 text-xs sm:text-sm font-bold text-blue-700 dark:text-blue-300 bg-blue-100/80 dark:bg-blue-950/70 px-2.5 py-0.5 rounded-full border border-blue-200 dark:border-blue-800">
+                <GraduationCap size={14} className="shrink-0 text-blue-600 dark:text-blue-400" />
+                <span>{t("schoolManager")}</span>
               </span>
             </div>
           </button>
@@ -309,7 +314,8 @@ export function SalonDashboard() {
                   : "bg-gray-50 dark:bg-gray-900 text-gray-800 dark:text-gray-200 border-gray-300 dark:border-gray-600 hover:border-pink-400"
               }`}
             >
-              📅 {t("today")}
+              <Calendar size={15} />
+              <span>{t("today")}</span>
             </button>
 
             {/* Clear Filter button if date selected */}
@@ -328,8 +334,9 @@ export function SalonDashboard() {
           {/* Current Date Status badge */}
           <div className="flex items-center gap-2">
             {selectedDate ? (
-              <span className="text-xs sm:text-sm font-black bg-pink-100 dark:bg-pink-950 text-pink-900 dark:text-pink-200 px-3 py-1.5 rounded-xl border border-pink-300 dark:border-pink-700">
-                📅 {formatDDMMYY(selectedDate)} ({filteredActivities.length})
+              <span className="text-xs sm:text-sm font-black bg-pink-100 dark:bg-pink-950 text-pink-900 dark:text-pink-200 px-3 py-1.5 rounded-xl border border-pink-300 dark:border-pink-700 inline-flex items-center gap-1.5">
+                <Calendar size={14} className="text-pink-600 dark:text-pink-400" />
+                <span>{formatDDMMYY(selectedDate)} ({filteredActivities.length})</span>
               </span>
             ) : (
               <span className="text-xs sm:text-sm font-bold text-gray-600 dark:text-gray-400 bg-gray-100 dark:bg-gray-900 px-3 py-1.5 rounded-xl border border-gray-200 dark:border-gray-700">
@@ -341,8 +348,9 @@ export function SalonDashboard() {
 
         {paginatedActivities.length === 0 ? (
           <div className="card p-8 text-center border-2 border-gray-300 dark:border-gray-700 space-y-3">
-            <p className="text-gray-700 dark:text-gray-300 text-base font-bold">
-              📋 {selectedDate ? `${t("noData")} (${formatDDMMYY(selectedDate)})` : t("noData")}
+            <p className="text-gray-700 dark:text-gray-300 text-base font-bold flex items-center justify-center gap-2">
+              <ClipboardList size={20} className="text-gray-400" />
+              <span>{selectedDate ? `${t("noData")} (${formatDDMMYY(selectedDate)})` : t("noData")}</span>
             </p>
             {selectedDate && (
               <button
@@ -375,8 +383,8 @@ export function SalonDashboard() {
                     className="card flex items-center gap-3.5 sm:gap-4 p-4 border-2 border-gray-300 dark:border-gray-700 hover:border-pink-500 dark:hover:border-pink-400 focus:outline-none focus:ring-2 focus:ring-pink-500 transition-all cursor-pointer hover:shadow-md"
                   >
                     {/* Distinct Icon */}
-                    <div className="w-11 h-11 rounded-xl flex items-center justify-center shrink-0 text-xl border-2 bg-pink-100 text-pink-900 border-pink-300 dark:bg-pink-900/60 dark:text-pink-200 dark:border-pink-700">
-                      ✂️
+                    <div className="w-11 h-11 rounded-xl flex items-center justify-center shrink-0 border-2 bg-pink-100 text-pink-700 border-pink-300 dark:bg-pink-900/60 dark:text-pink-300 dark:border-pink-700">
+                      <Scissors size={20} />
                     </div>
 
                     {/* Info */}
@@ -390,8 +398,9 @@ export function SalonDashboard() {
                           <span className="font-semibold text-pink-700 dark:text-pink-300">{act.actionVerb}:</span>
                           <span className="font-black">{act.performer}</span>
                         </span>
-                        <span className="text-xs sm:text-sm px-2.5 py-0.5 rounded-lg font-black bg-pink-100 text-pink-900 dark:bg-pink-950 dark:text-pink-200 border border-pink-300 dark:border-pink-700">
-                          📅 {formatDDMMYY(act.date)}
+                        <span className="text-xs sm:text-sm px-2.5 py-0.5 rounded-lg font-black bg-pink-100 text-pink-900 dark:bg-pink-950 dark:text-pink-200 border border-pink-300 dark:border-pink-700 inline-flex items-center gap-1">
+                          <Calendar size={12} />
+                          <span>{formatDDMMYY(act.date)}</span>
                         </span>
                       </div>
                     </div>
@@ -427,8 +436,8 @@ export function SalonDashboard() {
                   className="card flex items-center gap-3.5 sm:gap-4 p-4 border-2 border-purple-300 dark:border-purple-800 hover:border-purple-500 dark:hover:border-purple-600 focus:outline-none focus:ring-2 focus:ring-purple-500 transition-all cursor-pointer hover:shadow-md bg-gradient-to-r from-purple-50/50 to-white dark:from-purple-950/20 dark:to-gray-800"
                 >
                   {/* Distinct Icon */}
-                  <div className="w-11 h-11 rounded-xl flex items-center justify-center shrink-0 text-xl border-2 bg-purple-100 text-purple-900 border-purple-300 dark:bg-purple-900/60 dark:text-purple-200 dark:border-purple-700">
-                    📦
+                  <div className="w-11 h-11 rounded-xl flex items-center justify-center shrink-0 border-2 bg-purple-100 text-purple-700 border-purple-300 dark:bg-purple-900/60 dark:text-purple-300 dark:border-purple-700">
+                    <Package size={20} />
                   </div>
 
                   {/* Info */}
@@ -442,8 +451,9 @@ export function SalonDashboard() {
                         <span className="font-semibold text-purple-700 dark:text-purple-300">{act.actionVerb}:</span>
                         <span className="font-black">{act.performer}</span>
                       </span>
-                      <span className="text-xs sm:text-sm px-2.5 py-0.5 rounded-lg font-black bg-purple-100 text-purple-900 dark:bg-purple-950 dark:text-purple-200 border border-purple-300 dark:border-purple-700">
-                        📅 {formatDDMMYY(act.date)}
+                      <span className="text-xs sm:text-sm px-2.5 py-0.5 rounded-lg font-black bg-purple-100 text-purple-900 dark:bg-purple-950 dark:text-purple-200 border border-purple-300 dark:border-purple-700 inline-flex items-center gap-1">
+                        <Calendar size={12} />
+                        <span>{formatDDMMYY(act.date)}</span>
                       </span>
                       {act.notes && (
                         <span className="text-xs text-purple-900 dark:text-purple-200 font-bold truncate max-w-[160px] bg-purple-50 dark:bg-purple-950/60 px-2 py-0.5 rounded-md border border-purple-200 dark:border-purple-800">

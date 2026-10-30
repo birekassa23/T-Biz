@@ -25,6 +25,7 @@ import {
   User,
   ChevronRight,
   BarChart2,
+  ClipboardList,
 } from 'lucide-react'
 import { useSalonHistory, useStock, useStockTransactions, parseStockActionInfo, type IncomeWithEmployee } from '../../hooks/useData'
 import { useAuthStore, useThemeStore } from '../../stores'
@@ -245,22 +246,24 @@ export function SalonHistoryPage() {
       {/* ── Report Section Filter Tabs ── */}
       <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar border-b border-gray-100 dark:border-gray-800">
         {[
-          { key: 'all', label: '📊 All Analytics' },
-          { key: 'income', label: '💰 Income Graph & History' },
-          { key: 'stock', label: '📦 Salon Stock Graph' },
+          { key: 'all', label: 'All Analytics', icon: BarChart2 },
+          { key: 'income', label: 'Income Graph & History', icon: Coins },
+          { key: 'stock', label: 'Salon Stock Graph', icon: Package },
         ].map((tab) => {
+          const Icon = tab.icon
           const active = activeTab === tab.key
           return (
             <button
               key={tab.key}
               onClick={() => setActiveTab(tab.key as any)}
-              className={`px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition-all border shrink-0 ${
+              className={`px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition-all border shrink-0 flex items-center gap-1.5 ${
                 active
                   ? 'bg-pink-600 text-white border-pink-600 shadow-xs'
                   : 'bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 border-gray-200 dark:border-gray-700'
               }`}
             >
-              {tab.label}
+              <Icon size={15} />
+              <span>{tab.label}</span>
             </button>
           )
         })}
@@ -481,8 +484,9 @@ export function SalonHistoryPage() {
 
           {salonStockTransactions.length === 0 ? (
             <div className="p-6 text-center rounded-2xl bg-gray-50 dark:bg-gray-900/40 border border-gray-100 dark:border-gray-800">
-              <p className="text-gray-500 dark:text-gray-400 text-xs sm:text-sm font-bold">
-                📋 No stock management activities recorded yet
+              <p className="text-gray-500 dark:text-gray-400 text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5">
+                <ClipboardList size={16} />
+                <span>No stock management activities recorded yet</span>
               </p>
             </div>
           ) : (
@@ -560,7 +564,7 @@ export function SalonHistoryPage() {
           </div>
 
           {filtered.length === 0 ? (
-            <EmptyState title={t('noIncomeYet')} icon="📋" />
+            <EmptyState title={t('noIncomeYet')} icon={<Coins size={32} className="text-pink-500" />} />
           ) : (
             <div className="space-y-6">
               {Array.from(grouped.entries()).map(([month, rows]) => {

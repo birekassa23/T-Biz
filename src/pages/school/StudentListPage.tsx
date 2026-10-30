@@ -12,6 +12,11 @@ import {
   UserX,
   X,
   GraduationCap,
+  Monitor,
+  Music,
+  Music2,
+  Radio,
+  type LucideIcon,
 } from 'lucide-react'
 import { useStudents, useOverdueStudents } from '../../hooks/useData'
 import { LoadingScreen, ErrorMsg, EmptyState } from '../../components/shared/Feedback'
@@ -23,25 +28,25 @@ const MUSIC_COURSES = ['keyboard', 'guitar', 'kirar']
 
 type StatusFilter = 'all' | 'active' | 'overdue' | 'inactive'
 
-const COURSE_CONFIG: Record<string, { label: string; icon: string; badgeColor: string }> = {
+const COURSE_CONFIG: Record<string, { label: string; icon: LucideIcon; badgeColor: string }> = {
   computer: {
     label: 'Computer',
-    icon: '🖥️',
+    icon: Monitor,
     badgeColor: 'bg-sky-100 text-sky-800 dark:bg-sky-950/70 dark:text-sky-300 border-sky-200 dark:border-sky-800',
   },
   keyboard: {
     label: 'Keyboard',
-    icon: '🎹',
+    icon: Music,
     badgeColor: 'bg-purple-100 text-purple-800 dark:bg-purple-950/70 dark:text-purple-300 border-purple-200 dark:border-purple-800',
   },
   guitar: {
     label: 'Guitar',
-    icon: '🎸',
+    icon: Music2,
     badgeColor: 'bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300 border-amber-200 dark:border-amber-800',
   },
   kirar: {
     label: 'Kirar',
-    icon: '🪕',
+    icon: Radio,
     badgeColor: 'bg-rose-100 text-rose-800 dark:bg-rose-950/70 dark:text-rose-300 border-rose-200 dark:border-rose-800',
   },
 }
@@ -253,57 +258,62 @@ export function StudentListPage() {
         <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto pb-1 scrollbar-none">
           <button
             onClick={() => setCourseFilter('all')}
-            className={`min-h-[40px] px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-bold transition-all shrink-0 border ${
+            className={`min-h-[40px] px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-bold transition-all shrink-0 border flex items-center gap-1.5 ${
               courseFilter === 'all'
                 ? 'bg-blue-600 text-white border-blue-600 shadow-xs'
                 : 'bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 border-gray-200 dark:border-gray-700 hover:border-gray-400'
             }`}
           >
-            🎓 {t('all')} Courses
+            <GraduationCap size={14} className="shrink-0" />
+            <span>{t('all')} Courses</span>
           </button>
 
           <button
             onClick={() => setCourseFilter('computer')}
-            className={`min-h-[40px] px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-bold transition-all shrink-0 border ${
+            className={`min-h-[40px] px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-bold transition-all shrink-0 border flex items-center gap-1.5 ${
               courseFilter === 'computer'
                 ? 'bg-blue-600 text-white border-blue-600 shadow-xs'
                 : 'bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 border-gray-200 dark:border-gray-700 hover:border-gray-400'
             }`}
           >
-            🖥️ Computer
+            <Monitor size={14} className="shrink-0" />
+            <span>Computer</span>
           </button>
 
           <button
             onClick={() => setCourseFilter('keyboard')}
-            className={`min-h-[40px] px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-bold transition-all shrink-0 border ${
+            className={`min-h-[40px] px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-bold transition-all shrink-0 border flex items-center gap-1.5 ${
               courseFilter === 'keyboard'
                 ? 'bg-blue-600 text-white border-blue-600 shadow-xs'
                 : 'bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 border-gray-200 dark:border-gray-700 hover:border-gray-400'
             }`}
           >
-            🎹 Keyboard
+            <Music size={14} className="shrink-0" />
+            <span>Keyboard</span>
           </button>
 
           <button
             onClick={() => setCourseFilter('guitar')}
-            className={`min-h-[40px] px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-bold transition-all shrink-0 border ${
+            className={`min-h-[40px] px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-bold transition-all shrink-0 border flex items-center gap-1.5 ${
               courseFilter === 'guitar'
                 ? 'bg-blue-600 text-white border-blue-600 shadow-xs'
                 : 'bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 border-gray-200 dark:border-gray-700 hover:border-gray-400'
             }`}
           >
-            🎸 Guitar
+            <Music2 size={14} className="shrink-0" />
+            <span>Guitar</span>
           </button>
 
           <button
             onClick={() => setCourseFilter('kirar')}
-            className={`min-h-[40px] px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-bold transition-all shrink-0 border ${
+            className={`min-h-[40px] px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-bold transition-all shrink-0 border flex items-center gap-1.5 ${
               courseFilter === 'kirar'
                 ? 'bg-blue-600 text-white border-blue-600 shadow-xs'
                 : 'bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 border-gray-200 dark:border-gray-700 hover:border-gray-400'
             }`}
           >
-            🪕 Kirar
+            <Radio size={14} className="shrink-0" />
+            <span>Kirar</span>
           </button>
         </div>
       )}
@@ -338,12 +348,14 @@ export function StudentListPage() {
         students.length === 0 ? (
           <EmptyState
             title={t('noData')}
-            icon="🎓"
+            icon={<GraduationCap size={32} className="text-blue-500" />}
             subtitle='Tap "+ Register Student" to add the first student.'
           />
         ) : (
           <div className="text-center py-12 card border-2 border-dashed border-gray-200 dark:border-gray-800 rounded-3xl">
-            <p className="text-3xl mb-2">🔍</p>
+            <div className="w-12 h-12 rounded-2xl bg-gray-100 dark:bg-gray-800 flex items-center justify-center mx-auto mb-3 text-gray-400">
+              <Search size={22} />
+            </div>
             <p className="text-gray-800 dark:text-gray-200 font-bold text-base">
               No students match your filter
             </p>
@@ -368,7 +380,7 @@ export function StudentListPage() {
             const overdue = isStudentOverdue(s)
             const courseCfg = COURSE_CONFIG[s.course] ?? {
               label: s.course,
-              icon: '🎓',
+              icon: GraduationCap,
               badgeColor: 'bg-blue-100 text-blue-800 dark:bg-blue-950/70 dark:text-blue-300 border-blue-200',
             }
 
@@ -424,9 +436,9 @@ export function StudentListPage() {
                     {/* Course Badge */}
                     <div className="flex items-center gap-1.5 flex-wrap">
                       <span
-                        className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold border ${courseCfg.badgeColor}`}
+                        className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold border ${courseCfg.badgeColor}`}
                       >
-                        <span>{courseCfg.icon}</span>
+                        <courseCfg.icon size={12} className="shrink-0" />
                         <span>{courseCfg.label}</span>
                       </span>
                     </div>
