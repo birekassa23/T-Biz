@@ -7,6 +7,7 @@ import { useForm, useWatch } from 'react-hook-form'
 import { useAddStudent } from '../../hooks/useData'
 import { Spinner } from '../../components/shared/Feedback'
 import { BackButton } from '../../components/shared/BackButton'
+import { getLocalTodayStr } from '../../lib/date'
 
 // Course category → actual stored value mapping
 type CourseCategory = 'computer' | 'music'
@@ -62,7 +63,7 @@ export function RegisterStudentPage() {
     defaultValues: {
       monthly_fee:     DEFAULT_FEES[resolvedCourse],
       duration_months: 1,
-      enrolled_date:   new Date().toISOString().split('T')[0],
+      enrolled_date:   getLocalTodayStr(),
     },
   })
 

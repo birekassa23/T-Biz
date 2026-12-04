@@ -258,6 +258,15 @@ export function useDeleteStock() {
 }
 
 // ─── STOCK RESTOCKING ─────────────────────────────────────
+function isMissingRpcError(err: unknown): boolean {
+  const e = err as { code?: string; message?: string } | null
+  return (
+    e?.code === 'PGRST202' ||
+    e?.code === '42883' ||
+    !!e?.message?.includes('Could not find the function')
+  )
+}
+
 export function useRestockItem() {
   const qc = useQueryClient()
   return useMutation({
@@ -270,38 +279,48 @@ export function useRestockItem() {
       quantityToAdd: number
       notes?: string
     }) => {
-      // Fetch current quantity, name, and unit
+      const profile = useAuthStore.getState().profile
+      const canManage =
+        profile?.role === 'owner' ||
+        (profile?.role === 'salon_employee' && !!profile?.can_manage_stock)
+      const userId = profile?.id
+      const performerName = profile?.full_name || 'Staff'
+      const actNote = `Restocked by ${performerName}${notes?.trim() ? ` · ${notes.trim()}` : ''}`
+
+      // Fetch item metadata for local activity display
       const { data: current, error: fetchErr } = await supabase
         .from('stock_items')
         .select('id, quantity, name, unit')
         .eq('id', itemId)
         .single()
       if (fetchErr) throw fetchErr
-
       const typedCurrent = current as StockItem
 
-      // Update quantity
-      const { error: updateErr } = await supabase
-        .from('stock_items')
-        .update({
-          quantity: typedCurrent.quantity + quantityToAdd,
-          updated_at: new Date().toISOString(),
-        })
-        .eq('id', itemId)
-      if (updateErr) throw updateErr
+      // Prefer atomic server-side RPC (updates stock + writes audit log in one transaction)
+      let usedRpc = false
+      const { error: rpcErr } = await supabase.rpc('adjust_stock_quantity', {
+        p_item_id: itemId,
+        p_delta: quantityToAdd,
+        p_notes: actNote,
+      })
 
-      // Log restock in stock_transactions & local activity store
-      const profile = useAuthStore.getState().profile
-      const canManage =
-        profile?.role === 'owner' ||
-        (profile?.role === 'salon_employee' && !!profile?.can_manage_stock)
+      if (!rpcErr) {
+        usedRpc = true
+      } else if (!isMissingRpcError(rpcErr)) {
+        throw rpcErr
+      } else {
+        // Fallback for pre-v2.3 databases without RPC
+        const { error: updateErr } = await supabase
+          .from('stock_items')
+          .update({
+            quantity: Math.max(0, typedCurrent.quantity + quantityToAdd),
+            updated_at: new Date().toISOString(),
+          })
+          .eq('id', itemId)
+        if (updateErr) throw updateErr
+      }
 
       if (canManage) {
-        const userId = profile?.id
-        const performerName = profile?.full_name || 'Staff'
-        const actNote = `Restocked by ${performerName}${notes?.trim() ? ` · ${notes.trim()}` : ''}`
-
-        // 1. Immediately record in local activity store for guaranteed immediate display
         saveLocalStockActivity(userId, {
           id: `local-stock-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
           stock_item_id: itemId,
@@ -318,19 +337,20 @@ export function useRestockItem() {
           },
         })
 
-        // 2. Insert into Supabase stock_transactions for cross-device visibility
-        try {
-          const { error: txErr } = await supabase.from('stock_transactions').insert({
-            stock_item_id: itemId,
-            quantity_added: quantityToAdd,
-            notes: actNote,
-            created_by: userId ?? null,
-          })
-          if (txErr) {
-            console.warn('Could not record stock transaction in Supabase:', txErr.message)
+        if (!usedRpc) {
+          try {
+            const { error: txErr } = await supabase.from('stock_transactions').insert({
+              stock_item_id: itemId,
+              quantity_added: quantityToAdd,
+              notes: actNote,
+              created_by: userId ?? null,
+            })
+            if (txErr) {
+              console.warn('Could not record stock transaction in Supabase:', txErr.message)
+            }
+          } catch (txErr) {
+            console.warn('Could not record stock transaction audit log in Supabase:', txErr)
           }
-        } catch (txErr) {
-          console.warn('Could not record stock transaction audit log in Supabase:', txErr)
         }
       }
     },
@@ -484,7 +504,26 @@ export function useRecordIncomeWithMaterials() {
       income: { employee_id: string; date: string; amount: number; notes: string | null }
       materials: UsedMaterialInput[]
     }) => {
-      // 1. Insert daily income
+      // 1. Prefer atomic server-side RPC (inserts income, stock_usage & deducts stock in one transaction)
+      const { data: rpcData, error: rpcErr } = await supabase.rpc(
+        'record_income_with_materials',
+        {
+          p_employee_id: income.employee_id,
+          p_date: income.date,
+          p_amount: income.amount,
+          p_notes: income.notes,
+          p_materials: materials,
+        }
+      )
+
+      if (!rpcErr) {
+        return rpcData
+      }
+      if (!isMissingRpcError(rpcErr)) {
+        throw rpcErr
+      }
+
+      // 2. Fallback for pre-v2.3 databases without RPC
       const { data: incomeData, error: incomeErr } = await supabase
         .from('daily_income')
         .insert(income)
@@ -494,16 +533,18 @@ export function useRecordIncomeWithMaterials() {
 
       if (materials.length === 0) return incomeData
 
-      // 2. Insert stock_usage rows
       const usageRows = materials.map((m) => ({
         daily_income_id: incomeData.id,
         stock_item_id: m.stock_item_id,
         quantity_used: m.quantity_used,
       }))
       const { error: usageErr } = await supabase.from('stock_usage').insert(usageRows)
-      if (usageErr) throw usageErr
+      if (usageErr) {
+        // Best-effort rollback of orphaned income row if usage insert fails
+        await supabase.from('daily_income').delete().eq('id', incomeData.id)
+        throw usageErr
+      }
 
-      // 3. Deduct each material from stock_items quantity
       for (const m of materials) {
         const { data: item } = await supabase
           .from('stock_items')
@@ -512,10 +553,13 @@ export function useRecordIncomeWithMaterials() {
           .single()
         if (item) {
           const newQty = Math.max(0, item.quantity - m.quantity_used)
-          await supabase
+          const { error: updErr } = await supabase
             .from('stock_items')
             .update({ quantity: newQty, updated_at: new Date().toISOString() })
             .eq('id', m.stock_item_id)
+          if (updErr) {
+            console.warn('Could not deduct stock item:', updErr.message)
+          }
         }
       }
       return incomeData

@@ -2,6 +2,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '../lib/supabase'
 import { useAuthStore } from '../stores'
 import { saveLocalStockActivity } from './useStockData'
+import { generateUUID } from '../lib/uuid'
 import type { SchoolStockCategory, SchoolStockItem } from '../types'
 
 // ─── SCHOOL STOCK ─────────────────────────────────────────
@@ -202,67 +203,47 @@ export function useAddSchoolStock() {
       const profile = useAuthStore.getState().profile
       const userId = profile?.id
       const performerName = profile?.full_name || 'Staff'
-      let insertedId = crypto.randomUUID()
-      let serverSucceeded = false
+      const insertedId = generateUUID()
 
-      const canAttemptServer =
-        profile?.role === 'owner' ||
-        !!profile?.can_manage_stock ||
-        serverAllowsSchoolStockRLS !== false
+      const { data: inserted, error } = await supabase
+        .from('stock_items')
+        .insert({
+          id: insertedId,
+          name: fullName,
+          quantity,
+          unit,
+          low_stock_threshold,
+        })
+        .select()
+        .single()
 
-      if (canAttemptServer) {
-        try {
-          const { data: inserted, error } = await supabase
-            .from('stock_items')
-            .insert({
-              id: insertedId,
-              name: fullName,
-              quantity,
-              unit,
-              low_stock_threshold,
-            })
-            .select()
-            .single()
-
-          if (error) {
-            if (error.code === '42501' || error.message?.includes('row-level security') || error.message?.includes('violates')) {
-              setServerAllowsSchoolStockRLS(false)
-            } else {
-              throw error
-            }
-          } else if (inserted) {
-            insertedId = inserted.id
-            serverSucceeded = true
-            setServerAllowsSchoolStockRLS(true)
-          }
-        } catch (err: any) {
-          if (err?.code === '42501' || err?.message?.includes('row-level security') || err?.message?.includes('violates')) {
-            setServerAllowsSchoolStockRLS(false)
-          } else {
-            throw err
-          }
+      if (error) {
+        if (error.code === '42501' || error.message?.includes('row-level security')) {
+          setServerAllowsSchoolStockRLS(false)
         }
+        throw error
       }
 
-      // Always save locally so the item is immediately available across school stock views
+      setServerAllowsSchoolStockRLS(true)
+      const finalId = inserted?.id ?? insertedId
+
       saveLocalSchoolStockItem({
-        id: insertedId,
+        id: finalId,
         name: fullName,
         displayName: displayName.trim(),
         category,
         quantity,
         unit,
         low_stock_threshold,
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
+        created_at: inserted?.created_at ?? new Date().toISOString(),
+        updated_at: inserted?.updated_at ?? new Date().toISOString(),
       })
 
-      // Record activity log
       if (quantity >= 0) {
         const actNote = `Added by ${performerName}: ${displayName.trim()}`
         saveLocalStockActivity(userId, {
           id: `local-stock-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-          stock_item_id: insertedId,
+          stock_item_id: finalId,
           quantity_added: quantity,
           notes: actNote,
           created_by: userId ?? null,
@@ -276,21 +257,19 @@ export function useAddSchoolStock() {
           },
         })
 
-        if (serverSucceeded) {
-          try {
-            await supabase.from('stock_transactions').insert({
-              stock_item_id: insertedId,
-              quantity_added: quantity,
-              notes: actNote,
-              created_by: userId ?? null,
-            })
-          } catch {
-            // Ignore
-          }
+        try {
+          await supabase.from('stock_transactions').insert({
+            stock_item_id: finalId,
+            quantity_added: quantity,
+            notes: actNote,
+            created_by: userId ?? null,
+          })
+        } catch {
+          // Non-fatal audit log failure
         }
       }
 
-      return { id: insertedId }
+      return { id: finalId }
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['stock'] })
@@ -319,39 +298,27 @@ export function useUpdateSchoolStock() {
       low_stock_threshold: number
     }) => {
       const fullName = `[School:${category}] ${displayName.trim()}`
-      let serverSucceeded = false
-
       const profile = useAuthStore.getState().profile
-      const canAttemptServer =
-        profile?.role === 'owner' ||
-        !!profile?.can_manage_stock ||
-        serverAllowsSchoolStockRLS !== false
 
-      if (canAttemptServer) {
-        try {
-          const { error } = await supabase
-            .from('stock_items')
-            .update({
-              name: fullName,
-              quantity,
-              unit,
-              low_stock_threshold,
-              updated_at: new Date().toISOString(),
-            })
-            .eq('id', id)
-          if (!error) {
-            serverSucceeded = true
-            setServerAllowsSchoolStockRLS(true)
-          } else if (error.code === '42501' || error.message?.includes('row-level security')) {
-            setServerAllowsSchoolStockRLS(false)
-          }
-        } catch (err: any) {
-          if (err?.code === '42501' || err?.message?.includes('row-level security')) {
-            setServerAllowsSchoolStockRLS(false)
-          }
+      const { error } = await supabase
+        .from('stock_items')
+        .update({
+          name: fullName,
+          quantity,
+          unit,
+          low_stock_threshold,
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', id)
+
+      if (error) {
+        if (error.code === '42501' || error.message?.includes('row-level security')) {
+          setServerAllowsSchoolStockRLS(false)
         }
+        throw error
       }
 
+      setServerAllowsSchoolStockRLS(true)
       updateLocalSchoolStockItem(id, {
         name: fullName,
         displayName: displayName.trim(),
@@ -381,17 +348,15 @@ export function useUpdateSchoolStock() {
         },
       })
 
-      if (serverSucceeded) {
-        try {
-          await supabase.from('stock_transactions').insert({
-            stock_item_id: id,
-            quantity_added: 0,
-            notes: actNote,
-            created_by: userId ?? null,
-          })
-        } catch {
-          // Ignore
-        }
+      try {
+        await supabase.from('stock_transactions').insert({
+          stock_item_id: id,
+          quantity_added: 0,
+          notes: actNote,
+          created_by: userId ?? null,
+        })
+      } catch {
+        // Non-fatal audit log failure
       }
     },
     onSuccess: () => {
@@ -406,26 +371,14 @@ export function useDeleteSchoolStock() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: async (id: string) => {
-      const profile = useAuthStore.getState().profile
-      const canAttemptServer =
-        profile?.role === 'owner' ||
-        !!profile?.can_manage_stock ||
-        serverAllowsSchoolStockRLS !== false
-
-      if (canAttemptServer) {
-        try {
-          const { error } = await supabase.from('stock_items').delete().eq('id', id)
-          if (!error) {
-            setServerAllowsSchoolStockRLS(true)
-          } else if (error.code === '42501' || error.message?.includes('row-level security')) {
-            setServerAllowsSchoolStockRLS(false)
-          }
-        } catch (err: any) {
-          if (err?.code === '42501' || err?.message?.includes('row-level security')) {
-            setServerAllowsSchoolStockRLS(false)
-          }
+      const { error } = await supabase.from('stock_items').delete().eq('id', id)
+      if (error) {
+        if (error.code === '42501' || error.message?.includes('row-level security')) {
+          setServerAllowsSchoolStockRLS(false)
         }
+        throw error
       }
+      setServerAllowsSchoolStockRLS(true)
       deleteLocalSchoolStockItem(id)
     },
     onSuccess: () => {
@@ -451,56 +404,63 @@ export function useAdjustSchoolStock() {
       let itemName = localItem ? localItem.name : ''
       let itemUnit = localItem ? localItem.unit : 'pcs'
 
-      try {
-        const { data: current, error: fetchErr } = await supabase
-          .from('stock_items')
-          .select('id, name, unit, quantity')
-          .eq('id', itemId)
-          .single()
-        if (!fetchErr && current) {
-          currentQty = current.quantity
-          itemName = current.name
-          itemUnit = current.unit
-        }
-      } catch {}
-
-      const newQty = Math.max(0, currentQty + changeAmount)
-      const profile = useAuthStore.getState().profile
-      let serverSucceeded = false
-
-      const canAttemptServer =
-        profile?.role === 'owner' ||
-        !!profile?.can_manage_stock ||
-        serverAllowsSchoolStockRLS !== false
-
-      if (canAttemptServer) {
-        try {
-          const { error } = await supabase
-            .from('stock_items')
-            .update({
-              quantity: newQty,
-              updated_at: new Date().toISOString(),
-            })
-            .eq('id', itemId)
-          if (!error) {
-            serverSucceeded = true
-            setServerAllowsSchoolStockRLS(true)
-          } else if (error.code === '42501' || error.message?.includes('row-level security')) {
-            setServerAllowsSchoolStockRLS(false)
-          }
-        } catch (err: any) {
-          if (err?.code === '42501' || err?.message?.includes('row-level security')) {
-            setServerAllowsSchoolStockRLS(false)
-          }
-        }
+      const { data: current, error: fetchErr } = await supabase
+        .from('stock_items')
+        .select('id, name, unit, quantity')
+        .eq('id', itemId)
+        .single()
+      if (!fetchErr && current) {
+        currentQty = current.quantity
+        itemName = current.name
+        itemUnit = current.unit
       }
 
-      updateLocalSchoolStockItem(itemId, { quantity: newQty })
-
+      const profile = useAuthStore.getState().profile
       const userId = profile?.id
       const performerName = profile?.full_name || 'Staff'
       const actionVerb = changeAmount > 0 ? 'Restocked by' : 'Updated by'
       const actNote = `${actionVerb} ${performerName}${reason ? `: ${reason}` : ''}`
+
+      let newQty = Math.max(0, currentQty + changeAmount)
+      let usedRpc = false
+
+      const { data: rpcNewQty, error: rpcErr } = await supabase.rpc('adjust_stock_quantity', {
+        p_item_id: itemId,
+        p_delta: changeAmount,
+        p_notes: actNote,
+      })
+
+      if (!rpcErr) {
+        usedRpc = true
+        if (typeof rpcNewQty === 'number') newQty = rpcNewQty
+        setServerAllowsSchoolStockRLS(true)
+      } else if (
+        rpcErr.code === 'PGRST202' ||
+        rpcErr.code === '42883' ||
+        rpcErr.message?.includes('Could not find the function')
+      ) {
+        const { error } = await supabase
+          .from('stock_items')
+          .update({
+            quantity: newQty,
+            updated_at: new Date().toISOString(),
+          })
+          .eq('id', itemId)
+        if (error) {
+          if (error.code === '42501' || error.message?.includes('row-level security')) {
+            setServerAllowsSchoolStockRLS(false)
+          }
+          throw error
+        }
+        setServerAllowsSchoolStockRLS(true)
+      } else {
+        if (rpcErr.code === '42501' || rpcErr.message?.includes('row-level security')) {
+          setServerAllowsSchoolStockRLS(false)
+        }
+        throw rpcErr
+      }
+
+      updateLocalSchoolStockItem(itemId, { quantity: newQty })
 
       saveLocalStockActivity(userId, {
         id: `local-stock-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
@@ -518,7 +478,7 @@ export function useAdjustSchoolStock() {
         },
       })
 
-      if (serverSucceeded) {
+      if (!usedRpc) {
         try {
           await supabase.from('stock_transactions').insert({
             stock_item_id: itemId,
@@ -526,7 +486,9 @@ export function useAdjustSchoolStock() {
             notes: actNote,
             created_by: userId ?? null,
           })
-        } catch {}
+        } catch {
+          // Non-fatal audit log failure
+        }
       }
     },
     onSuccess: () => {

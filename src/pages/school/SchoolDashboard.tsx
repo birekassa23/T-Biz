@@ -33,6 +33,8 @@ import {
 } from "../../hooks/useData";
 import { useAuthStore } from "../../stores";
 import { LoadingScreen } from "../../components/shared/Feedback";
+import { getLocalTodayStr, formatDDMMYYYY } from "../../lib/date";
+import { studentDetailPath } from "../../lib/routes";
 
 function renderCourseIcon(course?: string) {
   if (course === 'computer') return <Monitor size={14} className="text-blue-600 dark:text-blue-400 shrink-0" />;
@@ -43,13 +45,7 @@ function renderCourseIcon(course?: string) {
 }
 
 function formatDDMMYY(dateStr: string): string {
-  if (!dateStr) return "";
-  const parts = dateStr.split("T")[0].split("-");
-  if (parts.length === 3) {
-    const [y, m, d] = parts;
-    return `${d}/${m}/${y}`;
-  }
-  return dateStr;
+  return formatDDMMYYYY(dateStr);
 }
 
 type UnifiedSchoolActivity = {
@@ -116,9 +112,9 @@ export function SchoolDashboard() {
           title: p.students?.full_name || "Student Payment",
           subtitle: `Fee for ${p.month_paid_for}`,
           amount: p.amount,
-          actionVerb: "Recorded by",
+          actionVerb: t("recordedBy"),
           performer: performer || employeeName,
-          link: `/school/computer/students/${p.student_id}`,
+          link: studentDetailPath(p.student_id, p.students?.course),
           course: p.students?.course || "computer",
         });
       }
@@ -144,16 +140,16 @@ export function SchoolDashboard() {
           list.push({
             type: act.type === "register" ? "student_register" : "student_update",
             id: `act_${key}`,
-            date: act.date ? act.date.split("T")[0] : new Date().toISOString().split("T")[0],
+            date: act.date ? act.date.split("T")[0] : getLocalTodayStr(),
             timestamp: new Date(act.date).getTime(),
             title: studentName,
             subtitle:
               act.type === "register"
                 ? `Enrolled in ${course.toUpperCase()}`
                 : `Updated student info (${course.toUpperCase()})`,
-            actionVerb: act.type === "register" ? "Registered by" : "Updated by",
+            actionVerb: act.type === "register" ? t("registeredBy") : t("updatedBy"),
             performer: act.name || employeeName,
-            link: `/school/computer/students/${act.studentId}`,
+            link: studentDetailPath(act.studentId, course),
             course,
           });
         }
@@ -178,9 +174,9 @@ export function SchoolDashboard() {
             timestamp: new Date(dateStr).getTime(),
             title: s.full_name,
             subtitle: `Enrolled in ${s.course.toUpperCase()}`,
-            actionVerb: "Registered by",
+            actionVerb: t("registeredBy"),
             performer: meta.registered_by,
-            link: `/school/computer/students/${s.id}`,
+            link: studentDetailPath(s.id, s.course),
             course: s.course,
           });
         }
@@ -195,9 +191,9 @@ export function SchoolDashboard() {
           timestamp: new Date(s.created_at || s.enrolled_date).getTime(),
           title: s.full_name,
           subtitle: `Enrolled in ${s.course.toUpperCase()}`,
-          actionVerb: "Registered by",
+          actionVerb: t("registeredBy"),
           performer: employeeName,
-          link: `/school/computer/students/${s.id}`,
+          link: studentDetailPath(s.id, s.course),
           course: s.course,
         });
       }
@@ -212,13 +208,13 @@ export function SchoolDashboard() {
           list.push({
             type: "student_update",
             id: `act_${key}`,
-            date: dateStr ? dateStr.split("T")[0] : new Date().toISOString().split("T")[0],
+            date: dateStr ? dateStr.split("T")[0] : getLocalTodayStr(),
             timestamp: new Date(dateStr).getTime(),
             title: s.full_name,
             subtitle: `Updated student info (${s.course.toUpperCase()})`,
-            actionVerb: "Updated by",
+            actionVerb: t("updatedBy"),
             performer: meta.updated_by,
-            link: `/school/computer/students/${s.id}`,
+            link: studentDetailPath(s.id, s.course),
             course: s.course,
           });
         }
@@ -227,7 +223,7 @@ export function SchoolDashboard() {
 
     // 3. School Stock Management Activities
     for (const act of stockActivities) {
-      const actDate = act.created_at ? act.created_at.split("T")[0] : new Date().toISOString().split("T")[0];
+      const actDate = act.created_at ? act.created_at.split("T")[0] : getLocalTodayStr();
       const stockItemObj = Array.isArray(act.stock_items) ? act.stock_items[0] : act.stock_items;
       const rawName = stockItemObj?.name || act.itemName || "School Supply";
       const cleanName = rawName.replace(/^\[School:[a-z]+\]\s*/i, "").replace(/^\[School\]\s*/i, "");

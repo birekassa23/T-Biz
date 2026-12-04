@@ -21,6 +21,7 @@ import { KirarIcon } from '../../components/icons/CourseIcons'
 import { useStudents, useOverdueStudents } from '../../hooks/useData'
 import { LoadingScreen, ErrorMsg, EmptyState } from '../../components/shared/Feedback'
 import { BackButton } from '../../components/shared/BackButton'
+import { studentDetailPath } from '../../lib/routes'
 import type { Student } from '../../types'
 
 const ALL_COURSES = ['computer', 'keyboard', 'guitar', 'kirar']
@@ -80,12 +81,7 @@ export function StudentListPage() {
 
   const overdueSet = new Set(overdueList.map((s) => s.id))
 
-  const isStudentOverdue = (s: Student) => {
-    if (overdueSet.has(s.id)) return true
-    if (!s.is_active) return false
-    const lastDate = new Date(s.enrolled_date)
-    return (new Date().getTime() - lastDate.getTime()) / (1000 * 60 * 60 * 24) > 30
-  }
+  const isStudentOverdue = (s: Student) => s.is_active && overdueSet.has(s.id)
 
   const activeCount = students.filter((s) => s.is_active).length
   const overdueCount = students.filter((s) => isStudentOverdue(s)).length
@@ -183,7 +179,7 @@ export function StudentListPage() {
         >
           <div className="min-w-0">
             <p className="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">
-              Total
+              {t('total')}
             </p>
             <p className="text-lg sm:text-xl font-black leading-tight mt-0.5">
               {students.length}
@@ -203,7 +199,7 @@ export function StudentListPage() {
         >
           <div className="min-w-0">
             <p className="text-xs font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
-              Active
+              {t('active')}
             </p>
             <p className="text-lg sm:text-xl font-black leading-tight mt-0.5">
               {activeCount}
@@ -223,7 +219,7 @@ export function StudentListPage() {
         >
           <div className="min-w-0">
             <p className="text-xs font-bold uppercase tracking-wider text-rose-600 dark:text-rose-400">
-              Overdue
+              {t('overdue')}
             </p>
             <p className="text-lg sm:text-xl font-black leading-tight mt-0.5">
               {overdueCount}
@@ -243,7 +239,7 @@ export function StudentListPage() {
         >
           <div className="min-w-0">
             <p className="text-xs font-bold uppercase tracking-wider text-gray-400">
-              Inactive
+              {t('inactive')}
             </p>
             <p className="text-lg sm:text-xl font-black leading-tight mt-0.5">
               {inactiveCount}
@@ -394,7 +390,7 @@ export function StudentListPage() {
             return (
               <Link
                 key={s.id}
-                to={`/school/${s.course}/students/${s.id}`}
+                to={studentDetailPath(s.id, s.course)}
                 className={`card flex items-center justify-between gap-3.5 p-4 sm:p-5 border-2 transition-all rounded-2xl group relative overflow-hidden shadow-xs hover:shadow-lg ${
                   overdue
                     ? 'border-rose-300 dark:border-rose-900/60 bg-gradient-to-br from-white to-rose-50/20 dark:from-gray-800 dark:to-rose-950/15 hover:border-rose-500'

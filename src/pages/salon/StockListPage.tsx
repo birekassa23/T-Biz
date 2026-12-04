@@ -61,6 +61,7 @@ export function StockListPage() {
 
   // Delete confirmation state
   const [deleteTarget, setDeleteTarget] = useState<{ id: string; name: string } | null>(null)
+  const [actionError, setActionError] = useState('')
 
   const { data: items = [], isLoading, error, refetch } = useStock()
   const deleteStock = useDeleteStock()
@@ -68,8 +69,11 @@ export function StockListPage() {
 
   const handleConfirmDelete = async () => {
     if (!deleteTarget) return
+    setActionError('')
     try {
       await deleteStock.mutateAsync(deleteTarget.id)
+    } catch (err: unknown) {
+      setActionError(err instanceof Error ? err.message : t('errorOccurred'))
     } finally {
       setDeleteTarget(null)
     }
@@ -77,6 +81,7 @@ export function StockListPage() {
 
   const handleSaveRestock = async (quantityToAdd: number, notes?: string) => {
     if (!restockItem) return
+    setActionError('')
     try {
       await restockMutation.mutateAsync({
         itemId: restockItem.id,
@@ -84,7 +89,7 @@ export function StockListPage() {
         notes,
       })
     } catch (err: unknown) {
-      console.warn('Restock update notice:', err)
+      setActionError(err instanceof Error ? err.message : t('errorOccurred'))
     } finally {
       setRestockItem(null)
     }
@@ -145,6 +150,16 @@ export function StockListPage() {
           </Link>
         )}
       </div>
+
+      {/* ── Action Error Banner ── */}
+      {actionError && (
+        <div role="alert" aria-live="assertive" className="bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 rounded-2xl px-4 py-3 flex items-center justify-between gap-2 text-xs sm:text-sm text-red-700 dark:text-red-300 font-semibold">
+          <span>{actionError}</span>
+          <button type="button" onClick={() => setActionError('')} aria-label="Dismiss error" className="p-1 rounded-lg hover:bg-red-100 dark:hover:bg-red-900/40">
+            <X size={16} />
+          </button>
+        </div>
+      )}
 
       {/* ── Employee Access Banner ── */}
       {isPermittedEmployee && (

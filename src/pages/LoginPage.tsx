@@ -79,10 +79,6 @@ export function LoginPage() {
         }
       }
 
-      const localSchool = localStorage.getItem(`tbiz_school_access_${profile.id}`)
-      if (localSchool !== null) {
-        profile.can_manage_school = localSchool === 'true'
-      }
       setProfile(profile)
       navigate(profile.role === 'owner' ? '/dashboard' : '/employee-home', { replace: true })
     } catch (e: any) {
@@ -194,7 +190,7 @@ export function LoginPage() {
           </button>
         </form>
 
-        <p className="text-center text-gray-400 dark:text-gray-500 text-xs sm:text-sm mt-5 sm:mt-6 font-medium">© 2025 T-Biz · All rights reserved.</p>
+        <p className="text-center text-gray-400 dark:text-gray-500 text-xs sm:text-sm mt-5 sm:mt-6 font-medium">© {new Date().getFullYear()} T-Biz · All rights reserved.</p>
       </div>
     </div>
   )

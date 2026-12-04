@@ -90,6 +90,7 @@ export function SchoolStockListPage() {
 
   // Delete confirmation state
   const [deleteTarget, setDeleteTarget] = useState<{ id: string; name: string } | null>(null)
+  const [actionError, setActionError] = useState('')
 
   const handleDelete = async (id: string, name: string) => {
     setDeleteTarget({ id, name })
@@ -97,8 +98,11 @@ export function SchoolStockListPage() {
 
   const handleConfirmDelete = async () => {
     if (!deleteTarget) return
+    setActionError('')
     try {
       await deleteStock.mutateAsync(deleteTarget.id)
+    } catch (err: unknown) {
+      setActionError(err instanceof Error ? err.message : t('errorOccurred'))
     } finally {
       setDeleteTarget(null)
     }
@@ -111,12 +115,18 @@ export function SchoolStockListPage() {
 
   const handleSaveAdjust = async (changeAmount: number, reason: string) => {
     if (!adjustModalItem) return
-    await adjustStock.mutateAsync({
-      itemId: adjustModalItem.id,
-      changeAmount,
-      reason,
-    })
-    setAdjustModalItem(null)
+    setActionError('')
+    try {
+      await adjustStock.mutateAsync({
+        itemId: adjustModalItem.id,
+        changeAmount,
+        reason,
+      })
+    } catch (err: unknown) {
+      setActionError(err instanceof Error ? err.message : t('errorOccurred'))
+    } finally {
+      setAdjustModalItem(null)
+    }
   }
 
   if (isLoading) return <LoadingScreen />
@@ -201,6 +211,16 @@ export function SchoolStockListPage() {
           </Link>
         )}
       </div>
+
+      {/* ── Action Error Banner ── */}
+      {actionError && (
+        <div role="alert" aria-live="assertive" className="bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 rounded-2xl px-4 py-3 flex items-center justify-between gap-2 text-xs sm:text-sm text-red-700 dark:text-red-300 font-semibold">
+          <span>{actionError}</span>
+          <button type="button" onClick={() => setActionError('')} aria-label="Dismiss error" className="p-1 rounded-lg hover:bg-red-100 dark:hover:bg-red-900/40">
+            <X size={16} />
+          </button>
+        </div>
+      )}
 
       {/* ── KPI Overview Cards ── */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3.5">

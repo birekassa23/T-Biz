@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '../lib/supabase'
+import { getLocalTodayStr, getLocalYearMonth } from '../lib/date'
 import type { Employee, DailyIncome } from '../types'
 
 // ─── SALON HISTORY & INCOME WITH EMPLOYEE ────────────────
@@ -101,7 +102,7 @@ export function useTodayIncome() {
   return useQuery({
     queryKey: ['income', 'today'],
     queryFn: async () => {
-      const today = new Date().toISOString().split('T')[0]
+      const today = getLocalTodayStr()
       const { data, error } = await supabase
         .from('daily_income')
         .select('amount')
@@ -139,13 +140,15 @@ export function useMyIncomeStats(employeeId: string) {
       if (error) throw error
 
       const now = new Date()
-      const today = now.toISOString().split('T')[0]
+      const currentYear = now.getFullYear()
+      const currentMonth = now.getMonth() + 1
+      const today = getLocalTodayStr(now)
       const records = data as { amount: number; date: string }[]
 
       const monthTotal = records
         .filter((r) => {
-          const d = new Date(r.date)
-          return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth()
+          const ym = getLocalYearMonth(r.date)
+          return ym !== null && ym.year === currentYear && ym.month === currentMonth
         })
         .reduce((s, r) => s + r.amount, 0)
 

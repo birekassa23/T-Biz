@@ -26,15 +26,10 @@ import {
   parseStockActionInfo,
 } from "../../hooks/useData";
 import { LoadingScreen } from "../../components/shared/Feedback";
+import { getLocalTodayStr, formatDDMMYYYY } from "../../lib/date";
 
 function formatDDMMYY(dateStr: string): string {
-  if (!dateStr) return "";
-  const parts = dateStr.split("-");
-  if (parts.length === 3) {
-    const [y, m, d] = parts;
-    return `${d}/${m}/${y}`;
-  }
-  return dateStr;
+  return formatDDMMYYYY(dateStr);
 }
 
 type UnifiedActivity =
@@ -79,7 +74,7 @@ export function SalonDashboard() {
   const [currentPage, setCurrentPage] = useState<number>(1);
   const ITEMS_PER_PAGE = 10;
 
-  const todayStr = useMemo(() => new Date().toISOString().split("T")[0], []);
+  const todayStr = useMemo(() => getLocalTodayStr(), []);
 
   // Merge income and stock activities into a unified chronological activity feed
   const allActivities = useMemo<UnifiedActivity[]>(() => {
@@ -94,7 +89,7 @@ export function SalonDashboard() {
         timestamp: new Date(entry.created_at || entry.date).getTime(),
         title: entry.notes || t("dailyIncome"),
         amount: entry.amount,
-        actionVerb: "Collected by",
+        actionVerb: t("collectedBy"),
         performer: profile?.full_name || t("me", "Me"),
         link: "/salon/history",
       });

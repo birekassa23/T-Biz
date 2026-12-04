@@ -3,10 +3,10 @@ const { createClient } = require('@supabase/supabase-js');
 
 const SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SERVICE_KEY;
 const PAT         = process.env.SUPABASE_PAT || process.env.PAT;
-const PROJECT_REF = process.env.SUPABASE_PROJECT_REF || 'jkjpsxldcwftssydfkra';
+const PROJECT_REF = process.env.SUPABASE_PROJECT_REF;
 
-if (!SERVICE_KEY && !PAT) {
-  console.error('❌ Missing SUPABASE_SERVICE_ROLE_KEY or SUPABASE_PAT environment variable.');
+if (!PROJECT_REF || (!SERVICE_KEY && !PAT)) {
+  console.error('❌ Missing SUPABASE_PROJECT_REF and SUPABASE_SERVICE_ROLE_KEY / SUPABASE_PAT environment variables.');
   process.exit(1);
 }
 
@@ -145,7 +145,7 @@ async function main() {
       );
   `, 'Stock usage RLS: owner all, salon_employee own only');
 
-  // 10. PROFILES — all roles read their own
+  // 10. PROFILES — all roles read their own; only owners can insert/update roles
   await sql(`
     drop policy if exists "profiles_read"   on public.profiles;
     drop policy if exists "profiles_insert" on public.profiles;
@@ -155,11 +155,12 @@ async function main() {
       using (id = auth.uid() or public.is_owner());
     create policy "profiles_insert"
       on public.profiles for insert
-      with check (public.is_owner() or id = auth.uid());
+      with check (public.is_owner());
     create policy "profiles_update"
       on public.profiles for update
-      using (public.is_owner() or id = auth.uid());
-  `, 'Profiles RLS: each user reads own, owner reads all');
+      using (public.is_owner())
+      with check (public.is_owner());
+  `, 'Profiles RLS: each user reads own, owner reads/writes all');
 
   console.log('\n📋 Verifying Aman role update...');
   const { data, error } = await supabase.from('profiles').select('full_name, role');

@@ -13,6 +13,7 @@ import {
 } from '../../hooks/useData'
 import { Spinner, LoadingScreen } from '../../components/shared/Feedback'
 import { BackButton } from '../../components/shared/BackButton'
+import { getLocalTodayStr } from '../../lib/date'
 
 interface FormData {
   full_name: string
@@ -37,7 +38,7 @@ export function EmployeeFormPage() {
 
   const { register, handleSubmit, reset, formState: { errors, isSubmitting } } = useForm<FormData>({
     defaultValues: {
-      hire_date: new Date().toISOString().split('T')[0],
+      hire_date: getLocalTodayStr(),
       can_manage_stock: false,
       can_manage_school: false,
     }

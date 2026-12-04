@@ -14,6 +14,7 @@ import {
 import { useAuthStore } from '../../stores'
 import { LoadingScreen, ErrorMsg, Spinner } from '../../components/shared/Feedback'
 import { BackButton } from '../../components/shared/BackButton'
+import { daysSinceLocalDate } from '../../lib/date'
 
 export function StudentDetailPage() {
   const { t } = useTranslation()
@@ -47,9 +48,7 @@ export function StudentDetailPage() {
   if (sError || !student) return <ErrorMsg message="Student not found" />
 
   const lastPayment = payments[0]
-  const daysSince = lastPayment
-    ? Math.floor((Date.now() - new Date(lastPayment.payment_date).getTime()) / 86400000)
-    : Math.floor((Date.now() - new Date(student.enrolled_date).getTime()) / 86400000)
+  const daysSince = daysSinceLocalDate(lastPayment ? lastPayment.payment_date : student.enrolled_date)
   const isOverdue = daysSince > 30
 
   const startEdit = () => {
@@ -68,17 +67,21 @@ export function StudentDetailPage() {
 
   const saveEdit = async () => {
     if (!editName.trim()) return
-    await updateStudent.mutateAsync({
-      id:         student.id,
-      full_name:  editName.trim(),
-      phone:      editPhone || null,
-      monthly_fee: editFee,
-      notes:      editNotes || null,
-      is_active:  editActive,
-      updated_by: profile?.id ?? null,
-      // updated_at is set automatically by the DB trigger
-    })
-    setEditing(false)
+    try {
+      await updateStudent.mutateAsync({
+        id:         student.id,
+        full_name:  editName.trim(),
+        phone:      editPhone || null,
+        monthly_fee: editFee,
+        notes:      editNotes || null,
+        is_active:  editActive,
+        updated_by: profile?.id ?? null,
+        // updated_at is set automatically by the DB trigger
+      })
+      setEditing(false)
+    } catch {
+      // Displayed inline via updateStudent.error
+    }
   }
 
   return (
@@ -274,14 +277,14 @@ export function StudentDetailPage() {
           <div className="pt-3 border-t border-gray-100 dark:border-gray-700 flex flex-wrap items-center gap-2.5 text-xs">
             <span className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-blue-50 dark:bg-blue-950/60 text-blue-900 dark:text-blue-200 border border-blue-200 dark:border-blue-800 font-bold shadow-2xs">
               <User size={12} className="text-blue-600 dark:text-blue-400 shrink-0" />
-              <span className="text-gray-500 dark:text-gray-400 font-semibold">Registered by:</span>
-              <span className="font-black">{studentMeta.registered_by || updaterName || t('staff', 'Staff')}</span>
+              <span className="text-gray-500 dark:text-gray-400 font-semibold">{t('registeredBy')}:</span>
+              <span className="font-black">{studentMeta.registered_by || updaterName || t('staff')}</span>
             </span>
             {student.updated_at && (
               <span className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-gray-100 dark:bg-gray-800 text-gray-800 dark:text-gray-200 border border-gray-200 dark:border-gray-700 font-bold shadow-2xs">
                 <User size={12} className="text-gray-500 shrink-0" />
-                <span className="text-gray-500 dark:text-gray-400 font-semibold">Updated by:</span>
-                <span className="font-black">{studentMeta.updated_by || updaterName || t('staff', 'Staff')}</span>
+                <span className="text-gray-500 dark:text-gray-400 font-semibold">{t('updatedBy')}:</span>
+                <span className="font-black">{studentMeta.updated_by || updaterName || t('staff')}</span>
                 <span className="text-[11px] font-normal text-gray-400">({new Date(student.updated_at).toLocaleDateString()})</span>
               </span>
             )}
@@ -334,7 +337,7 @@ export function StudentDetailPage() {
                       <div className="flex items-center gap-1.5 flex-wrap mb-0.5">
                         <span className="text-[11px] font-bold text-emerald-700 dark:text-emerald-300 flex items-center gap-1">
                           <User size={11} className="shrink-0" />
-                          <span className="text-gray-500 dark:text-gray-400 font-semibold">Recorded by:</span>
+                          <span className="text-gray-500 dark:text-gray-400 font-semibold">{t('recordedBy')}:</span>
                           <span className="font-black text-emerald-900 dark:text-emerald-200">{recordedBy}</span>
                         </span>
                       </div>

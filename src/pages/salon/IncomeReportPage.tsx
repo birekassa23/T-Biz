@@ -4,6 +4,7 @@ import { ChevronLeft, ChevronRight, ChevronDown, ChevronUp } from 'lucide-react'
 import { useEmployees, useDailyIncome } from '../../hooks/useData'
 import { LoadingScreen } from '../../components/shared/Feedback'
 import { BackButton } from '../../components/shared/BackButton'
+import { getLocalYearMonth } from '../../lib/date'
 import type { Employee, DailyIncome } from '../../types'
 
 function EmployeeRow({ employee, month }: { employee: Employee; month: { year: number; month: number } }) {
@@ -11,8 +12,8 @@ function EmployeeRow({ employee, month }: { employee: Employee; month: { year: n
   const [expanded, setExpanded] = useState(false)
 
   const filtered = income.filter((i) => {
-    const d = new Date(i.date)
-    return d.getFullYear() === month.year && d.getMonth() + 1 === month.month
+    const ym = getLocalYearMonth(i.date)
+    return ym !== null && ym.year === month.year && ym.month === month.month
   })
   const total = filtered.reduce((s, i) => s + i.amount, 0)
 

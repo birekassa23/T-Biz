@@ -1,11 +1,11 @@
 // run_schema.cjs — Runs full T-Biz schema via Supabase Management API
 const PAT         = process.env.SUPABASE_PAT || process.env.PAT;
-const PROJECT_REF = process.env.SUPABASE_PROJECT_REF || 'jkjpsxldcwftssydfkra';
+const PROJECT_REF = process.env.SUPABASE_PROJECT_REF;
 const SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SERVICE_KEY;
 const { createClient } = require('@supabase/supabase-js');
 
-if (!SERVICE_KEY && !PAT) {
-  console.error('❌ Missing SUPABASE_SERVICE_ROLE_KEY or SUPABASE_PAT environment variable.');
+if (!PROJECT_REF || (!SERVICE_KEY && !PAT)) {
+  console.error('❌ Missing SUPABASE_PROJECT_REF and SUPABASE_SERVICE_ROLE_KEY / SUPABASE_PAT environment variables.');
   process.exit(1);
 }
 

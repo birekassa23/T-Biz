@@ -1,11 +1,11 @@
 -- ============================================================
---  T-Biz Complete Database Schema  (v2.2)
+--  T-Biz Complete Database Schema  (v2.3)
 --  Changes:
---    - profiles.role includes 'school_employee'
---    - profiles.can_manage_stock allows owner to grant stock management to salon employees
---    - students: duration_months, updated_at, updated_by
---    - RLS: school_employee can CRUD students + read/insert payments
---    - RLS: stock management (add/edit/delete/restock) for owner and permitted salon employees
+--    - Fixed FK ordering so fresh installs create school_employees before FK
+--    - Hardened profiles RLS + trigger preventing self-privilege escalation
+--    - Scoped stock_items, stock_usage & stock_transactions RLS cleanly
+--    - Fixed overdue_students view (respects enrolled_date + security_invoker)
+--    - Added atomic RPCs: adjust_stock_quantity & record_income_with_materials
 --  Run this in: Supabase Dashboard → SQL Editor → New Query
 -- ============================================================
 
@@ -15,14 +15,14 @@ create extension if not exists "uuid-ossp";
 -- ── 2. PROFILES ──────────────────────────────────────────
 -- Extends Supabase auth.users. One row per user.
 create table if not exists public.profiles (
-  id                uuid primary key references auth.users(id) on delete cascade,
-  full_name         text not null,
-  role              text not null check (role in ('owner', 'salon_employee', 'school_employee')),
-  employee_id       uuid,                -- FK to employees (salon)
-  school_employee_id uuid,               -- FK to school_employees (school)
-  can_manage_stock  boolean not null default false,
-  can_manage_school boolean not null default false,
-  created_at        timestamptz default now()
+  id                 uuid primary key references auth.users(id) on delete cascade,
+  full_name          text not null,
+  role               text not null check (role in ('owner', 'salon_employee', 'school_employee')),
+  employee_id        uuid,                -- FK to employees (salon)
+  school_employee_id uuid,                -- FK to school_employees (school)
+  can_manage_stock   boolean not null default false,
+  can_manage_school  boolean not null default false,
+  created_at         timestamptz default now()
 );
 
 -- Upgrade columns for existing databases
@@ -33,7 +33,6 @@ alter table public.profiles
 alter table public.profiles
   add column if not exists school_employee_id uuid;
 
-
 -- Fix role constraint for existing databases (upgrading from v1)
 alter table public.profiles
   drop constraint if exists profiles_role_check;
@@ -41,7 +40,9 @@ alter table public.profiles
   add constraint profiles_role_check
   check (role in ('owner', 'salon_employee', 'school_employee'));
 
--- Auto-create a profile row when a new auth user signs up
+-- Auto-create a profile row when a new auth user signs up.
+-- Always assign the least-privileged role ('salon_employee');
+-- owner / school_employee roles must be promoted explicitly by an admin/owner.
 create or replace function public.handle_new_user()
 returns trigger language plpgsql security definer set search_path = public as $$
 begin
@@ -49,7 +50,7 @@ begin
   values (
     new.id,
     coalesce(new.raw_user_meta_data->>'full_name', new.email),
-    coalesce(new.raw_user_meta_data->>'role', 'salon_employee')
+    'salon_employee'
   )
   on conflict (id) do nothing;
   return new;
@@ -86,7 +87,7 @@ alter table public.students add column if not exists created_by      uuid refere
 
 -- Auto-set updated_at on every row update (DB handles it — no client code needed)
 create or replace function public.set_updated_at()
-returns trigger language plpgsql as $$
+returns trigger language plpgsql set search_path = public as $$
 begin
   new.updated_at = now();
   return new;
@@ -118,7 +119,7 @@ alter table public.payments add column if not exists created_by uuid references 
 create index if not exists idx_payments_student_id   on public.payments(student_id);
 create index if not exists idx_payments_payment_date on public.payments(payment_date desc);
 
--- ── 5. EMPLOYEES ─────────────────────────────────────────
+-- ── 5. EMPLOYEES (SALON & SCHOOL) ─────────────────────────
 create table if not exists public.employees (
   id          uuid primary key default uuid_generate_v4(),
   full_name   text not null,
@@ -128,7 +129,18 @@ create table if not exists public.employees (
   created_at  timestamptz default now()
 );
 
--- FK from profiles to employees (deferred so both can exist)
+create table if not exists public.school_employees (
+  id          uuid primary key default uuid_generate_v4(),
+  full_name   text not null,
+  phone       text,
+  subject     text,              -- Computer | Keyboard | Guitar | Kirar | All Subjects
+  hire_date   date not null default current_date,
+  is_active   boolean not null default true,
+  notes       text,
+  created_at  timestamptz default now()
+);
+
+-- FKs from profiles to employees & school_employees (after both tables exist)
 alter table public.profiles
   drop constraint if exists fk_profiles_employee;
 alter table public.profiles
@@ -145,32 +157,7 @@ alter table public.profiles
   on delete set null
   deferrable initially deferred;
 
-
--- ── 5b. SCHOOL EMPLOYEES ─────────────────────────────────
-create table if not exists public.school_employees (
-  id          uuid primary key default uuid_generate_v4(),
-  full_name   text not null,
-  phone       text,
-  subject     text,              -- Computer | Keyboard | Guitar | Kirar | All Subjects
-  hire_date   date not null default current_date,
-  is_active   boolean not null default true,
-  notes       text,
-  created_at  timestamptz default now()
-);
-
-alter table public.school_employees enable row level security;
-
-create policy "owner_all_school_employees" on public.school_employees
-  for all using (
-    exists (select 1 from public.profiles where id = auth.uid() and role = 'owner')
-  );
-
-create policy "school_employee_read_school_employees" on public.school_employees
-  for select using (
-    exists (select 1 from public.profiles where id = auth.uid() and role in ('owner','school_employee'))
-  );
-
-
+-- ── 6. DAILY INCOME ───────────────────────────────────────
 create table if not exists public.daily_income (
   id           uuid primary key default uuid_generate_v4(),
   employee_id  uuid not null references public.employees(id) on delete cascade,
@@ -196,7 +183,7 @@ create table if not exists public.stock_items (
 
 create index if not exists idx_stock_items_name on public.stock_items(name);
 
--- ── 8. STOCK USAGE ───────────────────────────────────────
+-- ── 8. STOCK USAGE & TRANSACTIONS ─────────────────────────
 create table if not exists public.stock_usage (
   id               uuid primary key default uuid_generate_v4(),
   daily_income_id  uuid references public.daily_income(id) on delete set null,
@@ -205,18 +192,32 @@ create table if not exists public.stock_usage (
   created_at       timestamptz default now()
 );
 
+create table if not exists public.stock_transactions (
+  id              uuid primary key default uuid_generate_v4(),
+  stock_item_id   uuid not null references public.stock_items(id) on delete cascade,
+  quantity_added  numeric(10,2) not null,
+  notes           text,
+  created_by      uuid references auth.users(id) on delete set null,
+  created_at      timestamptz default now()
+);
+
+create index if not exists idx_stock_transactions_item_id on public.stock_transactions(stock_item_id);
+create index if not exists idx_stock_transactions_created_at on public.stock_transactions(created_at desc);
+
 -- ── 9. ROW LEVEL SECURITY (RLS) ──────────────────────────
-alter table public.profiles     enable row level security;
-alter table public.students     enable row level security;
-alter table public.payments     enable row level security;
-alter table public.employees    enable row level security;
-alter table public.daily_income enable row level security;
-alter table public.stock_items  enable row level security;
-alter table public.stock_usage  enable row level security;
+alter table public.profiles           enable row level security;
+alter table public.students           enable row level security;
+alter table public.payments           enable row level security;
+alter table public.employees          enable row level security;
+alter table public.school_employees   enable row level security;
+alter table public.daily_income       enable row level security;
+alter table public.stock_items        enable row level security;
+alter table public.stock_usage        enable row level security;
+alter table public.stock_transactions enable row level security;
 
 -- Helper: check if current user is owner
 create or replace function public.is_owner()
-returns boolean language sql security definer as $$
+returns boolean language sql security definer set search_path = public as $$
   select exists (
     select 1 from public.profiles
     where id = auth.uid() and role = 'owner'
@@ -225,7 +226,7 @@ $$;
 
 -- Helper: check if current user is a school employee or permitted salon employee
 create or replace function public.is_school_employee()
-returns boolean language sql security definer as $$
+returns boolean language sql security definer set search_path = public as $$
   select exists (
     select 1 from public.profiles
     where id = auth.uid()
@@ -235,7 +236,7 @@ $$;
 
 -- Helper: check if current user can manage school (owner, school employee, or permitted salon employee)
 create or replace function public.can_manage_school()
-returns boolean language sql security definer as $$
+returns boolean language sql security definer set search_path = public as $$
   select exists (
     select 1 from public.profiles
     where id = auth.uid()
@@ -245,24 +246,72 @@ $$;
 
 -- Helper: get current user's employee_id (for salon employees)
 create or replace function public.my_employee_id()
-returns uuid language sql security definer as $$
+returns uuid language sql security definer set search_path = public as $$
   select employee_id from public.profiles where id = auth.uid();
 $$;
 
--- Helper: check if current user can manage stock (owner, school employee, or authorized salon employee)
-create or replace function public.can_manage_stock()
-returns boolean language sql security definer as $$
+-- Helper: check if current user is a salon employee
+create or replace function public.is_salon_employee()
+returns boolean language sql security definer set search_path = public as $$
+  select exists (
+    select 1 from public.profiles
+    where id = auth.uid() and role = 'salon_employee'
+  );
+$$;
+
+-- Helper: check if current user can manage salon stock (owner or authorized salon employee)
+create or replace function public.can_manage_salon_stock()
+returns boolean language sql security definer set search_path = public as $$
+  select exists (
+    select 1 from public.profiles
+    where id = auth.uid()
+      and (role = 'owner' or (role = 'salon_employee' and can_manage_stock = true))
+  );
+$$;
+
+-- Helper: check if current user can manage school stock (owner, school employee, or authorized salon employee)
+create or replace function public.can_manage_school_stock()
+returns boolean language sql security definer set search_path = public as $$
   select exists (
     select 1 from public.profiles
     where id = auth.uid()
       and (
         role = 'owner'
         or role = 'school_employee'
-        or (role = 'salon_employee' and can_manage_stock = true)
-        or (role = 'salon_employee' and can_manage_school = true)
+        or (role = 'salon_employee' and (can_manage_stock = true or can_manage_school = true))
       )
   );
 $$;
+
+-- Backwards-compatible helper alias
+create or replace function public.can_manage_stock()
+returns boolean language sql security definer set search_path = public as $$
+  select public.can_manage_salon_stock() or public.can_manage_school_stock();
+$$;
+
+-- Trigger: prevent non-owners from mutating privileged profile columns via API
+create or replace function public.protect_profile_privileges()
+returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  -- Allow service_role / SQL editor (auth.uid() is null) and owners
+  if auth.uid() is not null and not public.is_owner() then
+    if new.role is distinct from old.role
+       or new.employee_id is distinct from old.employee_id
+       or new.school_employee_id is distinct from old.school_employee_id
+       or new.can_manage_stock is distinct from old.can_manage_stock
+       or new.can_manage_school is distinct from old.can_manage_school then
+      raise exception 'Only owners can modify roles, employee links, or permissions'
+        using errcode = '42501';
+    end if;
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists profiles_protect_privileges on public.profiles;
+create trigger profiles_protect_privileges
+  before update on public.profiles
+  for each row execute function public.protect_profile_privileges();
 
 -- ── PROFILES policies ─────────────────────────────────────
 drop policy if exists "profiles: read own" on public.profiles;
@@ -273,34 +322,37 @@ create policy "profiles: read own"
 drop policy if exists "profiles: owner insert" on public.profiles;
 create policy "profiles: owner insert"
   on public.profiles for insert
-  with check (public.is_owner() or id = auth.uid());
+  with check (public.is_owner());
 
 drop policy if exists "profiles: owner update" on public.profiles;
 create policy "profiles: owner update"
   on public.profiles for update
-  using (public.is_owner() or id = auth.uid());
+  using (public.is_owner())
+  with check (public.is_owner());
+
+drop policy if exists "profiles: self update" on public.profiles;
+create policy "profiles: self update"
+  on public.profiles for update
+  using (id = auth.uid())
+  with check (id = auth.uid());
 
 -- ── STUDENTS policies ─────────────────────────────────────
--- Owner: full access
 drop policy if exists "students: owner all" on public.students;
 create policy "students: owner all"
   on public.students for all
   using (public.is_owner())
   with check (public.is_owner());
 
--- School employee: read list + detail
 drop policy if exists "students: school_employee select" on public.students;
 create policy "students: school_employee select"
   on public.students for select
   using (public.is_school_employee());
 
--- School employee: register new student
 drop policy if exists "students: school_employee insert" on public.students;
 create policy "students: school_employee insert"
   on public.students for insert
   with check (public.is_school_employee());
 
--- School employee: update student info
 drop policy if exists "students: school_employee update" on public.students;
 create policy "students: school_employee update"
   on public.students for update
@@ -308,20 +360,17 @@ create policy "students: school_employee update"
   with check (public.is_school_employee());
 
 -- ── PAYMENTS policies ─────────────────────────────────────
--- Owner: full access
 drop policy if exists "payments: owner all" on public.payments;
 create policy "payments: owner all"
   on public.payments for all
   using (public.is_owner())
   with check (public.is_owner());
 
--- School employee: read payment history (for student detail view)
 drop policy if exists "payments: school_employee select" on public.payments;
 create policy "payments: school_employee select"
   on public.payments for select
   using (public.is_school_employee());
 
--- School employee: record a payment
 drop policy if exists "payments: school_employee insert" on public.payments;
 create policy "payments: school_employee insert"
   on public.payments for insert
@@ -338,6 +387,18 @@ drop policy if exists "employees: employee read own" on public.employees;
 create policy "employees: employee read own"
   on public.employees for select
   using (id = public.my_employee_id());
+
+-- ── SCHOOL EMPLOYEES policies ─────────────────────────────
+drop policy if exists "owner_all_school_employees" on public.school_employees;
+create policy "owner_all_school_employees"
+  on public.school_employees for all
+  using (public.is_owner())
+  with check (public.is_owner());
+
+drop policy if exists "school_employee_read_school_employees" on public.school_employees;
+create policy "school_employee_read_school_employees"
+  on public.school_employees for select
+  using (public.can_manage_school());
 
 -- ── DAILY INCOME policies ─────────────────────────────────
 drop policy if exists "daily_income: owner all" on public.daily_income;
@@ -357,19 +418,35 @@ create policy "daily_income: employee insert"
   with check (employee_id = public.my_employee_id());
 
 -- ── STOCK ITEMS policies ──────────────────────────────────
--- Stock add/edit/delete: owner OR salon employee with can_manage_stock = true
 drop policy if exists "stock: owner all" on public.stock_items;
 drop policy if exists "stock: manage"    on public.stock_items;
-create policy "stock: manage"
-  on public.stock_items for all
-  using (public.can_manage_stock())
-  with check (public.can_manage_stock());
-
--- Stock read: any logged-in user (salon employees need it for income recording)
+drop policy if exists "stock: manage salon" on public.stock_items;
+drop policy if exists "stock: manage school" on public.stock_items;
 drop policy if exists "stock: employee read" on public.stock_items;
-create policy "stock: employee read"
+drop policy if exists "stock: salon read" on public.stock_items;
+drop policy if exists "stock: school read" on public.stock_items;
+
+-- Salon stock write: owner OR salon_employee with can_manage_stock = true
+create policy "stock: manage salon"
+  on public.stock_items for all
+  using (not (name ilike '[School%') and public.can_manage_salon_stock())
+  with check (not (name ilike '[School%') and public.can_manage_salon_stock());
+
+-- School stock write: owner, school_employee, OR permitted salon_employee
+create policy "stock: manage school"
+  on public.stock_items for all
+  using (name ilike '[School%' and public.can_manage_school_stock())
+  with check (name ilike '[School%' and public.can_manage_school_stock());
+
+-- Salon stock read: owner or salon_employee
+create policy "stock: salon read"
   on public.stock_items for select
-  using (auth.uid() is not null);
+  using (not (name ilike '[School%') and (public.is_owner() or public.is_salon_employee()));
+
+-- School stock read: owner or school-authorized staff
+create policy "stock: school read"
+  on public.stock_items for select
+  using (name ilike '[School%' and (public.can_manage_school() or public.can_manage_school_stock()));
 
 -- ── STOCK USAGE policies ──────────────────────────────────
 drop policy if exists "stock_usage: owner all" on public.stock_usage;
@@ -381,61 +458,164 @@ create policy "stock_usage: owner all"
 drop policy if exists "stock_usage: employee insert" on public.stock_usage;
 create policy "stock_usage: employee insert"
   on public.stock_usage for insert
-  with check (auth.uid() is not null);
+  with check (
+    public.is_salon_employee()
+    and daily_income_id in (
+      select id from public.daily_income where employee_id = public.my_employee_id()
+    )
+  );
 
 drop policy if exists "stock_usage: employee select" on public.stock_usage;
 create policy "stock_usage: employee select"
   on public.stock_usage for select
-  using (auth.uid() is not null);
+  using (
+    public.is_salon_employee()
+    and daily_income_id in (
+      select id from public.daily_income where employee_id = public.my_employee_id()
+    )
+  );
 
--- ── 8b. STOCK TRANSACTIONS (Audit Trail for Restocks & Adjustments) ──
-create table if not exists public.stock_transactions (
-  id              uuid primary key default uuid_generate_v4(),
-  stock_item_id   uuid not null references public.stock_items(id) on delete cascade,
-  quantity_added  numeric(10,2) not null,
-  notes           text,
-  created_by      uuid references auth.users(id) on delete set null,
-  created_at      timestamptz default now()
-);
-
-create index if not exists idx_stock_transactions_item_id on public.stock_transactions(stock_item_id);
-create index if not exists idx_stock_transactions_created_at on public.stock_transactions(created_at desc);
-
-alter table public.stock_transactions enable row level security;
-
+-- ── STOCK TRANSACTIONS policies ───────────────────────────
 drop policy if exists "stock_transactions: read auth" on public.stock_transactions;
-create policy "stock_transactions: read auth"
-  on public.stock_transactions for select
-  using (auth.uid() is not null);
-
 drop policy if exists "stock_transactions: insert auth" on public.stock_transactions;
-create policy "stock_transactions: insert auth"
-  on public.stock_transactions for insert
-  with check (auth.uid() is not null);
-
 drop policy if exists "stock_transactions: owner all" on public.stock_transactions;
+
 create policy "stock_transactions: owner all"
   on public.stock_transactions for all
   using (public.is_owner())
   with check (public.is_owner());
 
--- ── 10. USEFUL VIEWS ─────────────────────────────────────
--- View: overdue students (no payment in last 30 days)
-create or replace view public.overdue_students as
+create policy "stock_transactions: read auth"
+  on public.stock_transactions for select
+  using (
+    created_by = auth.uid()
+    or public.can_manage_salon_stock()
+    or public.can_manage_school()
+  );
+
+create policy "stock_transactions: insert auth"
+  on public.stock_transactions for insert
+  with check (
+    created_by = auth.uid()
+    and (public.can_manage_salon_stock() or public.can_manage_school_stock())
+  );
+
+-- ── 10. ATOMIC RPC FUNCTIONS ──────────────────────────────
+-- Atomically adjust stock quantity and log an audit transaction
+create or replace function public.adjust_stock_quantity(
+  p_item_id uuid,
+  p_delta   numeric,
+  p_notes   text default null
+)
+returns numeric language plpgsql security definer set search_path = public as $$
+declare
+  v_item_name text;
+  v_new_qty   numeric;
+  v_is_school boolean;
+begin
+  if auth.uid() is null then
+    raise exception 'Not authenticated' using errcode = '42501';
+  end if;
+
+  select name into v_item_name
+  from public.stock_items
+  where id = p_item_id
+  for update;
+
+  if not found then
+    raise exception 'Stock item not found' using errcode = 'P0002';
+  end if;
+
+  v_is_school := v_item_name ilike '[School%';
+
+  if v_is_school and not public.can_manage_school_stock() then
+    raise exception 'Insufficient permissions to adjust school stock' using errcode = '42501';
+  end if;
+
+  if not v_is_school and not public.can_manage_salon_stock() then
+    raise exception 'Insufficient permissions to adjust salon stock' using errcode = '42501';
+  end if;
+
+  update public.stock_items
+  set quantity = greatest(0, quantity + p_delta),
+      updated_at = now()
+  where id = p_item_id
+  returning quantity into v_new_qty;
+
+  insert into public.stock_transactions (stock_item_id, quantity_added, notes, created_by)
+  values (p_item_id, p_delta, p_notes, auth.uid());
+
+  return v_new_qty;
+end;
+$$;
+
+-- Atomically record daily salon income, stock usage, and deduct salon stock
+create or replace function public.record_income_with_materials(
+  p_employee_id uuid,
+  p_date        date,
+  p_amount      numeric,
+  p_notes       text default null,
+  p_materials   jsonb default '[]'::jsonb
+)
+returns public.daily_income language plpgsql security definer set search_path = public as $$
+declare
+  v_income    public.daily_income;
+  v_mat       jsonb;
+  v_item_id   uuid;
+  v_qty_used  numeric;
+begin
+  if auth.uid() is null then
+    raise exception 'Not authenticated' using errcode = '42501';
+  end if;
+
+  if not public.is_owner() and p_employee_id is distinct from public.my_employee_id() then
+    raise exception 'Cannot record income for another employee' using errcode = '42501';
+  end if;
+
+  insert into public.daily_income (employee_id, date, amount, notes)
+  values (p_employee_id, coalesce(p_date, current_date), p_amount, p_notes)
+  returning * into v_income;
+
+  if p_materials is not null and jsonb_array_length(p_materials) > 0 then
+    for v_mat in select * from jsonb_array_elements(p_materials)
+    loop
+      v_item_id := (v_mat->>'stock_item_id')::uuid;
+      v_qty_used := coalesce((v_mat->>'quantity_used')::numeric, 0);
+      if v_item_id is not null and v_qty_used > 0 then
+        insert into public.stock_usage (daily_income_id, stock_item_id, quantity_used)
+        values (v_income.id, v_item_id, v_qty_used);
+
+        update public.stock_items
+        set quantity = greatest(0, quantity - v_qty_used),
+            updated_at = now()
+        where id = v_item_id
+          and not (name ilike '[School%');
+      end if;
+    end loop;
+  end if;
+
+  return v_income;
+end;
+$$;
+
+-- ── 11. USEFUL VIEWS ─────────────────────────────────────
+-- View: overdue students (no payment in last 30 days since last payment or enrollment)
+create or replace view public.overdue_students
+with (security_invoker = true) as
 select
   s.*,
   max(p.payment_date) as last_payment_date,
-  current_date - max(p.payment_date) as days_overdue
+  current_date - coalesce(max(p.payment_date), s.enrolled_date) as days_overdue
 from public.students s
 left join public.payments p on p.student_id = s.id
 where s.is_active = true
 group by s.id
 having
-  max(p.payment_date) < current_date - interval '30 days'
-  or max(p.payment_date) is null;
+  coalesce(max(p.payment_date), s.enrolled_date) < current_date - interval '30 days';
 
 -- View: monthly income summary per employee
-create or replace view public.monthly_income_summary as
+create or replace view public.monthly_income_summary
+with (security_invoker = true) as
 select
   e.id as employee_id,
   e.full_name,
@@ -447,7 +627,7 @@ join public.daily_income di on di.employee_id = e.id
 group by e.id, e.full_name, to_char(di.date, 'YYYY-MM')
 order by month desc, e.full_name;
 
--- ── 11. SAMPLE DATA (optional) ───────────────────────────
+-- ── 12. SAMPLE DATA (optional) ──────────────────────────
 -- Salon Stock Items
 insert into public.stock_items (name, quantity, unit, low_stock_threshold) values
   ('Hair Dye - Black',    15, 'bottle', 5),
@@ -476,4 +656,4 @@ insert into public.stock_items (name, quantity, unit, low_stock_threshold) value
 on conflict do nothing;
 
 -- ── DONE ─────────────────────────────────────────────────
-select 'T-Biz schema v2.1 (with School Stock & Transactions) created successfully! ✅' as status;
+select 'T-Biz schema v2.3 created successfully!' as status;

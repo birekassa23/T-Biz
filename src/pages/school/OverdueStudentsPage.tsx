@@ -4,6 +4,8 @@ import { Banknote, AlertTriangle, CheckCircle2 } from 'lucide-react'
 import { useOverdueStudents } from '../../hooks/useData'
 import { LoadingScreen, ErrorMsg, EmptyState } from '../../components/shared/Feedback'
 import { BackButton } from '../../components/shared/BackButton'
+import { daysSinceLocalDate } from '../../lib/date'
+import { studentDetailPath } from '../../lib/routes'
 
 export function OverdueStudentsPage() {
   const { t } = useTranslation()
@@ -30,13 +32,14 @@ export function OverdueStudentsPage() {
       </div>
 
       {students.length === 0
-        ? <EmptyState title="All students are up to date!" icon={<CheckCircle2 size={32} className="text-emerald-500" />} />
+        ? <EmptyState title={t('allUpToDate')} icon={<CheckCircle2 size={32} className="text-emerald-500" />} />
         : (
           <div className="space-y-3">
             {students.map((s) => {
-              const days = Math.floor(
-                (Date.now() - new Date(s.enrolled_date).getTime()) / 86400000
-              )
+              const days =
+                typeof s.days_overdue === 'number' && s.last_payment_date
+                  ? s.days_overdue
+                  : daysSinceLocalDate(s.last_payment_date || s.enrolled_date)
               return (
                 <div key={s.id} className="card border-l-4 border-red-500 p-4 sm:p-5">
                   <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
@@ -51,7 +54,7 @@ export function OverdueStudentsPage() {
                       </div>
                     </div>
                     <Link
-                      to={`/school/${type}/students/${s.id}/payment`}
+                      to={`${studentDetailPath(s.id, s.course)}/payment`}
                       className="btn-action w-full sm:w-auto text-sm sm:text-base justify-center"
                     >
                       <Banknote size={17} />

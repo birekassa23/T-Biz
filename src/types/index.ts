@@ -95,6 +95,11 @@ export interface StockTransaction {
   created_at: string
 }
 
+export interface OverdueStudent extends Student {
+  last_payment_date?: string | null
+  days_overdue?: number | null
+}
+
 export type CourseType = 'computer' | 'keyboard' | 'guitar' | 'kirar'
 export type SchoolType = 'computer' | 'music'
 

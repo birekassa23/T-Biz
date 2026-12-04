@@ -109,7 +109,7 @@ export function EmployeeListPage() {
         >
           <div className="min-w-0">
             <p className="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">
-              Total
+              {t('total')}
             </p>
             <p className="text-lg sm:text-xl font-black leading-tight mt-0.5">
               {employees.length}
@@ -129,7 +129,7 @@ export function EmployeeListPage() {
         >
           <div className="min-w-0">
             <p className="text-xs font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
-              Active
+              {t('active')}
             </p>
             <p className="text-lg sm:text-xl font-black leading-tight mt-0.5">
               {activeCount}
@@ -169,7 +169,7 @@ export function EmployeeListPage() {
         >
           <div className="min-w-0">
             <p className="text-xs font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400 truncate">
-              School
+              {t('school')}
             </p>
             <p className="text-lg sm:text-xl font-black leading-tight mt-0.5">
               {schoolManagersCount}

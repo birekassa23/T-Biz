@@ -2,13 +2,12 @@
 const { createClient } = require('@supabase/supabase-js');
 
 const SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SERVICE_KEY;
-const _PAT        = process.env.SUPABASE_PAT || process.env.PAT;
+const PROJECT_REF = process.env.SUPABASE_PROJECT_REF;
+const SEED_PASSWORD = process.env.SEED_DEFAULT_PASSWORD;
 
-const PROJECT_REF = process.env.SUPABASE_PROJECT_REF || 'jkjpsxldcwftssydfkra';
-
-if (!SERVICE_KEY) {
-  console.error('❌ Missing SUPABASE_SERVICE_ROLE_KEY environment variable. Run with:');
-  console.error('   SUPABASE_SERVICE_ROLE_KEY="your-key" node scripts/create_users.cjs');
+if (!SERVICE_KEY || !PROJECT_REF || !SEED_PASSWORD) {
+  console.error('❌ Missing required environment variables: SUPABASE_SERVICE_ROLE_KEY, SUPABASE_PROJECT_REF, SEED_DEFAULT_PASSWORD');
+  console.error('   See scripts/.env.example for details.');
   process.exit(1);
 }
 
@@ -25,21 +24,21 @@ const DOMAIN = 'tbiz.app'; // internal email domain
 const USERS = [
   {
     username:  'teme123',
-    password:  'teme123',
+    password:  process.env.SEED_OWNER_PASSWORD || SEED_PASSWORD,
     full_name: 'Temesgen',
     role:      'owner',
     is_salon_employee: false,
   },
   {
     username:  'aman123',
-    password:  'aman123',
+    password:  process.env.SEED_SCHOOL_PASSWORD || SEED_PASSWORD,
     full_name: 'Aman',
-    role:      'owner',   // school staff needs owner access
+    role:      'school_employee',
     is_salon_employee: false,
   },
   {
     username:  'beti123',
-    password:  'beti123',
+    password:  process.env.SEED_SALON_PASSWORD || SEED_PASSWORD,
     full_name: 'Beti',
     role:      'salon_employee',
     is_salon_employee: true,
@@ -104,14 +103,14 @@ async function main() {
       }
     }
 
-    console.log(`  📧 Login: ${u.username}  🔑 Password: ${u.password}\n`);
+    console.log(`  📧 Login: ${u.username}\n`);
   }
 
   console.log('--- Summary ---');
-  console.log('Username    Password   Role');
-  console.log('teme123     teme123    owner (full access)');
-  console.log('aman123     aman123    owner (school access)');
-  console.log('beti123     beti123    salon_employee');
+  console.log('Username    Role');
+  console.log('teme123     owner (full access)');
+  console.log('aman123     school_employee (school access)');
+  console.log('beti123     salon_employee');
   console.log('\nAll users can log in at http://localhost:5173');
 }
 

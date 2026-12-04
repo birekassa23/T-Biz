@@ -4,10 +4,10 @@
 const { createClient } = require('@supabase/supabase-js');
 
 const SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SERVICE_KEY;
-const PROJECT_REF = process.env.SUPABASE_PROJECT_REF || 'jkjpsxldcwftssydfkra';
+const PROJECT_REF = process.env.SUPABASE_PROJECT_REF;
 
-if (!SERVICE_KEY) {
-  console.error('❌ Missing SUPABASE_SERVICE_ROLE_KEY environment variable.');
+if (!SERVICE_KEY || !PROJECT_REF) {
+  console.error('❌ Missing SUPABASE_SERVICE_ROLE_KEY or SUPABASE_PROJECT_REF environment variable.');
   process.exit(1);
 }
 

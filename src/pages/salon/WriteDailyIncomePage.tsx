@@ -29,36 +29,15 @@ import {
 import type { UsedMaterialInput } from '../../hooks/useData'
 import { Spinner, LoadingScreen, EmptyState } from '../../components/shared/Feedback'
 import { BackButton } from '../../components/shared/BackButton'
+import { getLocalTodayStr, formatDDMMYYYY } from '../../lib/date'
 
 const AMOUNT_PRESETS = [50, 100, 200, 300, 500, 1000]
-
-function getLocalTodayStr(): string {
-  const d = new Date()
-  const year = d.getFullYear()
-  const month = String(d.getMonth() + 1).padStart(2, '0')
-  const day = String(d.getDate()).padStart(2, '0')
-  return `${year}-${month}-${day}`
-}
-
-function formatDDMMYYYY(dateStr: string): string {
-  if (!dateStr) return ''
-  const parts = dateStr.split('-')
-  if (parts.length === 3) {
-    const [y, m, d] = parts
-    return `${d}/${m}/${y}`
-  }
-  return dateStr
-}
 
 export function WriteDailyIncomePage() {
   const { t } = useTranslation()
   const [searchParams, setSearchParams] = useSearchParams()
   const { profile } = useAuthStore()
-
-  // Owner does not write daily income - this is strictly for employees
-  if (profile?.role === 'owner') {
-    return <Navigate to="/salon/history" replace />
-  }
+  const isOwner = profile?.role === 'owner'
 
   const { data: employees = [], isLoading: employeesLoading } = useEmployees()
   const { data: stockItems = [] } = useStock()
@@ -76,6 +55,7 @@ export function WriteDailyIncomePage() {
 
   // Synchronize selection
   useEffect(() => {
+    if (isOwner) return
     if (profile?.role === 'salon_employee' && profile?.employee_id) {
       setSelectedEmployeeId(profile.employee_id)
       return
@@ -90,7 +70,7 @@ export function WriteDailyIncomePage() {
         setSelectedEmployeeId(firstActive.id)
       }
     }
-  }, [paramEmployeeId, profile?.role, profile?.employee_id, employees, selectedEmployeeId])
+  }, [isOwner, paramEmployeeId, profile?.role, profile?.employee_id, employees, selectedEmployeeId])
 
   // Fetch daily income for the selected employee
   const { data: income = [], isLoading: incomeLoading } = useDailyIncome(selectedEmployeeId)
@@ -111,6 +91,12 @@ export function WriteDailyIncomePage() {
   const [notes, setNotes] = useState('')
   const [materials, setMaterials] = useState<UsedMaterialInput[]>([])
   const [success, setSuccess] = useState(false)
+  const [validationError, setValidationError] = useState('')
+
+  // Owner does not write daily income - redirect after hooks to satisfy Rules of Hooks
+  if (isOwner) {
+    return <Navigate to="/salon/history" replace />
+  }
 
   // Quick preset handlers
   const handleAddPreset = (val: number) => {
@@ -154,14 +140,15 @@ export function WriteDailyIncomePage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    setValidationError('')
     if (!selectedEmployeeId) {
-      alert('Please select an employee')
+      setValidationError(t('selectEmployeeError', 'Please select an employee'))
       return
     }
 
     const numAmount = parseFloat(amount)
     if (!numAmount || numAmount <= 0) {
-      alert('Please enter a valid amount')
+      setValidationError(t('validAmountError', 'Please enter a valid amount'))
       return
     }
 
@@ -170,22 +157,26 @@ export function WriteDailyIncomePage() {
       (m) => m.stock_item_id && m.quantity_used > 0
     )
 
-    await recordIncome.mutateAsync({
-      income: {
-        employee_id: selectedEmployeeId,
-        date,
-        amount: numAmount,
-        notes: notes.trim() || null,
-      },
-      materials: validMaterials,
-    })
+    try {
+      await recordIncome.mutateAsync({
+        income: {
+          employee_id: selectedEmployeeId,
+          date,
+          amount: numAmount,
+          notes: notes.trim() || null,
+        },
+        materials: validMaterials,
+      })
 
-    setAmount('')
-    setNotes('')
-    setMaterials([])
-    setDate(getLocalTodayStr())
-    setSuccess(true)
-    setTimeout(() => setSuccess(false), 3500)
+      setAmount('')
+      setNotes('')
+      setMaterials([])
+      setDate(getLocalTodayStr())
+      setSuccess(true)
+      setTimeout(() => setSuccess(false), 3500)
+    } catch {
+      // Displayed inline via recordIncome.error
+    }
   }
 
   if (employeesLoading) return <LoadingScreen />
@@ -496,9 +487,9 @@ export function WriteDailyIncomePage() {
           </div>
         )}
 
-        {recordIncome.error && (
+        {(validationError || recordIncome.error) && (
           <p role="alert" aria-live="assertive" className="text-red-600 dark:text-red-400 text-sm font-semibold">
-            {(recordIncome.error as Error).message}
+            {validationError || (recordIncome.error as Error).message}
           </p>
         )}
 

@@ -25,6 +25,7 @@ import {
   getPaymentPerformer,
 } from "../hooks/useData";
 import { LoadingScreen } from "../components/shared/Feedback";
+import { studentDetailPath } from "../lib/routes";
 
 function renderActivityIcon(subType: string, course?: string) {
   if (subType === "stock") return <Package size={20} />;
@@ -112,7 +113,7 @@ export function OwnerDashboard() {
         type: "school" as const,
         subType: "student" as const,
         name: `${s.full_name} (${s.course})`,
-        actionVerb: "Registered by",
+        actionVerb: t("registeredBy"),
         actionKey: "registered_by" as const,
         performer: regPerformer,
         sub: regDate,
@@ -120,7 +121,7 @@ export function OwnerDashboard() {
         amount: s.monthly_fee,
         unit: undefined as string | undefined,
         course: s.course,
-        route: `/school/computer/students/${s.id}`,
+        route: studentDetailPath(s.id, s.course),
       };
     });
 
@@ -136,7 +137,7 @@ export function OwnerDashboard() {
         type: "school" as const,
         subType: "payment" as const,
         name: `${p.students?.full_name ?? "—"} (${t("fee", "Fee")} - ${p.month_paid_for})`,
-        actionVerb: "Recorded by",
+        actionVerb: t("recordedBy"),
         actionKey: "recorded_by" as const,
         performer: recPerformer,
         sub: p.payment_date,
@@ -144,7 +145,7 @@ export function OwnerDashboard() {
         amount: p.amount,
         unit: undefined as string | undefined,
         course: p.students?.course,
-        route: `/school/computer/students/${p.student_id}`,
+        route: studentDetailPath(p.student_id, p.students?.course),
       };
     });
 
@@ -156,7 +157,7 @@ export function OwnerDashboard() {
         type: "salon" as const,
         subType: "salon" as const,
         name: `${performer} · ${e.notes || t("dailyIncome", "Daily Income")}`,
-        actionVerb: "Collected by",
+        actionVerb: t("collectedBy"),
         actionKey: "collected_by" as const,
         performer,
         sub: e.date,
@@ -458,7 +459,7 @@ export function OwnerDashboard() {
               onClick={() => setShowAllLimit((prev) => !prev)}
               className="px-5 py-2.5 rounded-xl font-bold text-sm bg-gray-100 hover:bg-gray-200 dark:bg-gray-800 dark:hover:bg-gray-700 text-gray-800 dark:text-gray-200 transition-colors border border-gray-300 dark:border-gray-600 shadow-xs"
             >
-              {showAllLimit ? `▲ ${t("showLess", "Show Less")}` : `▼ ${t("showMore", "Show More")} (${filteredItems.length - 16} more)`}
+              {showAllLimit ? `▲ ${t("showLess")}` : `▼ ${t("showMore")} (${filteredItems.length - 16} ${t("more")})`}
             </button>
           </div>
         )}

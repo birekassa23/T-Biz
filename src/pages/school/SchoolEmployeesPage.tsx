@@ -135,7 +135,7 @@ export function SchoolEmployeesPage() {
           className="btn-action bg-blue-600 hover:bg-blue-700 active:bg-blue-800 dark:bg-blue-600 dark:hover:bg-blue-700 text-white font-bold py-2.5 px-4 rounded-xl shadow-md flex items-center justify-center gap-2 transition-all self-stretch sm:self-auto shrink-0"
         >
           <Plus size={18} />
-          <span>Add Employee</span>
+          <span>{t('addEmployee')}</span>
         </Link>
       </div>
 
@@ -152,7 +152,7 @@ export function SchoolEmployeesPage() {
         >
           <div className="min-w-0">
             <p className="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">
-              Total
+              {t('total')}
             </p>
             <p className="text-lg sm:text-xl font-black leading-tight mt-0.5">
               {employees.length}
@@ -172,7 +172,7 @@ export function SchoolEmployeesPage() {
         >
           <div className="min-w-0">
             <p className="text-xs font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
-              Active
+              {t('active')}
             </p>
             <p className="text-lg sm:text-xl font-black leading-tight mt-0.5">
               {activeCount}
@@ -192,7 +192,7 @@ export function SchoolEmployeesPage() {
         >
           <div className="min-w-0">
             <p className="text-xs font-bold uppercase tracking-wider text-gray-400">
-              Inactive
+              {t('inactive')}
             </p>
             <p className="text-lg sm:text-xl font-black leading-tight mt-0.5">
               {inactiveCount}

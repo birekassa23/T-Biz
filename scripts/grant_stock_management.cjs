@@ -3,10 +3,10 @@ const { createClient } = require('@supabase/supabase-js');
 
 const SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SERVICE_KEY;
 const PAT         = process.env.SUPABASE_PAT || process.env.PAT;
-const PROJECT_REF = process.env.SUPABASE_PROJECT_REF || 'jkjpsxldcwftssydfkra';
+const PROJECT_REF = process.env.SUPABASE_PROJECT_REF;
 
-if (!SERVICE_KEY && !PAT) {
-  console.error('❌ Missing SUPABASE_SERVICE_ROLE_KEY or SUPABASE_PAT environment variable.');
+if (!PROJECT_REF || (!SERVICE_KEY && !PAT)) {
+  console.error('❌ Missing SUPABASE_PROJECT_REF and SUPABASE_SERVICE_ROLE_KEY / SUPABASE_PAT environment variables.');
   process.exit(1);
 }
 
@@ -61,16 +61,16 @@ async function main() {
       on public.stock_items for all
       using (public.is_owner()) with check (public.is_owner());
 
-    -- Salon employee with permission: full control
+    -- Salon employee with permission: full control on salon items only
     create policy "stock_manage"
       on public.stock_items for all
-      using (public.is_salon_employee() and public.can_manage_stock())
-      with check (public.is_salon_employee() and public.can_manage_stock());
+      using (not (name ilike '[School%') and public.is_salon_employee() and public.can_manage_stock())
+      with check (not (name ilike '[School%') and public.is_salon_employee() and public.can_manage_stock());
 
-    -- All salon employees: read only (even without manage permission)
+    -- All salon employees: read only (salon items only)
     create policy "stock_salon_read"
       on public.stock_items for select
-      using (public.is_salon_employee());
+      using (not (name ilike '[School%') and public.is_salon_employee());
   `, 'Stock RLS: owner full, permitted salon_employee full, others read');
 
   // 4. Update stock_usage RLS accordingly

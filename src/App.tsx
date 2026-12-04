@@ -97,7 +97,7 @@ function ProtectedRoute({
 }
 
 function App() {
-  const { profile, setProfile } = useAuthStore()
+  const { profile } = useAuthStore()
   const { theme } = useThemeStore()
   const { textSize, highContrast, boldText } = useAccessibilityStore()
   const [loading, setLoading] = useState(true)
@@ -140,45 +140,76 @@ function App() {
 
 
   useEffect(() => {
-    supabase.auth.getSession().then(async ({ data: { session } }) => {
-      if (session?.user && !profile) {
-        const { data } = await supabase
-          .from('profiles')
-          .select('*')
-          .eq('id', session.user.id)
+    let mounted = true
+
+    const syncProfileFromSession = async (userId?: string | null) => {
+      if (!userId) {
+        if (mounted) useAuthStore.getState().setProfile(null)
+        return
+      }
+      const { data, error } = await supabase
+        .from('profiles')
+        .select('*')
+        .eq('id', userId)
+        .maybeSingle()
+
+      if (!mounted) return
+      if (error || !data) {
+        if (error) console.warn('Could not refresh profile:', error.message)
+        return
+      }
+
+      // Enforce active employee status on session restore
+      if (data.role === 'school_employee' && data.school_employee_id) {
+        const { data: emp } = await supabase
+          .from('school_employees')
+          .select('is_active')
+          .eq('id', data.school_employee_id)
           .maybeSingle()
-        if (data) {
-          const localSchool = localStorage.getItem(`tbiz_school_access_${data.id}`)
-          if (localSchool !== null) {
-            data.can_manage_school = localSchool === 'true'
-          }
-          setProfile(data)
+        if (emp && !emp.is_active) {
+          await supabase.auth.signOut()
+          useAuthStore.getState().setProfile(null)
+          return
+        }
+      } else if (data.role === 'salon_employee' && data.employee_id) {
+        const { data: emp } = await supabase
+          .from('employees')
+          .select('is_active')
+          .eq('id', data.employee_id)
+          .maybeSingle()
+        if (emp && !emp.is_active) {
+          await supabase.auth.signOut()
+          useAuthStore.getState().setProfile(null)
+          return
         }
       }
-      setLoading(false)
+
+      useAuthStore.getState().setProfile(data as Profile)
+    }
+
+    supabase.auth.getSession().then(async ({ data: { session } }) => {
+      await syncProfileFromSession(session?.user?.id)
+      if (mounted) setLoading(false)
     })
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       async (event, session) => {
-        if (event === 'SIGNED_OUT') {
-          setProfile(null)
-        } else if (session?.user && !profile) {
-          const { data } = await supabase
-            .from('profiles')
-            .select('*')
-            .eq('id', session.user.id)
-            .maybeSingle()
-          if (data) {
-            const localSchool = localStorage.getItem(`tbiz_school_access_${data.id}`)
-            if (localSchool !== null) {
-              data.can_manage_school = localSchool === 'true'
-            }
-            setProfile(data)
-          }
+        if (event === 'SIGNED_OUT' || !session?.user) {
+          useAuthStore.getState().setProfile(null)
+        } else if (
+          event === 'SIGNED_IN' ||
+          event === 'TOKEN_REFRESHED' ||
+          event === 'USER_UPDATED'
+        ) {
+          await syncProfileFromSession(session.user.id)
         }
       }
     )
-    return () => subscription.unsubscribe()
+
+    return () => {
+      mounted = false
+      subscription.unsubscribe()
+    }
   }, [])
 
   if (loading) return <LoadingScreen />

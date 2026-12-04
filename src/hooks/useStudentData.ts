@@ -1,7 +1,9 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '../lib/supabase'
 import { useAuthStore } from '../stores'
-import type { Student, Payment } from '../types'
+import { getLocalTodayStr, parseLocalDate, daysSinceLocalDate } from '../lib/date'
+import { generateUUID } from '../lib/uuid'
+import type { Student, OverdueStudent, Payment } from '../types'
 
 // ─── STUDENTS ────────────────────────────────────────────
 let serverHasStudentUpdatedByColumn: boolean = false
@@ -185,7 +187,13 @@ export function useOverdueStudents() {
           .from('overdue_students')
           .select('*')
         if (!viewError && Array.isArray(viewData)) {
-          return viewData as Student[]
+          return (viewData as OverdueStudent[]).filter((s) => {
+            // Guard against legacy views that marked newly enrolled students with no payment as overdue
+            if (!s.last_payment_date) {
+              return daysSinceLocalDate(s.enrolled_date) > 30
+            }
+            return true
+          })
         }
       } catch {}
 
@@ -200,24 +208,30 @@ export function useOverdueStudents() {
         checkAndCacheStudentColumns(students[0])
       }
 
-      const thirtyDaysAgo = new Date()
-      thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30)
+      const now = new Date()
+      const thirtyDaysAgo = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 30)
 
       // Map latest payment date per student in memory
-      const latestPaymentMap = new Map<string, Date>()
+      const latestPaymentMap = new Map<string, string>()
       if (payments) {
         for (const p of payments) {
           if (!latestPaymentMap.has(p.student_id)) {
-            latestPaymentMap.set(p.student_id, new Date(p.payment_date))
+            latestPaymentMap.set(p.student_id, p.payment_date)
           }
         }
       }
 
-      const overdue: Student[] = []
+      const overdue: OverdueStudent[] = []
       for (const student of (students || []) as Student[]) {
-        const lastDate = latestPaymentMap.get(student.id) || new Date(student.enrolled_date)
+        const lastPaymentStr = latestPaymentMap.get(student.id) ?? null
+        const refDateStr = lastPaymentStr || student.enrolled_date
+        const lastDate = parseLocalDate(refDateStr)
         if (lastDate < thirtyDaysAgo) {
-          overdue.push(student)
+          overdue.push({
+            ...student,
+            last_payment_date: lastPaymentStr,
+            days_overdue: daysSinceLocalDate(refDateStr, now),
+          })
         }
       }
       return overdue
@@ -359,7 +373,7 @@ export function useAddStudent() {
     mutationFn: async (data: Partial<Student>) => {
       const profile = useAuthStore.getState().profile
       const performerName = profile?.full_name || 'Staff'
-      const studentId = data.id || crypto.randomUUID()
+      const studentId = data.id || generateUUID()
 
       if (data.duration_months !== undefined) {
         try {
@@ -373,7 +387,7 @@ export function useAddStudent() {
         full_name: data.full_name?.trim(),
         course: data.course,
         monthly_fee: Number(data.monthly_fee) || 0,
-        enrolled_date: data.enrolled_date || new Date().toISOString().split('T')[0],
+        enrolled_date: data.enrolled_date || getLocalTodayStr(),
         is_active: data.is_active ?? true,
       }
       if (data.phone) insertPayload.phone = data.phone
@@ -493,34 +507,16 @@ export function useUpdateStudent() {
         delete updateData.duration_months
       }
 
-      try {
-        const { error } = await supabase.from('students').update(updateData).eq('id', id)
-        if (error) {
-          if (error.code === '42501' || error.message?.includes('row-level security') || error.message?.includes('violates')) {
-            console.warn('Student updated locally due to RLS permissions:', error.message)
-          } else if (error.code === 'PGRST204') {
-            delete updateData.updated_at
-            delete updateData.updated_by
-            delete updateData.duration_months
-            const { error: err2 } = await supabase.from('students').update(updateData).eq('id', id)
-            if (err2 && !err2.message?.includes('row-level security') && err2.code !== '42501') throw err2
-          } else {
-            throw error
-          }
-        }
-      } catch (err: any) {
-        if (err?.code === '42501' || err?.message?.includes('row-level security') || err?.message?.includes('violates')) {
-          console.warn('Student updated locally due to RLS permissions:', err?.message)
-        } else if (err?.code === 'PGRST204') {
+      const { error } = await supabase.from('students').update(updateData).eq('id', id)
+      if (error) {
+        if (error.code === 'PGRST204') {
           delete updateData.updated_at
           delete updateData.updated_by
           delete updateData.duration_months
-          try {
-            const { error: err2 } = await supabase.from('students').update(updateData).eq('id', id)
-            if (err2 && !err2.message?.includes('row-level security') && err2.code !== '42501') throw err2
-          } catch {}
+          const { error: err2 } = await supabase.from('students').update(updateData).eq('id', id)
+          if (err2) throw err2
         } else {
-          throw err
+          throw error
         }
       }
 
@@ -612,7 +608,7 @@ export function useAddPayment() {
     mutationFn: async (data: Partial<Payment>) => {
       const profile = useAuthStore.getState().profile
       const performerName = profile?.full_name || 'Staff'
-      let insertedId = data.id || crypto.randomUUID()
+      let insertedId = data.id || generateUUID()
       let serverInserted: Payment | null = null
       const insertPayload: any = {
         ...data,
@@ -682,7 +678,7 @@ export function useAddPayment() {
             id: insertedId,
             student_id: data.student_id!,
             amount: Number(data.amount) || 0,
-            payment_date: data.payment_date || new Date().toISOString().split('T')[0],
+            payment_date: data.payment_date || getLocalTodayStr(),
             month_paid_for: data.month_paid_for || '',
             notes: data.notes || null,
             created_at: new Date().toISOString(),

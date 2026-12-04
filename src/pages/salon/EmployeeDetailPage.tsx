@@ -29,6 +29,7 @@ import {
 } from '../../hooks/useData'
 import { LoadingScreen, ErrorMsg, Spinner } from '../../components/shared/Feedback'
 import { BackButton } from '../../components/shared/BackButton'
+import { getLocalYearMonth } from '../../lib/date'
 
 export function EmployeeDetailPage() {
   const { t } = useTranslation()
@@ -46,6 +47,7 @@ export function EmployeeDetailPage() {
   const [selectedProfileId, setSelectedProfileId] = useState('')
   const [copied, setCopied] = useState(false)
   const [statusMsg, setStatusMsg] = useState('')
+  const [statusError, setStatusError] = useState('')
 
   const employeeStockTransactions = useMemo(() => {
     return allStockTransactions.filter((tx) => {
@@ -61,10 +63,12 @@ export function EmployeeDetailPage() {
   if (error || !employee) return <ErrorMsg message="Employee not found" />
 
   const now = new Date()
+  const currentYear = now.getFullYear()
+  const currentMonth = now.getMonth() + 1
   const monthTotal = income
     .filter((i) => {
-      const d = new Date(i.date)
-      return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth()
+      const ym = getLocalYearMonth(i.date)
+      return ym !== null && ym.year === currentYear && ym.month === currentMonth
     })
     .reduce((s, i) => s + i.amount, 0)
 
@@ -75,45 +79,59 @@ export function EmployeeDetailPage() {
   const handleToggleStock = async () => {
     if (!linkedProfile) return
     const nextState = !hasStockAccess
+    setStatusError('')
+    setStatusMsg('')
     try {
       await toggleStockAccess.mutateAsync({
         profileId: linkedProfile.id,
         canManageStock: nextState,
       })
       setStatusMsg(nextState ? t('stockAccessGranted') : t('stockAccessRevoked'))
-    } catch (err: any) {
-      console.warn('Stock access notice:', err)
-      setStatusMsg(nextState ? t('stockAccessGranted') : t('stockAccessRevoked'))
+      setTimeout(() => setStatusMsg(''), 3500)
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : t('errorOccurred')
+      setStatusError(msg)
+      setTimeout(() => setStatusError(''), 5000)
     }
-    setTimeout(() => setStatusMsg(''), 3500)
   }
 
   const handleToggleSchool = async () => {
     if (!linkedProfile) return
     const nextState = !hasSchoolAccess
+    setStatusError('')
+    setStatusMsg('')
     try {
       await toggleSchoolAccess.mutateAsync({
         profileId: linkedProfile.id,
         canManageSchool: nextState,
       })
       setStatusMsg(nextState ? t('schoolAccessGranted') : t('schoolAccessRevoked'))
-    } catch (err: any) {
-      console.warn('School access notice:', err)
-      setStatusMsg(nextState ? t('schoolAccessGranted') : t('schoolAccessRevoked'))
+      setTimeout(() => setStatusMsg(''), 3500)
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : t('errorOccurred')
+      setStatusError(msg)
+      setTimeout(() => setStatusError(''), 5000)
     }
-    setTimeout(() => setStatusMsg(''), 3500)
   }
 
   const handleLinkProfile = async () => {
     if (!selectedProfileId) return
-    await linkProfile.mutateAsync({
-      profileId: selectedProfileId,
-      employeeId: id!,
-      canManageStock: false,
-    })
-    setSelectedProfileId('')
-    setStatusMsg(t('savedSuccess'))
-    setTimeout(() => setStatusMsg(''), 3500)
+    setStatusError('')
+    setStatusMsg('')
+    try {
+      await linkProfile.mutateAsync({
+        profileId: selectedProfileId,
+        employeeId: id!,
+        canManageStock: false,
+      })
+      setSelectedProfileId('')
+      setStatusMsg(t('savedSuccess'))
+      setTimeout(() => setStatusMsg(''), 3500)
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : t('errorOccurred')
+      setStatusError(msg)
+      setTimeout(() => setStatusError(''), 5000)
+    }
   }
 
   const handleCopyId = () => {
@@ -189,9 +207,15 @@ export function EmployeeDetailPage() {
       <div className="space-y-3.5">
         {/* Status notification toast */}
         {statusMsg && (
-          <div className="bg-green-50 dark:bg-green-950/40 text-green-700 dark:text-green-300 border border-green-200 dark:border-green-800 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-semibold flex items-center gap-2 animate-in fade-in">
+          <div role="status" aria-live="polite" className="bg-green-50 dark:bg-green-950/40 text-green-700 dark:text-green-300 border border-green-200 dark:border-green-800 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-semibold flex items-center gap-2 animate-in fade-in">
             <Check size={16} className="text-green-600 dark:text-green-400 shrink-0" />
             <span>{statusMsg}</span>
+          </div>
+        )}
+        {statusError && (
+          <div role="alert" aria-live="assertive" className="bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300 border border-red-200 dark:border-red-800 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-semibold flex items-center gap-2 animate-in fade-in">
+            <AlertTriangle size={16} className="text-red-600 dark:text-red-400 shrink-0" />
+            <span>{statusError}</span>
           </div>
         )}
 

@@ -32,6 +32,7 @@ import { useAuthStore, useThemeStore } from '../../stores'
 import { LoadingScreen, ErrorMsg, EmptyState } from '../../components/shared/Feedback'
 import { BackButton } from '../../components/shared/BackButton'
 import { IncomeDetailModal } from './components/IncomeDetailModal'
+import { getLocalTodayStr } from '../../lib/date'
 
 const SHORT_MONTH = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 
@@ -81,7 +82,7 @@ export function SalonHistoryPage() {
   const avgAmount = entryCount > 0 ? Math.round(totalAmount / entryCount) : 0
 
   // Today calculation
-  const todayStr = new Date().toISOString().split('T')[0]
+  const todayStr = getLocalTodayStr()
   const todayTotal = useMemo(
     () => entries.filter((e) => e.date === todayStr).reduce((s, e) => s + e.amount, 0),
     [entries, todayStr]

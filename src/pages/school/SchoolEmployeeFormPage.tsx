@@ -3,6 +3,7 @@ import { useForm } from 'react-hook-form'
 import { useAddSchoolEmployee } from '../../hooks/useData'
 import { Spinner } from '../../components/shared/Feedback'
 import { BackButton } from '../../components/shared/BackButton'
+import { getLocalTodayStr } from '../../lib/date'
 
 const SUBJECTS = ['Computer', 'Keyboard', 'Guitar', 'Kirar', 'All Subjects']
 
@@ -23,7 +24,7 @@ export function SchoolEmployeeFormPage() {
     handleSubmit,
     formState: { errors },
   } = useForm<FormData>({
-    defaultValues: { hire_date: new Date().toISOString().slice(0, 10) },
+    defaultValues: { hire_date: getLocalTodayStr() },
   })
 
   const onSubmit = async (data: FormData) => {
